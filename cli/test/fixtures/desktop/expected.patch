@@ -1,0 +1,45 @@
+Project: desktop · kotlin · DI none · UI swing (build.gradle.kts builds a JVM application)
+
+*** modify build.gradle.kts
++     implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.0")
++     implementation("io.ktor:ktor-client-cio:3.2.1")
++     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0")
+
++++ create src/main/kotlin/rconfig/RConfigSetup.kt
++ // Added by `rconfig init`. `welcome_message` exists in your product; edit it in the dashboard and publish.
++ package rconfig
++ 
++ import com.mobilebytelabs.remoteconfig.RConfigOptions
++ import com.mobilebytelabs.remoteconfig.RemoteConfig
++ import io.ktor.client.HttpClient
++ import io.ktor.client.engine.cio.CIO
++ 
++ /** Parameter keys, in one place. */
++ object RConfigKeys {
++     const val WELCOME_MESSAGE = "welcome_message"
++ }
++ 
++ // A publishable key is not a secret: the server binds it to your registered package.
++ private const val PUBLISHABLE_KEY = "rck_test_FIXTUREKEY"
++ 
++ /** Keep in step with your release version — the server targets by it. */
++ const val APP_VERSION = "1.0.0"
++ 
++ /** Everything the SDK needs to start. */
++ val rconfigOptions = RConfigOptions(PUBLISHABLE_KEY, "com.example.desk", APP_VERSION).apply {
++     platform = "desktop"
++     defaults = mapOf(RConfigKeys.WELCOME_MESSAGE to "Hello from rconfig")
++ }
++ 
++ /** Creates the app's one instance (later calls return it). Afterwards `RemoteConfig.instance` works anywhere too. */
++ fun initRemoteConfig(): RemoteConfig = RemoteConfig.initialize(rconfigOptions, HttpClient(CIO))
++ 
+
+Next:
+- Call `initRemoteConfig()` once in main() — the one initialisation.
+- In main(): `val scope = MainScope(); remoteConfig.start(scope)` — fetch, then live updates.
+- Get it: `RemoteConfig.instance` anywhere, or pass it into your ViewModel's constructor — every path returns the same instance.
+- In a ViewModel: `val welcome = remoteConfig.stringFlow(RConfigKeys.WELCOME_MESSAGE).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")`; one-off reads are `remoteConfig.getString(…)`, and `suspend fun fetchAndActivate()` refreshes on demand.
+- In Swing: `scope.launch { remoteConfig.stringFlow(RConfigKeys.WELCOME_MESSAGE).collect { label.text = it } }` (MainScope runs on the Swing thread); add `RConfigSwing.templatePanel()` to your frame.
+- The SDK is Java 21 bytecode — compile with a Java 21 toolchain.
+- Register com.example.desk under Platforms in the dashboard (Android: add your signing fingerprints).

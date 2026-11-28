@@ -115,6 +115,18 @@ class RemoteConfigViewModel(
     private val deviceId: String get() = deviceIdProvider.getDeviceId()
 
     /**
+     * UI events get their OWN persisted outbox (a shared key let the facade's flush overwrite these —
+     * seen on device) and are sent at once: a few per session, so batching buys nothing, while the
+     * queue still keeps them through an offline spell or a kill.
+     */
+    private val events = localStore.eventQueue(
+        clock = { GMTDate().timestamp },
+        post = { service.sendEvents(it, fallbackDeviceId = deviceId) },
+        backoffBaseSeconds = { 2 },
+        key = "rc_ui_event_queue",
+    )
+
+    /**
      * Fetch and pick the config to show.
      *
      * Audience targeting (platform, app-version window, screens, schedule) is evaluated
@@ -395,17 +407,15 @@ class RemoteConfigViewModel(
      */
     private fun report(configId: String, type: String, at: Long) {
         viewModelScope.launch {
-            service.recordEvents(
-                deviceId = deviceId,
-                events = listOf(
-                    ConfigEvent(
-                        eventId = "$configId-$type-$at",
-                        configId = configId,
-                        type = type,
-                        at = GMTDate().toIsoString(),
-                    ),
+            events.enqueue(
+                ConfigEvent(
+                    eventId = "$configId-$type-$at",
+                    configId = configId,
+                    type = type,
+                    at = GMTDate().toIsoString(),
                 ),
             )
+            events.flush(force = true)
         }
     }
 

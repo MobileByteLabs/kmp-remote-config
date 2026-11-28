@@ -63,7 +63,39 @@ public object PlatformIdentity {
      * comparison off whether the KEY registers digests, not off the platform header.
      */
     public val signingDigest: String? get() = platformSigningDigest()
+
+    /** SHA-1 of the signing certificate (Android only); sent so a SHA-1 registration matches too. */
+    public val signingDigestSha1: String? get() = platformSigningDigestSha1()
+
+    /**
+     * Targeting inputs for parameter conditions (027). Each is null where the platform cannot
+     * report it — the server reads null as "unknown" and fails a condition that depends on it
+     * closed, which is the safe answer. None of these throws.
+     *
+     * - [osVersion]: Android `Build.VERSION.RELEASE`, Apple `operatingSystemVersion`, JVM `os.version`.
+     * - [buildNumber]: Android `versionCode`, Apple `CFBundleVersion`; no equivalent elsewhere.
+     * - [locale]: BCP-47 tag of the device locale (`en-IN`).
+     * - [region]: ISO-3166 alpha-2 country of the device locale — the country signal, since the
+     *   server has no geo source of its own.
+     */
+    public val osVersion: String? get() = runCatching { platformOsVersion() }.getOrNull()
+    public val buildNumber: String? get() = runCatching { platformBuildNumber() }.getOrNull()
+
+    /** The app's version name (Android `versionName`, Apple `CFBundleShortVersionString`); null where the platform has none. */
+    public val appVersion: String? get() = runCatching { platformAppVersion() }.getOrNull()
+    public val locale: String? get() = runCatching { platformLocale() }.getOrNull()
+    public val region: String? get() = runCatching { platformRegion() }.getOrNull()
 }
+
+internal expect fun platformOsVersion(): String?
+internal expect fun platformBuildNumber(): String?
+internal expect fun platformAppVersion(): String?
+internal expect fun platformLocale(): String?
+internal expect fun platformRegion(): String?
+
+/** Region from a BCP-47 tag (`en-IN` → `IN`); null when the tag carries no 2-letter region. */
+internal fun regionOf(tag: String?): String? =
+    tag?.replace('_', '-')?.split('-')?.drop(1)?.firstOrNull { it.length == 2 && it.all(Char::isLetter) }?.uppercase()
 
 /** `android` · `ios` · `desktop` · `web` · `wasm` · `native`. */
 internal expect fun platformName(): String
@@ -75,3 +107,5 @@ internal expect fun platformName(): String
  * Koin module during startup.
  */
 internal expect fun platformSigningDigest(): String?
+
+internal expect fun platformSigningDigestSha1(): String?

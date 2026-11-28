@@ -55,13 +55,14 @@ BEGIN
   -- staged rollout starts from.
   UPDATE public.config SET rollout_percentage = 0 WHERE id = cid;
 
-  -- A cohort is a free-form label an operator targets; empty means "no cohort restriction".
-  UPDATE public.config SET cohort = 'beta' WHERE id = cid;
-  IF (SELECT cohort FROM public.config WHERE id = cid) <> 'beta' THEN
-    RAISE EXCEPTION 'FAIL: cohort was not stored';
+  -- 028 dropped `cohort`: a free-form label nothing on a device could supply, so it never
+  -- targeted anyone. Custom signals (027) replace it.
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'public' AND table_name = 'config' AND column_name = 'cohort') THEN
+    RAISE EXCEPTION 'FAIL: config.cohort still exists';
   END IF;
 
-  RAISE NOTICE 'PASS: rollout_percentage defaults to 100, bounds hold, cohort stores';
+  RAISE NOTICE 'PASS: rollout_percentage defaults to 100, bounds hold, cohort is gone';
 END $$;
 
 ROLLBACK;

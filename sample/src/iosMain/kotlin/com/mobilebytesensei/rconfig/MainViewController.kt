@@ -4,7 +4,6 @@ import androidx.compose.ui.window.ComposeUIViewController
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.Darwin
 import platform.Foundation.NSBundle
-import platform.UIKit.UIDevice
 
 /**
  * The iOS entry point, called from `ContentView.swift`.
@@ -21,7 +20,6 @@ fun MainViewController(publishableKey: String) = ComposeUIViewController {
         appVersion = NSBundle.mainBundle.infoDictionary
             ?.get("CFBundleShortVersionString") as? String ?: "1.0.0",
         httpClient = HttpClient(Darwin),
-        deviceId = UIDevice.currentDevice.identifierForVendor?.UUIDString,
     )
     App()
 }

@@ -69,3 +69,23 @@ Deno.test("fixture declares the schema version the Kotlin model expects", () => 
   assertEquals(fixture.schema_version, 1);
   assertEquals(fixture.configs.length, 2);
 });
+
+// 04: the realtime block the server emits is exactly the shape the SDK decodes.
+import { realtimeBlock } from "./realtime.ts";
+Deno.test("realtime block matches the contract fixture", () => {
+  assertEquals(
+    realtimeBlock({ enabled: true, realtime_enabled: true }, "0123456789abcdef0123456789abcdef", "prod",
+      { url: "https://example.supabase.co", apikey: "public-anon-key" }),
+    fixture.realtime,
+  );
+});
+
+// 05: experiment_keys is exactly the shape applyExperiments produces and the SDK decodes.
+import { applyExperiments } from "./experiment.ts";
+Deno.test("experiment_keys matches the contract fixture's shape", () => {
+  const { experimentKeys } = applyExperiments({ checkout_copy: "x" }, [{
+    id: fixture.experiment_keys[0].experiment_id, name: "e", mode: "ab", traffic_percent: 100, goal_event: "g", condition: null,
+    variants: [{ id: fixture.experiment_keys[0].variant_id, name: "only", is_control: true, weight: 10000, values: { checkout_copy: "y" } }],
+  }], { device: "d1" });
+  assertEquals(experimentKeys, fixture.experiment_keys);
+});

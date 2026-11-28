@@ -5,8 +5,10 @@ export const runtime = "edge"
 
 import { requireUser } from "@/lib/require-user"
 import { AuthoringForm, type TemplateRow } from "@/components/AuthoringForm"
+import { TEMPLATE_SAMPLES } from "@/lib/template-spec"
+import { LIBRARY } from "@/lib/library"
 
-export default async function NewConfigPage({ params }: { params: { id: string } }) {
+export default async function NewConfigPage({ params, searchParams }: { params: { id: string }; searchParams: { template?: string; preset?: string } }) {
   const { supabase } = await requireUser()
 
   // Builtins plus this app's own custom templates. Never a hardcoded list — the 15 are
@@ -20,5 +22,14 @@ export default async function NewConfigPage({ params }: { params: { id: string }
     .order("is_builtin", { ascending: false })
     .order("display_name")
 
-  return <AuthoringForm appId={params.id} templates={(templates ?? []) as TemplateRow[]} />
+  // "Use this template" (Templates page) and library presets arrive prefilled with real copy:
+  // the operator edits text and display rather than starting from an empty form.
+  const preset = searchParams.preset ? LIBRARY.find((p) => p.id === searchParams.preset) : undefined
+  const templateId = preset?.template ?? searchParams.template
+  const sample = preset ?? (templateId ? TEMPLATE_SAMPLES[templateId] : undefined)
+  const prefill = templateId && (templates ?? []).some((t) => t.id === templateId)
+    ? { template_id: templateId, display: sample?.display, payload: sample?.payload ?? {}, priority: preset?.priority }
+    : undefined
+
+  return <AuthoringForm appId={params.id} templates={(templates ?? []) as TemplateRow[]} prefill={prefill} />
 }

@@ -47,7 +47,7 @@ export default defineConfig({
   // Without the local stack the signed-in walkthroughs cannot run; only the smoke suite can.
   testIgnore: LOCAL
     ? []
-    : ["**/apps.spec.ts", "**/keys.spec.ts", "**/authoring.spec.ts", "**/templates.spec.ts", "**/publish.spec.ts"],
+    : ["**/apps.spec.ts", "**/analytics.spec.ts", "**/keys.spec.ts", "**/authoring.spec.ts", "**/templates.spec.ts", "**/publish.spec.ts"],
   timeout: 45_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,

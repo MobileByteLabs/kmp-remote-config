@@ -1,3 +1,4 @@
+import { fromFirebase } from "./firebase-import.js";
 /**
  * The only client this module needs: an HTTPS caller holding an access token and nothing else.
  *
@@ -49,10 +50,11 @@ async function call(db, _token, op, args = {}) {
     return envelope.data;
 }
 export const listApps = (db, token) => call(db, token, "list_apps");
-export const listParameters = (db, token, appId) => call(db, token, "list_parameters", { app_id: appId });
-export const listConditions = (db, token, appId) => call(db, token, "list_conditions", { app_id: appId });
-export const listVersions = (db, token, appId) => call(db, token, "list_versions", { app_id: appId });
-export const previewForDevice = (db, token, appId, audience) => call(db, token, "preview_for_device", { app_id: appId, audience });
+const env = (e) => (e ? { target_environment: e } : {});
+export const listParameters = (db, token, appId, e) => call(db, token, "list_parameters", { app_id: appId, ...env(e) });
+export const listConditions = (db, token, appId, e) => call(db, token, "list_conditions", { app_id: appId, ...env(e) });
+export const listVersions = (db, token, appId, e) => call(db, token, "list_versions", { app_id: appId, ...env(e) });
+export const previewForDevice = (db, token, appId, audience, e) => call(db, token, "preview_for_device", { app_id: appId, audience, ...env(e) });
 export const explainParameter = (db, token, parameterId, audience) => call(db, token, "explain_parameter", { parameter_id: parameterId, audience });
 export const onboardApp = (db, token, input) => call(db, token, "onboard_app", { ...input });
 /**
@@ -92,8 +94,8 @@ export const createConfig = (db, token, appId, c) => call(db, token, "create_con
  * targeting the caller never mentioned; an explicit `[]` still clears an array back to "all".
  */
 export const updateConfig = (db, token, configId, c) => call(db, token, "update_config", { config_id: configId, ...c });
-export const createParameter = (db, token, appId, p) => call(db, token, "create_parameter", { app_id: appId, ...p });
-export const createCondition = (db, token, appId, c) => call(db, token, "create_condition", { app_id: appId, ...c });
+export const createParameter = (db, token, appId, p, e) => call(db, token, "create_parameter", { app_id: appId, ...p, ...env(e) });
+export const createCondition = (db, token, appId, c, e) => call(db, token, "create_condition", { app_id: appId, ...c, ...env(e) });
 /**
  * Note there is no `app_id` here: this names a PARAMETER, and the funnel resolves the owning
  * app to scope-check it. That absence was a hole until migration 017 — the generic scope check
@@ -101,5 +103,28 @@ export const createCondition = (db, token, appId, c) => call(db, token, "create_
  * skipping it entirely.
  */
 export const addOverride = (db, token, o) => call(db, token, "add_override", { ...o });
-export const publish = (db, token, appId) => call(db, token, "publish", { app_id: appId });
-export const rollback = (db, token, appId, version) => call(db, token, "rollback", { app_id: appId, version });
+export const publish = (db, token, appId, e, description) => call(db, token, "publish", { app_id: appId, ...env(e), ...(description ? { description } : {}) });
+export const rollback = (db, token, appId, version, e) => call(db, token, "rollback", { app_id: appId, version, ...env(e) });
+// ── 037: edit, delete, templates, snapshot. Every write is a DRAFT; publish is separate. ──────
+export const updateParameter = (db, token, parameterId, p) => call(db, token, "update_parameter", { parameter_id: parameterId, ...p });
+export const deleteParameter = (db, token, parameterId) => call(db, token, "delete_parameter", { parameter_id: parameterId });
+export const updateCondition = (db, token, conditionId, c) => call(db, token, "update_condition", { condition_id: conditionId, ...c });
+/** Refused while an override uses the condition, unless `cascade` (which deletes those overrides). */
+export const deleteCondition = (db, token, conditionId, cascade = false) => call(db, token, "delete_condition", { condition_id: conditionId, cascade });
+export const updateOverride = (db, token, o) => call(db, token, "update_override", { ...o });
+export const deleteOverride = (db, token, o) => call(db, token, "delete_override", { ...o });
+export const exportTemplate = (db, token, appId, e) => call(db, token, "export_template", { app_id: appId, ...env(e) });
+/** `merge` keeps what the template does not mention; `replace` deletes it. `dry_run` writes nothing. */
+export const importTemplate = (db, token, appId, template, o = {}) => call(db, token, "import_template", {
+    app_id: appId, template, mode: o.mode ?? "merge", dry_run: o.dry_run ?? false, ...env(o.env),
+});
+/** What devices on this environment receive right now; null when it has never published. */
+export const getPublishedSnapshot = (db, token, appId, e) => call(db, token, "get_published_snapshot", { app_id: appId, ...env(e) });
+/** Convert a Firebase Remote Config template and import it as drafts, returning what was skipped. */
+export async function importFirebaseTemplate(db, token, appId, firebase, o = {}) {
+    const { template, report } = fromFirebase(firebase);
+    const counts = await importTemplate(db, token, appId, template, o);
+    if ("error" in counts)
+        return counts;
+    return { counts: counts, report };
+}

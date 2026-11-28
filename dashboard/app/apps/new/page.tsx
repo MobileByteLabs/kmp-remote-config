@@ -58,6 +58,9 @@ export default function NewAppPage() {
         <fieldset>
           <legend className="text-sm font-medium">Platforms</legend>
           <div className="mt-2 flex flex-wrap gap-3">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input type="checkbox" name="platforms" value="kmp" /> KMP (Android, iOS, desktop, web)
+            </label>
             {PLATFORMS.map((p) => (
               <label key={p} className="flex items-center gap-2 text-sm">
                 <input type="checkbox" name="platforms" value={p} /> {p}

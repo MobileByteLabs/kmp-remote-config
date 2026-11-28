@@ -55,10 +55,12 @@ test("the server completes an MCP handshake and lists its tools", async () => {
     const { tools } = await client.listTools()
     const names = tools.map((t) => t.name).sort()
     assert.deepEqual(names, [
-      "add_override", "create_condition", "create_config", "create_parameter",
-      "explain_parameter", "issue_key", "list_apps", "list_conditions", "list_configs",
-      "list_keys", "list_parameters", "list_versions", "onboard_app", "preview_for_device",
-      "publish", "revoke_key", "rollback", "update_config",
+      "add_override", "create_condition", "create_config", "create_parameter", "delete_condition",
+      "delete_override", "delete_parameter", "detect_project", "explain_parameter", "export_template",
+      "get_published_snapshot", "import_firebase_template", "import_template", "integrate_project",
+      "issue_key", "list_apps", "list_conditions", "list_configs", "list_keys", "list_parameters",
+      "list_versions", "onboard_app", "preview_for_device", "publish", "revoke_key", "rollback",
+      "update_condition", "update_config", "update_override", "update_parameter", "verify_integration",
     ])
   } finally {
     await client.close()
@@ -85,9 +87,10 @@ test("publish is its own tool, separate from every write", async () => {
   try {
     const { tools } = await client.listTools()
     assert.ok(tools.some((t) => t.name === "publish"))
-    assert.equal(tools.filter((t) => /publish/.test(t.name)).length, 1)
+    // get_published_snapshot READS what is published; it is the only other name containing the word.
+    assert.equal(tools.filter((t) => /publish/.test(t.name) && t.name !== "get_published_snapshot").length, 1)
     for (const t of tools) {
-      if (t.name === "publish") continue
+      if (t.name === "publish" || t.name === "get_published_snapshot") continue
       assert.doesNotMatch(t.name, /publish/, `${t.name} must not also publish`)
     }
   } finally {
@@ -127,4 +130,17 @@ test("a publishable key offered as the access token is diagnosed at startup", as
   assert.equal(code, 2)
   assert.match(stderr, /publishable key/i)
   assert.match(stderr, /rcp_/)
+})
+
+test("with only a publishable key the server offers the integration tools and nothing that can write", async () => {
+  const transport = new StdioClientTransport({
+    command: "node",
+    args: ["dist/index.js"],
+    env: { ...process.env, RCONFIG_FUNCTIONS_URL: "https://example.supabase.co/functions/v1", RCONFIG_ACCESS_TOKEN: "", RCONFIG_KEY: "rck_test_" + "b".repeat(32) },
+  })
+  const client = new Client({ name: "protocol-test", version: "0" })
+  await client.connect(transport)
+  const names = (await client.listTools()).tools.map((t) => t.name).sort()
+  assert.deepEqual(names, ["detect_project", "integrate_project", "verify_integration"])
+  await client.close()
 })

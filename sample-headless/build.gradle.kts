@@ -26,6 +26,10 @@ plugins {
 // only rendering needs the Compose artefact.
 @OptIn(ExperimentalKotlinGradlePluginApi::class)
 kotlin {
+    // The SDK is Java 21 bytecode (cmp-remote-config pins toolchain 21); without the same toolchain
+    // the JVM tests ran on Gradle's JDK 17 and every one died with UnsupportedClassVersionError.
+    jvmToolchain(21)
+
     applyDefaultHierarchyTemplate()
 
     jvm()

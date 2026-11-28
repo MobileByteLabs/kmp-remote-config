@@ -114,6 +114,28 @@ export default async function globalSetup() {
     )
   }
 
+  // 07 analytics: user A gets a second, event-less product (picker + empty state) and a shared
+  // product where user B is only a viewer (read-only settings). App A gets 90 days of rollups.
+  const day = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10)
+  for (const [key, name] of [["a2", "E2E Quiet Product"], ["shared", "E2E Shared Product"]] as const) {
+    const { data, error } = await admin.from("app")
+      .insert({ owner_id: ids.user_a_id, slug: `e2e-${key}`, display_name: name, platforms: ["ios"] })
+      .select("id").single()
+    if (error) throw new Error(`seed ${key} failed: ${error.message}`)
+    ids[`app_${key}_id`] = data.id
+  }
+  await admin.from("app_member").upsert({ app_id: ids.app_shared_id, user_id: ids.user_b_id, role: "viewer" },
+    { onConflict: "app_id,user_id" })
+  const rows = Array.from({ length: 90 }, (_, n) => ["android", "ios"].map((platform) => ({
+    app_id: ids.app_a_id, environment: "prod", day: day(n), platform, app_version: n < 30 ? "2.0" : "1.0", country: "IN",
+    devices: 5 + (n % 4), fetches: n < 7 ? 70 : 10, fetch_failures: n % 3, impressions: 30, dismisses: 6, actions: 3,
+  }))).flat()
+  const { error: mErr } = await admin.from("metrics_daily").upsert(rows)
+  if (mErr) throw new Error(`seed metrics failed: ${mErr.message}`)
+  const { error: dErr } = await admin.from("metrics_daily_app")
+    .upsert(Array.from({ length: 90 }, (_, n) => ({ app_id: ids.app_a_id, environment: "prod", day: day(n), dau: n < 7 ? 25 : 9, events: 50 })))
+  if (dErr) throw new Error(`seed dau failed: ${dErr.message}`)
+
   writeFileSync(join(FIXTURES, "ids.json"), JSON.stringify(ids, null, 2))
   console.log(`e2e setup: users + apps ready (${ids.app_a_id}, ${ids.app_b_id})`)
 }

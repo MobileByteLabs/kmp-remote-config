@@ -1,10 +1,13 @@
 package com.mobilebytesensei.rconfig
 
-import com.mobilebytelabs.remoteconfig.RemoteConfigClient
+import com.mobilebytelabs.remoteconfig.RemoteConfig
 import com.mobilebytelabs.remoteconfig.RemoteConfigEvaluator
 import com.mobilebytelabs.remoteconfig.local.RemoteConfigLocalStore
+import com.mobilebytelabs.remoteconfig.local.appSettings
 import com.mobilebytelabs.remoteconfig.model.RemoteConfigItem
 import com.mobilebytelabs.remoteconfig.network.ConfigFetchResult
+import com.mobilebytelabs.remoteconfig.network.CustomSignals
+import io.ktor.util.date.GMTDate
 import com.mobilebytelabs.remoteconfig.network.RemoteConfigService
 import com.mobilebytelabs.remoteconfig.platform.PlatformIdentity
 import com.mobilebytelabs.remoteconfig.remoteConfigDefaults
@@ -36,7 +39,16 @@ object SampleConfig {
         boolean("welcome_banner_enabled", false)
         long("max_upload_mb", 50)
         string("checkout_copy", "Proceed to checkout")
+        string("targeting_probe", "not targeted")
     }
+
+    /**
+     * App-defined targeting attributes (Firebase's "custom signals"). A dashboard condition such
+     * as `tier = pro` matches on them server-side. The sample sends one so the targeting demo
+     * parameter `targeting_probe` has something app-specific to match beside country, language
+     * and build, which the SDK reads from the platform on its own.
+     */
+    val signals = CustomSignals().apply { set(mapOf("tier" to "pro")) }
 
     /**
      * Build the reading surface.
@@ -73,12 +85,14 @@ object SampleConfig {
             // caller-supplied digest was two places to forget, and forgetting either served
             // bundled defaults forever while looking healthy.
             certDigest = PlatformIdentity.signingDigest,
+            signals = signals,
+            firstOpenMs = RemoteConfigLocalStore(appSettings(APPLICATION_ID)).firstOpenMs(GMTDate().timestamp),
         )
-        val store = RemoteConfigLocalStore()
+        val store = RemoteConfigLocalStore(appSettings(APPLICATION_ID))
         return SampleRemoteConfig(
             service = service,
             evaluator = RemoteConfigEvaluator(store),
-            values = RemoteConfigClient(defaults = defaults),
+            parameters = RemoteConfig(service, store, defaults),
         )
     }
 
@@ -87,15 +101,16 @@ object SampleConfig {
 }
 
 /**
- * What a host app holds: typed value reads, plus whichever UI config should be shown.
+ * What a host app holds: typed parameter values, plus whichever UI config should be shown.
  *
- * The two are separate because they answer different questions — `values` is read wherever a
- * flag is needed, while `activeConfig` is handed to `RemoteConfigHost` to render.
+ * The two are separate because they answer different questions — [parameters] is read wherever a
+ * flag is needed (Firebase-style fetch → activate, with a source per value), while `activeConfig`
+ * is handed to `RemoteConfigHost` to render.
  */
 class SampleRemoteConfig internal constructor(
     private val service: RemoteConfigService,
     private val evaluator: RemoteConfigEvaluator,
-    val values: RemoteConfigClient,
+    val parameters: RemoteConfig,
 ) {
     var activeConfig: RemoteConfigItem? = null
         private set
@@ -128,7 +143,6 @@ class SampleRemoteConfig internal constructor(
     suspend fun refresh(screen: String? = null): Boolean {
         return when (val result = service.fetchConfigs(screen)) {
             is ConfigFetchResult.Success -> {
-                values.accept(result.envelope)
                 deliveredConfigs = result.envelope.configs
                 activeConfig = evaluator.evaluate(result.envelope.configs)
                 lastRejection = null

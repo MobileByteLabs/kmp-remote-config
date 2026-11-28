@@ -36,7 +36,38 @@ data class RemoteConfigEnvelope(
      * leaves the SDK on its compiled-in behaviour rather than switched off.
      */
     val settings: SdkSettings = SdkSettings(),
+    /**
+     * Parameter groups (`ui → [theme, layout]`), so `getAll("ui")` can read a feature's keys
+     * together. Defaulted so an older server without groups leaves every key ungrouped.
+     */
+    @SerialName("parameter_groups") val parameterGroups: Map<String, List<String>> = emptyMap(),
+    /**
+     * Where to listen for "a new version was published" (rconfig-firebase-parity / 04). Null under
+     * the kill switch, when realtime is off for the app, or from an older server — the SDK then
+     * closes any socket and keeps polling.
+     */
+    val realtime: RealtimeInfo? = null,
+    /**
+     * The region the control plane's database lives in. Later requests send it as `x-region` so the
+     * edge runs the function next to the database instead of next to the caller — half the latency
+     * from far regions (04). Null from a server that does not say.
+     */
+    @SerialName("function_region") val functionRegion: String? = null,
+    /** Which parameter keys came from an experiment variant (05). The SDK reports exposure for these. */
+    @SerialName("experiment_keys") val experimentKeys: List<ExperimentKey> = emptyList(),
 )
+
+/** One experiment this device is in: the variant it got, and the parameter keys that variant set. */
+@Serializable
+data class ExperimentKey(
+    @SerialName("experiment_id") val experimentId: String,
+    @SerialName("variant_id") val variantId: String,
+    val keys: List<String>,
+)
+
+/** A public Supabase Realtime channel: [topic] on [url], joined with the project's anon [apikey]. */
+@Serializable
+data class RealtimeInfo(val url: String, val apikey: String, val topic: String)
 
 /**
  * One delivered config.

@@ -8,19 +8,31 @@ export function PublishButton({ appId, count }: { appId: string; count: number }
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [note, setNote] = useState("")
 
   return (
     <div className="flex flex-col items-end gap-2">
+      <label className="w-72 text-left text-[11px] font-semibold uppercase tracking-wide text-secondary">
+        What changed (optional)
+        <input
+          data-testid="publish-description"
+          value={note}
+          maxLength={200}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="e.g. Raise upload cap for Android beta"
+          className="mt-1 w-full rounded border border-outline_variant bg-surface px-2 py-1.5 text-sm font-normal normal-case tracking-normal text-on_surface"
+        />
+      </label>
       <button
         data-testid="publish-button"
         disabled={busy || count < 1}
         onClick={async () => {
           setBusy(true); setErr(null)
-          const res = await publishApp(appId)
+          const res = await publishApp(appId, note)
           // Never clear the staged list on a failed publish: an operator who sees the pill
           // disappear will believe their change shipped.
           if ("error" in res && res.error) setErr(res.error)
-          else router.refresh()
+          else { setNote(""); router.refresh() }
           setBusy(false)
         }}
         className="rounded bg-primary px-4 py-2 text-sm font-semibold text-on_primary hover:bg-primary/90 disabled:opacity-50"

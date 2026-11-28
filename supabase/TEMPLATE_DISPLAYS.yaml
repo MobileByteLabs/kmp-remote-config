@@ -1,0 +1,70 @@
+# TEMPLATE_DISPLAYS.yaml — committed projection of public.template, for offline gating.
+#
+# WHY A SNAPSHOT AND NOT A QUERY
+# The authority for `allowed_displays` is Postgres, but the thing that has to be CHECKED against
+# it — idea-layer `ui.yaml` states — lives in the workspace repo, while the migrations live in
+# the source repo, and neither CI job can see both. A gate that queried the database would need
+# credentials and a network on every run and would therefore "skip" in exactly the environments
+# where drift goes unnoticed. So this mirrors the pattern the repo already uses for binary
+# compatibility: a committed baseline (`*.api` / `apiDump`), checked offline, refreshed
+# deliberately.
+#
+# REGENERATE after any migration that touches template rows:
+#   bash .claude-runtime/scripts/framework-verify-template-display-closure.sh --refresh
+#
+# The gate FAILS if any migration mentioning `allowed_displays` is newer than `captured_from`,
+# so a stale snapshot is a red build rather than a quiet lie.
+#
+# Current values are 004's seed as narrowed by 010 (which removed `inline` from `information`
+# and `onboarding_tip` because DisplayType.from() cannot render it and silently fell back to
+# DIALOG). `none` is not an SDK presentation — it is how a value-only template says it draws
+# nothing, and only feature_flag (renders_ui: false) uses it.
+captured_from: gohifhjcvsawcdhcpbkw
+captured_at: '2026-10-18'
+renderable_displays: [dialog, fullscreen, banner, bottom_sheet]   # DisplayType enum, SDK-side
+templates:
+  announcement:
+    allowed_displays: [dialog, bottom_sheet, banner]
+    renders_ui: true
+  feature_flag:
+    allowed_displays: [none]
+    renders_ui: false
+  geo_notice:
+    allowed_displays: [dialog, banner]
+    renders_ui: true
+  incident_outage:
+    allowed_displays: [banner, dialog]
+    renders_ui: true
+  information:
+    allowed_displays: [banner]
+    renders_ui: true
+  maintenance:
+    allowed_displays: [fullscreen, banner]
+    renders_ui: true
+  notification:
+    allowed_displays: [dialog, bottom_sheet]
+    renders_ui: true
+  onboarding_tip:
+    allowed_displays: [banner]
+    renders_ui: true
+  paywall_upsell:
+    allowed_displays: [fullscreen, bottom_sheet]
+    renders_ui: true
+  policy_update:
+    allowed_displays: [fullscreen, dialog]
+    renders_ui: true
+  promo_offer:
+    allowed_displays: [bottom_sheet, fullscreen]
+    renders_ui: true
+  rating_prompt:
+    allowed_displays: [dialog]
+    renders_ui: true
+  survey_nps:
+    allowed_displays: [bottom_sheet]
+    renders_ui: true
+  update_available:
+    allowed_displays: [dialog, fullscreen]
+    renders_ui: true
+  whats_new:
+    allowed_displays: [bottom_sheet, fullscreen]
+    renders_ui: true

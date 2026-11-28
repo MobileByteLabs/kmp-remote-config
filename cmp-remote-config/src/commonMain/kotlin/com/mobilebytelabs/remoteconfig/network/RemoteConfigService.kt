@@ -3,6 +3,7 @@ package com.mobilebytelabs.remoteconfig.network
 import co.touchlab.kermit.Logger
 import com.mobilebytelabs.remoteconfig.cmpMetadata
 import com.mobilebytelabs.remoteconfig.model.RemoteConfigEnvelope
+import com.mobilebytelabs.remoteconfig.platform.PlatformIdentity
 import io.ktor.client.HttpClient
 import kotlin.coroutines.cancellation.CancellationException
 import io.ktor.client.request.get
@@ -70,6 +71,19 @@ class RemoteConfigService(
      * reach fewer devices, never more.
      */
     private val deviceId: String? = null,
+    /**
+     * Targeting inputs for parameter conditions (build, OS version, locale, region). Resolved from
+     * the platform by default; an app that knows better — a white-label build number, a locale
+     * the user picked in-app — passes its own.
+     */
+    private val buildNumber: String? = PlatformIdentity.buildNumber,
+    private val osVersion: String? = PlatformIdentity.osVersion,
+    private val locale: String? = PlatformIdentity.locale,
+    private val region: String? = PlatformIdentity.region,
+    /** First launch of this install, recorded once by [RemoteConfigLocalStore.firstOpenMs]. */
+    private val firstOpenMs: Long? = null,
+    /** App-defined custom signals; read on every request, so a change applies at the next fetch. */
+    private val signals: CustomSignals = CustomSignals(),
 ) {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true }
 
@@ -115,7 +129,9 @@ class RemoteConfigService(
             if (templates.isNotEmpty()) parameter("templates", templates.sorted().joinToString(","))
         }
         if (response.status.isSuccess()) {
-            ConfigFetchResult.Success(json.decodeFromString(response.bodyAsText()))
+            json.decodeFromString<com.mobilebytelabs.remoteconfig.model.RemoteConfigEnvelope>(response.bodyAsText())
+                .also { functionRegion = it.functionRegion ?: functionRegion }
+                .let { ConfigFetchResult.Success(it) }
         } else {
             val code = response.errorCode()
             report("configs_rejected", mapOf("code" to code, "status" to response.status.value))
@@ -178,6 +194,24 @@ class RemoteConfigService(
         false
     }
 
+    /**
+     * Send one analytics batch for this install, under THIS service's device id when it has one —
+     * the id rollouts bucket on — and [fallbackDeviceId] only otherwise. Two ids for one install
+     * count it as two devices (seen on a real device: the ViewModel's own id beside ANDROID_ID).
+     * False without any id: the server needs one to dedupe and count devices.
+     */
+    suspend fun sendEvents(events: List<ConfigEvent>, fallbackDeviceId: String? = null): Boolean =
+        (deviceId ?: fallbackDeviceId)?.let { recordEvents(it, events) } ?: false
+
+    internal val hasDeviceId: Boolean get() = deviceId != null
+
+    /** Learned from the first envelope; see [com.mobilebytelabs.remoteconfig.model.RemoteConfigEnvelope.functionRegion]. */
+    internal var functionRegion: String? = null
+
+    /** Opens realtime sockets through the app's own client (its engine, proxies and timeouts). */
+    internal fun realtimeConnector(): com.mobilebytelabs.remoteconfig.realtime.RealtimeConnector =
+        com.mobilebytelabs.remoteconfig.realtime.ktorConnector(httpClient)
+
     private fun HttpRequestBuilder.identityHeaders() {
         header("X-RC-Key", publishableKey)
         header("X-RC-Package", packageName)
@@ -187,9 +221,13 @@ class RemoteConfigService(
         // answers 403 sdk_version_missing rather than silently returning nothing.
         header("X-RC-SDK-Version", sdkVersion)
         certDigest?.let { header("X-RC-Cert", it) }
+        if (certDigest != null) PlatformIdentity.signingDigestSha1?.let { header("X-RC-Cert-SHA1", it) }
+        functionRegion?.let { header("x-region", it) }
         // Bucketing input for staged rollouts. Not an identifier the server stores against
         // the response — it only decides which side of a percentage this install falls on.
         deviceId?.let { header("X-RC-Device", it) }
+        targetingHeaders(buildNumber, osVersion, locale, region, firstOpenMs, signals.snapshot())
+            .forEach { (name, value) -> header(name, value) }
     }
 
     private suspend fun HttpResponse.errorCode(): String = try {

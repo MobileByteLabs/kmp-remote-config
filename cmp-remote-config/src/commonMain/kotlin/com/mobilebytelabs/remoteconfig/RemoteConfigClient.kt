@@ -28,11 +28,83 @@ class RemoteConfigClient(
     private var served: JsonObject = JsonObject(emptyMap())
     private var cached: JsonObject = JsonObject(emptyMap())
     private var settings: SdkSettings = SdkSettings()
+    private var pending: RemoteConfigEnvelope? = null
+    private var groups: Map<String, List<String>> = emptyMap()
+    private var experiments: List<com.mobilebytelabs.remoteconfig.model.ExperimentKey> = emptyList()
 
-    /** Take the parameters and settings from a successful fetch. Configs go to the evaluator. */
+    /**
+     * Take the parameters and settings from a successful fetch AND apply them now.
+     *
+     * The Compose host and sample-headless use this one-step path. Apps that want Firebase's
+     * fetch-then-activate split use [RemoteConfig], which calls [stage] and [activate] separately.
+     */
     fun accept(envelope: RemoteConfigEnvelope) {
-        served = envelope.parameters
+        stage(envelope)
+        activate()
+    }
+
+    /**
+     * Hold a fetched envelope without changing what getters return. Settings apply immediately —
+     * the kill switch and fetch interval govern the SDK itself, not the values an app reads.
+     */
+    fun stage(envelope: RemoteConfigEnvelope) {
+        pending = envelope
         settings = envelope.settings
+    }
+
+    /**
+     * Make the staged parameters the active ones. Returns false when nothing was staged or the
+     * staged values equal the active ones, so an app can skip re-rendering.
+     */
+    fun activate(): Boolean {
+        val next = pending ?: return false
+        pending = null
+        val changed = next.parameters != served || next.parameterGroups != groups || next.experimentKeys != experiments
+        served = next.parameters
+        groups = next.parameterGroups
+        experiments = next.experimentKeys
+        return changed
+    }
+
+    /**
+     * Keys whose fetched-but-not-activated value differs from the active one — what a real-time
+     * update reports. Empty when nothing is staged.
+     */
+    fun pendingChangedKeys(): Set<String> {
+        val next = pending?.parameters ?: return emptySet()
+        return (next.keys + served.keys).filterTo(mutableSetOf()) { next[it] != served[it] }
+    }
+
+    /** The active parameters and groups, for persisting. */
+    internal fun activeParameters(): JsonObject = served
+    internal fun activeGroups(): Map<String, List<String>> = groups
+    internal fun activeExperiments(): List<com.mobilebytelabs.remoteconfig.model.ExperimentKey> = experiments
+    internal fun acceptCachedExperiments(restored: List<com.mobilebytelabs.remoteconfig.model.ExperimentKey>) {
+        experiments = restored
+    }
+
+    /** Restore previously activated groups from disk at startup. */
+    internal fun acceptCachedGroups(restored: Map<String, List<String>>) {
+        groups = restored
+    }
+
+    /**
+     * The value for [key] from the first source that holds it — active, then restored-from-disk,
+     * then bundled default — with that source. Unlike the typed getters this does not skip a value
+     * of the "wrong" type: it reports what the key IS, and the caller picks how to read it.
+     */
+    fun valueOf(key: String): RemoteConfigValue = when {
+        key in served -> RemoteConfigValue(ValueSource.REMOTE, served[key])
+        key in cached -> RemoteConfigValue(ValueSource.REMOTE, cached[key])
+        key in defaults -> RemoteConfigValue(ValueSource.DEFAULT, defaults[key])
+        else -> RemoteConfigValue(ValueSource.STATIC, null)
+    }
+
+    /** Every known key, or only [group]'s keys when given. */
+    fun getAll(group: String? = null): Map<String, RemoteConfigValue> {
+        val keys = if (group != null) groups[group].orEmpty().toSet()
+        else served.keys + cached.keys + defaults.keys
+        return keys.associateWith(::valueOf)
     }
 
     /**
@@ -68,10 +140,24 @@ class RemoteConfigClient(
      * fetched — the interval has nothing to measure from, and waiting an hour before the first
      * fetch would make a cold install useless.
      */
-    fun shouldFetch(lastFetchAtMs: Long?, nowMs: Long): Boolean {
+    fun shouldFetch(lastFetchAtMs: Long?, nowMs: Long, minimumIntervalSeconds: Long? = null): Boolean {
         if (!settings.enabled) return false
+        return intervalElapsed(lastFetchAtMs, nowMs, minimumIntervalSeconds)
+    }
+
+    /**
+     * Whether the server's interval has passed, kill switch aside. [RemoteConfig] uses it for the one
+     * check-in per interval a DISABLED install still makes — without it, an install the server
+     * turned off could never learn it was turned back on.
+     */
+    internal fun intervalElapsed(lastFetchAtMs: Long?, nowMs: Long, minimumIntervalSeconds: Long? = null): Boolean {
         if (lastFetchAtMs == null) return true
-        val effective = maxOf(settings.fetchIntervalSeconds, SdkSettings.MIN_FETCH_INTERVAL_SECONDS)
+        // A caller may SHORTEN the server's interval (Firebase's fetch(minimumFetchIntervalInSeconds),
+        // for development builds), but never below the SDK floor — the server's rate limit is the
+        // backstop, and the floor keeps one tight loop from spending an app's whole budget.
+        val wanted = minimumIntervalSeconds?.coerceAtMost(settings.fetchIntervalSeconds.toLong())
+            ?: settings.fetchIntervalSeconds.toLong()
+        val effective = maxOf(wanted, SdkSettings.MIN_FETCH_INTERVAL_SECONDS.toLong())
         return nowMs - lastFetchAtMs >= effective * 1000L
     }
 

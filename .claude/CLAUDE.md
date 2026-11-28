@@ -30,9 +30,9 @@ It publishes exactly two artifacts and carries the backend + dashboard that driv
 6. **No publish from this repo until KmpToolkit stops publishing these two artifacts.** Otherwise
    two repos race the same Maven coordinate. **Still holds at the 5.0.0 line**: `gradle.properties`
    now reads `5.0.0` and `docs/releases/5.0.0.md` is authored, but nothing is published. A second
-   gate also applies — epic gate G-11, the operator walkthrough: as of 2026-10-07 the deployed
-   plane has 15 builtin templates and zero apps, keys or configs, so no human has driven the
-   dashboard end to end.
+   gate also applies — epic gate G-11, the operator walkthrough. As of 2026-11-28 the deployed
+   plane holds operator output (1 app, 12 keys, 17 configs, 4 published versions), but G-11 is
+   a walkthrough sign-off, not a row count, and it has not been recorded.
 
 ## cmp-remote-config
 
@@ -75,6 +75,22 @@ targets:  7 (Compose-MP only — iosX64/macosX64 absent: Compose 1.12.0 publishe
 | `RemoteConfigViewModel` | State holder |
 | `Module.remoteConfig { }` | Koin install + `action(...)` handler registration |
 
+## Platform skins (non-KMP apps)
+
+One core (`RConfigCore`: service + per-app store + device id + `RemoteConfig`), one skin per
+project type. Every skin delegates to it, so it holds no fetch or evaluation logic of its own.
+
+| Skin | Where | Sample |
+|---|---|---|
+| Java (Android + desktop JVM) | `cmp-remote-config/src/javaFacadeMain/…/java/RConfig.kt` | `sampleAndroidViewsApp` (Java + XML), `sampleSwingApp` (Java + Swing) |
+| Swift | `cmp-remote-config-compose/src/appleMain/…/apple/RConfigApple.kt` → `RConfigCore.xcframework` → `Package.swift` / `RConfig.podspec` + `ios/Sources/RConfig/RConfig.swift` | `sampleIosNativeApp` (XcodeGen) |
+| Web (TS/JS) | `cmp-remote-config/src/jsMain/…/web/` (`RConfig`, `renderTemplates`) → `@mobilebytelabs/rconfig` ES module | `sampleWebTs` (`npm run pack:sdk`) |
+| Template hosts | `RConfigTemplateHost` (common) + `RConfigViews` (Android View) · `RConfigSwing` (JComponent) · `RConfigViewControllers` (UIKit) | — |
+
+`appSettings(packageName)` is the per-app store. On the desktop JVM the default `Settings()` is the
+user-wide Preferences root, shared by every program on the machine. Use it wherever a store or
+device id is built from a package name.
+
 ## Known inherited defects
 
 - **`android.namespace` was `com.mobilebytesensei.featurerequest`** on `cmp-remote-config` — a
@@ -97,6 +113,14 @@ rollout, the remaining dashboard surfaces, and the marketing site — tracked as
 the `rconfig-sdk-control-plane-migration` epic in the framework plan layer. Play Integrity /
 App Attest remain specified but unbuilt (`/v1/attest` has nothing behind it — see DEPLOY.md).
 
-**The dashboard has never been driven end to end by a human.** The deployed plane holds 15
-builtin templates from migration 004 and zero apps, keys or configs. That walkthrough is epic
-gate G-11 and it gates publishing.
+**The G-11 walkthrough is still unsigned.** The deployed plane now holds operator output (see
+DEPLOY.md's 2026-11-28 snapshot), but the walkthrough is epic gate G-11 and it gates publishing.
+
+**Free tier, kept awake by the shared `mbs-keepalive` Worker.** A free Supabase project pauses
+after ~7 idle days and loses its DNS (every SDK fetch fails). The probe for this project lives in
+the framework's `SUPABASE_ACCOUNTS_REGISTRY.yaml` (`rconfig` → `keepalive:`) — see DEPLOY.md
+§ Free-tier keep-alive. Do not add a keep-alive to this repo.
+
+**Every new `public` routine needs its own `REVOKE … FROM PUBLIC, anon` + `GRANT`** (007 already
+ran; 023 forgot this and needed 025). `harness_test.sql` asserts it — add the routine to its
+`authenticated` allowlist when the dashboard calls it.

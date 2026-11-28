@@ -1,3 +1,98 @@
+public final class com/mobilebytelabs/remoteconfig/ConfigUpdate {
+	public fun <init> (Ljava/util/Set;)V
+	public final fun component1 ()Ljava/util/Set;
+	public final fun copy (Ljava/util/Set;)Lcom/mobilebytelabs/remoteconfig/ConfigUpdate;
+	public static synthetic fun copy$default (Lcom/mobilebytelabs/remoteconfig/ConfigUpdate;Ljava/util/Set;ILjava/lang/Object;)Lcom/mobilebytelabs/remoteconfig/ConfigUpdate;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUpdatedKeys ()Ljava/util/Set;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/mobilebytelabs/remoteconfig/ConfigUpdateListener {
+	public fun onError (Lcom/mobilebytelabs/remoteconfig/FetchStatus;)V
+	public abstract fun onUpdate (Lcom/mobilebytelabs/remoteconfig/ConfigUpdate;)V
+}
+
+public final class com/mobilebytelabs/remoteconfig/ConfigUpdateListener$DefaultImpls {
+	public static fun onError (Lcom/mobilebytelabs/remoteconfig/ConfigUpdateListener;Lcom/mobilebytelabs/remoteconfig/FetchStatus;)V
+}
+
+public final class com/mobilebytelabs/remoteconfig/FetchStatus : java/lang/Enum {
+	public static final field DISABLED Lcom/mobilebytelabs/remoteconfig/FetchStatus;
+	public static final field FAILURE Lcom/mobilebytelabs/remoteconfig/FetchStatus;
+	public static final field NO_FETCH_YET Lcom/mobilebytelabs/remoteconfig/FetchStatus;
+	public static final field SUCCESS Lcom/mobilebytelabs/remoteconfig/FetchStatus;
+	public static final field THROTTLED Lcom/mobilebytelabs/remoteconfig/FetchStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/mobilebytelabs/remoteconfig/FetchStatus;
+	public static fun values ()[Lcom/mobilebytelabs/remoteconfig/FetchStatus;
+}
+
+public abstract interface class com/mobilebytelabs/remoteconfig/ListenerRegistration {
+	public abstract fun remove ()V
+}
+
+public final class com/mobilebytelabs/remoteconfig/RConfigCore {
+	public fun <init> (Lcom/mobilebytelabs/remoteconfig/RConfigOptions;Lio/ktor/client/HttpClient;Lcom/russhwolf/settings/Settings;)V
+	public synthetic fun <init> (Lcom/mobilebytelabs/remoteconfig/RConfigOptions;Lio/ktor/client/HttpClient;Lcom/russhwolf/settings/Settings;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDeviceId ()Ljava/lang/String;
+	public final fun getDeviceIdProvider ()Lcom/mobilebytelabs/remoteconfig/local/DeviceIdProvider;
+	public final fun getEvaluator ()Lcom/mobilebytelabs/remoteconfig/RemoteConfigEvaluator;
+	public final fun getOptions ()Lcom/mobilebytelabs/remoteconfig/RConfigOptions;
+	public final fun getRemoteConfig ()Lcom/mobilebytelabs/remoteconfig/RemoteConfig;
+	public final fun getService ()Lcom/mobilebytelabs/remoteconfig/network/RemoteConfigService;
+	public final fun getSettings ()Lcom/russhwolf/settings/Settings;
+	public final fun getSignals ()Lcom/mobilebytelabs/remoteconfig/network/CustomSignals;
+	public final fun getStore ()Lcom/mobilebytelabs/remoteconfig/local/RemoteConfigLocalStore;
+}
+
+public final class com/mobilebytelabs/remoteconfig/RConfigCoreKt {
+	public static final field RCONFIG_DEFAULT_BASE_URL Ljava/lang/String;
+	public static final fun defaultsToJson (Ljava/util/Map;)Lkotlinx/serialization/json/JsonObject;
+}
+
+public final class com/mobilebytelabs/remoteconfig/RConfigOptions {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getAppVersion ()Ljava/lang/String;
+	public final fun getBaseUrl ()Ljava/lang/String;
+	public final fun getDefaults ()Ljava/util/Map;
+	public final fun getPackageName ()Ljava/lang/String;
+	public final fun getPlatform ()Ljava/lang/String;
+	public final fun getPublishableKey ()Ljava/lang/String;
+	public final fun getSignals ()Ljava/util/Map;
+	public final fun setBaseUrl (Ljava/lang/String;)V
+	public final fun setDefaults (Ljava/util/Map;)V
+	public final fun setPlatform (Ljava/lang/String;)V
+	public final fun setSignals (Ljava/util/Map;)V
+}
+
+public final class com/mobilebytelabs/remoteconfig/RemoteConfig {
+	public static final field TAG Ljava/lang/String;
+	public fun <init> (Lcom/mobilebytelabs/remoteconfig/network/RemoteConfigService;Lcom/mobilebytelabs/remoteconfig/local/RemoteConfigLocalStore;Lkotlinx/serialization/json/JsonObject;Lkotlin/jvm/functions/Function0;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function3;)V
+	public synthetic fun <init> (Lcom/mobilebytelabs/remoteconfig/network/RemoteConfigService;Lcom/mobilebytelabs/remoteconfig/local/RemoteConfigLocalStore;Lkotlinx/serialization/json/JsonObject;Lkotlin/jvm/functions/Function0;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun activate ()Z
+	public final fun addOnConfigUpdateListener (Lcom/mobilebytelabs/remoteconfig/ConfigUpdateListener;)Lcom/mobilebytelabs/remoteconfig/ListenerRegistration;
+	public final fun fetch (Ljava/lang/Long;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun fetch$default (Lcom/mobilebytelabs/remoteconfig/RemoteConfig;Ljava/lang/Long;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun fetchAndActivate (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun flushEvents (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getAll (Ljava/lang/String;)Ljava/util/Map;
+	public static synthetic fun getAll$default (Lcom/mobilebytelabs/remoteconfig/RemoteConfig;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/Map;
+	public final fun getBoolean (Ljava/lang/String;)Ljava/lang/Boolean;
+	public final fun getDouble (Ljava/lang/String;)Ljava/lang/Double;
+	public final fun getJson (Ljava/lang/String;)Lkotlinx/serialization/json/JsonObject;
+	public final fun getLastFetchStatus ()Lcom/mobilebytelabs/remoteconfig/FetchStatus;
+	public final fun getLastFetchTimeMs ()Ljava/lang/Long;
+	public final fun getLong (Ljava/lang/String;)Ljava/lang/Long;
+	public final fun getSettings ()Lcom/mobilebytelabs/remoteconfig/model/SdkSettings;
+	public final fun getString (Ljava/lang/String;)Ljava/lang/String;
+	public final fun getValue (Ljava/lang/String;)Lcom/mobilebytelabs/remoteconfig/RemoteConfigValue;
+	public final fun isRealtimeConnected ()Z
+	public final fun logEvent (Ljava/lang/String;Ljava/util/Map;)V
+	public static synthetic fun logEvent$default (Lcom/mobilebytelabs/remoteconfig/RemoteConfig;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)V
+}
+
 public final class com/mobilebytelabs/remoteconfig/RemoteConfigClient {
 	public fun <init> ()V
 	public fun <init> (Lkotlinx/serialization/json/JsonObject;)V
@@ -5,13 +100,20 @@ public final class com/mobilebytelabs/remoteconfig/RemoteConfigClient {
 	public final fun accept (Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigEnvelope;)V
 	public final fun acceptCached (Lkotlinx/serialization/json/JsonObject;)V
 	public final fun acceptSettings (Lcom/mobilebytelabs/remoteconfig/model/SdkSettings;)V
+	public final fun activate ()Z
+	public final fun getAll (Ljava/lang/String;)Ljava/util/Map;
+	public static synthetic fun getAll$default (Lcom/mobilebytelabs/remoteconfig/RemoteConfigClient;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/Map;
 	public final fun getBoolean (Ljava/lang/String;)Ljava/lang/Boolean;
 	public final fun getDouble (Ljava/lang/String;)Ljava/lang/Double;
 	public final fun getJson (Ljava/lang/String;)Lkotlinx/serialization/json/JsonObject;
 	public final fun getLong (Ljava/lang/String;)Ljava/lang/Long;
 	public final fun getString (Ljava/lang/String;)Ljava/lang/String;
+	public final fun pendingChangedKeys ()Ljava/util/Set;
 	public final fun settings ()Lcom/mobilebytelabs/remoteconfig/model/SdkSettings;
-	public final fun shouldFetch (Ljava/lang/Long;J)Z
+	public final fun shouldFetch (Ljava/lang/Long;JLjava/lang/Long;)Z
+	public static synthetic fun shouldFetch$default (Lcom/mobilebytelabs/remoteconfig/RemoteConfigClient;Ljava/lang/Long;JLjava/lang/Long;ILjava/lang/Object;)Z
+	public final fun stage (Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigEnvelope;)V
+	public final fun valueOf (Ljava/lang/String;)Lcom/mobilebytelabs/remoteconfig/RemoteConfigValue;
 }
 
 public final class com/mobilebytelabs/remoteconfig/RemoteConfigDefaultsBuilder {
@@ -23,7 +125,13 @@ public final class com/mobilebytelabs/remoteconfig/RemoteConfigDefaultsBuilder {
 }
 
 public final class com/mobilebytelabs/remoteconfig/RemoteConfigDefaultsKt {
+	public static final fun defaultsFromUrl (Lio/ktor/client/HttpClient;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun remoteConfigDefaults (Lkotlin/jvm/functions/Function1;)Lkotlinx/serialization/json/JsonObject;
+	public static final fun remoteConfigDefaultsFromJson (Ljava/lang/String;)Lkotlinx/serialization/json/JsonObject;
+}
+
+public final class com/mobilebytelabs/remoteconfig/RemoteConfigDefaults_jvmKt {
+	public static final fun defaultsFromResource (Ljava/lang/String;)Lkotlinx/serialization/json/JsonObject;
 }
 
 public final class com/mobilebytelabs/remoteconfig/RemoteConfigEvaluator {
@@ -31,6 +139,47 @@ public final class com/mobilebytelabs/remoteconfig/RemoteConfigEvaluator {
 	public fun <init> (Lcom/mobilebytelabs/remoteconfig/local/RemoteConfigLocalStore;)V
 	public final fun evaluate (Ljava/util/List;Ljava/util/Map;J)Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigItem;
 	public static synthetic fun evaluate$default (Lcom/mobilebytelabs/remoteconfig/RemoteConfigEvaluator;Ljava/util/List;Ljava/util/Map;JILjava/lang/Object;)Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigItem;
+}
+
+public final class com/mobilebytelabs/remoteconfig/RemoteConfigValue {
+	public fun <init> (Lcom/mobilebytelabs/remoteconfig/ValueSource;Lkotlinx/serialization/json/JsonElement;)V
+	public final fun asBoolean ()Z
+	public final fun asDouble ()D
+	public final fun asJson ()Lkotlinx/serialization/json/JsonObject;
+	public final fun asLong ()J
+	public final fun asString ()Ljava/lang/String;
+	public final fun getSource ()Lcom/mobilebytelabs/remoteconfig/ValueSource;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mobilebytelabs/remoteconfig/ValueSource : java/lang/Enum {
+	public static final field DEFAULT Lcom/mobilebytelabs/remoteconfig/ValueSource;
+	public static final field REMOTE Lcom/mobilebytelabs/remoteconfig/ValueSource;
+	public static final field STATIC Lcom/mobilebytelabs/remoteconfig/ValueSource;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/mobilebytelabs/remoteconfig/ValueSource;
+	public static fun values ()[Lcom/mobilebytelabs/remoteconfig/ValueSource;
+}
+
+public final class com/mobilebytelabs/remoteconfig/analytics/EventQueue {
+	public static final field BATCH I
+	public static final field CAP I
+	public static final field Companion Lcom/mobilebytelabs/remoteconfig/analytics/EventQueue$Companion;
+	public static final field INTERVAL_MS J
+	public static final field KEY Ljava/lang/String;
+	public static final field MAX_PER_POST I
+	public fun <init> (Lcom/russhwolf/settings/Settings;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Ljava/lang/String;)V
+	public synthetic fun <init> (Lcom/russhwolf/settings/Settings;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun add (Lcom/mobilebytelabs/remoteconfig/network/ConfigEvent;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun enqueue (Lcom/mobilebytelabs/remoteconfig/network/ConfigEvent;)V
+	public final fun flush (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun flush$default (Lcom/mobilebytelabs/remoteconfig/analytics/EventQueue;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getSize ()I
+	public final fun resume ()V
+	public final fun stop ()V
+}
+
+public final class com/mobilebytelabs/remoteconfig/analytics/EventQueue$Companion {
 }
 
 public final class com/mobilebytelabs/remoteconfig/dispatch/ActionContext {
@@ -332,6 +481,55 @@ public final class com/mobilebytelabs/remoteconfig/dynamic/parser/UiNodeParser {
 	public final fun parseDocument (Ljava/lang/String;)Lcom/mobilebytelabs/remoteconfig/dynamic/model/UiDocument;
 }
 
+public abstract interface class com/mobilebytelabs/remoteconfig/java/ListenerHandle {
+	public abstract fun remove ()V
+}
+
+public abstract interface class com/mobilebytelabs/remoteconfig/java/OnCompleteListener {
+	public abstract fun onComplete (Ljava/lang/Object;Ljava/lang/Throwable;)V
+}
+
+public abstract interface class com/mobilebytelabs/remoteconfig/java/OnConfigUpdateListener {
+	public abstract fun onUpdate (Ljava/util/Set;)V
+}
+
+public final class com/mobilebytelabs/remoteconfig/java/RConfig {
+	public static final field Companion Lcom/mobilebytelabs/remoteconfig/java/RConfig$Companion;
+	public synthetic fun <init> (Lcom/mobilebytelabs/remoteconfig/RConfigCore;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun activate ()Z
+	public final fun addOnConfigUpdateListener (Lcom/mobilebytelabs/remoteconfig/java/OnConfigUpdateListener;)Lcom/mobilebytelabs/remoteconfig/java/ListenerHandle;
+	public final fun fetch (Lcom/mobilebytelabs/remoteconfig/java/OnCompleteListener;)V
+	public final fun fetchAndActivate (Lcom/mobilebytelabs/remoteconfig/java/OnCompleteListener;)V
+	public final fun flushEvents ()V
+	public final fun getBoolean (Ljava/lang/String;)Z
+	public final fun getCore ()Lcom/mobilebytelabs/remoteconfig/RConfigCore;
+	public final fun getDouble (Ljava/lang/String;)D
+	public static final fun getInstance ()Lcom/mobilebytelabs/remoteconfig/java/RConfig;
+	public final fun getKeys ()Ljava/util/Set;
+	public final fun getLastFetchStatus ()Ljava/lang/String;
+	public final fun getLong (Ljava/lang/String;)J
+	public final fun getRemoteConfig ()Lcom/mobilebytelabs/remoteconfig/RemoteConfig;
+	public final fun getSource (Ljava/lang/String;)Lcom/mobilebytelabs/remoteconfig/ValueSource;
+	public final fun getString (Ljava/lang/String;)Ljava/lang/String;
+	public static final fun initialize (Lcom/mobilebytelabs/remoteconfig/RConfigOptions;)Lcom/mobilebytelabs/remoteconfig/java/RConfig;
+	public static final fun initialize (Lcom/mobilebytelabs/remoteconfig/RConfigOptions;Lio/ktor/client/HttpClient;)Lcom/mobilebytelabs/remoteconfig/java/RConfig;
+	public final fun logEvent (Ljava/lang/String;)V
+	public final fun logEvent (Ljava/lang/String;Ljava/util/Map;)V
+	public static synthetic fun logEvent$default (Lcom/mobilebytelabs/remoteconfig/java/RConfig;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)V
+	public final fun setCustomSignals (Ljava/util/Map;)V
+}
+
+public final class com/mobilebytelabs/remoteconfig/java/RConfig$Companion {
+	public final fun getInstance ()Lcom/mobilebytelabs/remoteconfig/java/RConfig;
+	public final fun initialize (Lcom/mobilebytelabs/remoteconfig/RConfigOptions;)Lcom/mobilebytelabs/remoteconfig/java/RConfig;
+	public final fun initialize (Lcom/mobilebytelabs/remoteconfig/RConfigOptions;Lio/ktor/client/HttpClient;)Lcom/mobilebytelabs/remoteconfig/java/RConfig;
+	public static synthetic fun initialize$default (Lcom/mobilebytelabs/remoteconfig/java/RConfig$Companion;Lcom/mobilebytelabs/remoteconfig/RConfigOptions;Lio/ktor/client/HttpClient;ILjava/lang/Object;)Lcom/mobilebytelabs/remoteconfig/java/RConfig;
+}
+
+public final class com/mobilebytelabs/remoteconfig/local/DefaultSettingsKt {
+	public static final fun appSettings (Ljava/lang/String;)Lcom/russhwolf/settings/Settings;
+}
+
 public final class com/mobilebytelabs/remoteconfig/local/DeviceIdProvider {
 	public static final field Companion Lcom/mobilebytelabs/remoteconfig/local/DeviceIdProvider$Companion;
 	public fun <init> ()V
@@ -350,14 +548,31 @@ public final class com/mobilebytelabs/remoteconfig/local/RemoteConfigLocalStore 
 	public synthetic fun <init> (Lcom/russhwolf/settings/Settings;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun cacheConfig (Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigItem;)V
 	public final fun clearCachedConfig ()V
+	public final fun eventQueue (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Ljava/lang/String;)Lcom/mobilebytelabs/remoteconfig/analytics/EventQueue;
+	public static synthetic fun eventQueue$default (Lcom/mobilebytelabs/remoteconfig/local/RemoteConfigLocalStore;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ILjava/lang/Object;)Lcom/mobilebytelabs/remoteconfig/analytics/EventQueue;
+	public final fun firstOpenMs (J)J
 	public final fun getCachedConfig ()Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigItem;
 	public final fun getHoursSinceLastShown (Ljava/lang/String;J)I
 	public final fun getImpressions (Ljava/lang/String;)I
 	public final fun getLastShownMs (Ljava/lang/String;)J
 	public final fun incrementImpressions (Ljava/lang/String;J)V
 	public final fun isDismissed (Ljava/lang/String;)Z
+	public final fun loadActiveParameters ()Lkotlinx/serialization/json/JsonObject;
+	public final fun loadExperiments ()Ljava/util/List;
+	public final fun loadFetchAtMs ()Ljava/lang/Long;
+	public final fun loadFetchStatus ()Ljava/lang/String;
+	public final fun loadFunctionRegion ()Ljava/lang/String;
+	public final fun loadGroups ()Ljava/util/Map;
+	public final fun loadRealtime ()Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo;
+	public final fun loadSettings ()Lcom/mobilebytelabs/remoteconfig/model/SdkSettings;
 	public final fun markDismissed (Ljava/lang/String;)V
 	public final fun reset (Ljava/lang/String;)V
+	public final fun saveActive (Lkotlinx/serialization/json/JsonObject;Ljava/util/Map;Ljava/util/List;)V
+	public static synthetic fun saveActive$default (Lcom/mobilebytelabs/remoteconfig/local/RemoteConfigLocalStore;Lkotlinx/serialization/json/JsonObject;Ljava/util/Map;Ljava/util/List;ILjava/lang/Object;)V
+	public final fun saveFetch (Ljava/lang/String;Ljava/lang/Long;)V
+	public final fun saveFunctionRegion (Ljava/lang/String;)V
+	public final fun saveRealtime (Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo;)V
+	public final fun saveSettings (Lcom/mobilebytelabs/remoteconfig/model/SdkSettings;)V
 }
 
 public final class com/mobilebytelabs/remoteconfig/local/RemoteConfigLocalStore$Companion {
@@ -438,6 +653,68 @@ public final class com/mobilebytelabs/remoteconfig/model/DisplayType : java/lang
 
 public final class com/mobilebytelabs/remoteconfig/model/DisplayType$Companion {
 	public final fun from (Ljava/lang/String;)Lcom/mobilebytelabs/remoteconfig/model/DisplayType;
+}
+
+public final class com/mobilebytelabs/remoteconfig/model/ExperimentKey {
+	public static final field Companion Lcom/mobilebytelabs/remoteconfig/model/ExperimentKey$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Lcom/mobilebytelabs/remoteconfig/model/ExperimentKey;
+	public static synthetic fun copy$default (Lcom/mobilebytelabs/remoteconfig/model/ExperimentKey;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lcom/mobilebytelabs/remoteconfig/model/ExperimentKey;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExperimentId ()Ljava/lang/String;
+	public final fun getKeys ()Ljava/util/List;
+	public final fun getVariantId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/mobilebytelabs/remoteconfig/model/ExperimentKey$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/mobilebytelabs/remoteconfig/model/ExperimentKey$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/mobilebytelabs/remoteconfig/model/ExperimentKey;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/mobilebytelabs/remoteconfig/model/ExperimentKey;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/mobilebytelabs/remoteconfig/model/ExperimentKey$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/mobilebytelabs/remoteconfig/model/RealtimeInfo {
+	public static final field Companion Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo;
+	public static synthetic fun copy$default (Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getApikey ()Ljava/lang/String;
+	public final fun getTopic ()Ljava/lang/String;
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/mobilebytelabs/remoteconfig/model/RealtimeInfo$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/mobilebytelabs/remoteconfig/model/RealtimeInfo$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class com/mobilebytelabs/remoteconfig/model/RemoteConfig {
@@ -522,17 +799,25 @@ public final class com/mobilebytelabs/remoteconfig/model/RemoteConfig$Companion 
 public final class com/mobilebytelabs/remoteconfig/model/RemoteConfigEnvelope {
 	public static final field Companion Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigEnvelope$Companion;
 	public fun <init> ()V
-	public fun <init> (ILjava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mobilebytelabs/remoteconfig/model/SdkSettings;)V
-	public synthetic fun <init> (ILjava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mobilebytelabs/remoteconfig/model/SdkSettings;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILjava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mobilebytelabs/remoteconfig/model/SdkSettings;Ljava/util/Map;Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (ILjava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mobilebytelabs/remoteconfig/model/SdkSettings;Ljava/util/Map;Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()Ljava/util/List;
 	public final fun component3 ()Lkotlinx/serialization/json/JsonObject;
 	public final fun component4 ()Lcom/mobilebytelabs/remoteconfig/model/SdkSettings;
-	public final fun copy (ILjava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mobilebytelabs/remoteconfig/model/SdkSettings;)Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigEnvelope;
-	public static synthetic fun copy$default (Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigEnvelope;ILjava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mobilebytelabs/remoteconfig/model/SdkSettings;ILjava/lang/Object;)Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigEnvelope;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun component6 ()Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/util/List;
+	public final fun copy (ILjava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mobilebytelabs/remoteconfig/model/SdkSettings;Ljava/util/Map;Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo;Ljava/lang/String;Ljava/util/List;)Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigEnvelope;
+	public static synthetic fun copy$default (Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigEnvelope;ILjava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mobilebytelabs/remoteconfig/model/SdkSettings;Ljava/util/Map;Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigEnvelope;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getConfigs ()Ljava/util/List;
+	public final fun getExperimentKeys ()Ljava/util/List;
+	public final fun getFunctionRegion ()Ljava/lang/String;
+	public final fun getParameterGroups ()Ljava/util/Map;
 	public final fun getParameters ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getRealtime ()Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo;
 	public final fun getSchemaVersion ()I
 	public final fun getSettings ()Lcom/mobilebytelabs/remoteconfig/model/SdkSettings;
 	public fun hashCode ()I
@@ -677,18 +962,31 @@ public final class com/mobilebytelabs/remoteconfig/model/SdkSettings$Companion {
 
 public final class com/mobilebytelabs/remoteconfig/network/ConfigEvent {
 	public static final field Companion Lcom/mobilebytelabs/remoteconfig/network/ConfigEvent$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/Map;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/mobilebytelabs/remoteconfig/network/ConfigEvent;
-	public static synthetic fun copy$default (Lcom/mobilebytelabs/remoteconfig/network/ConfigEvent;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/mobilebytelabs/remoteconfig/network/ConfigEvent;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Lcom/mobilebytelabs/remoteconfig/network/ConfigEvent;
+	public static synthetic fun copy$default (Lcom/mobilebytelabs/remoteconfig/network/ConfigEvent;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Lcom/mobilebytelabs/remoteconfig/network/ConfigEvent;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAt ()Ljava/lang/String;
 	public final fun getConfigId ()Ljava/lang/String;
 	public final fun getEventId ()Ljava/lang/String;
+	public final fun getExperimentId ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getParamKey ()Ljava/lang/String;
+	public final fun getParams ()Ljava/util/Map;
+	public final fun getStatus ()Ljava/lang/String;
 	public final fun getType ()Ljava/lang/String;
+	public final fun getVariantId ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -746,18 +1044,42 @@ public final class com/mobilebytelabs/remoteconfig/network/ConfigFetchResult$Una
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/mobilebytelabs/remoteconfig/network/CustomSignals {
+	public fun <init> ()V
+	public final fun clear ()V
+	public final fun set (Ljava/util/Map;)V
+	public final fun snapshot ()Ljava/util/Map;
+}
+
 public final class com/mobilebytelabs/remoteconfig/network/RemoteConfigService {
 	public static final field FALLBACK_SDK_VERSION Ljava/lang/String;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/ktor/client/HttpClient;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/ktor/client/HttpClient;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/ktor/client/HttpClient;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lcom/mobilebytelabs/remoteconfig/network/CustomSignals;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/ktor/client/HttpClient;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lcom/mobilebytelabs/remoteconfig/network/CustomSignals;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun fetchConfigs (Ljava/lang/String;Ljava/util/Set;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun fetchConfigs$default (Lcom/mobilebytelabs/remoteconfig/network/RemoteConfigService;Ljava/lang/String;Ljava/util/Set;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun recordEvents (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun sendEvents (Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun sendEvents$default (Lcom/mobilebytelabs/remoteconfig/network/RemoteConfigService;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class com/mobilebytelabs/remoteconfig/platform/PlatformIdentity {
 	public static final field INSTANCE Lcom/mobilebytelabs/remoteconfig/platform/PlatformIdentity;
+	public final fun getBuildNumber ()Ljava/lang/String;
+	public final fun getLocale ()Ljava/lang/String;
+	public final fun getOsVersion ()Ljava/lang/String;
 	public final fun getPlatform ()Ljava/lang/String;
+	public final fun getRegion ()Ljava/lang/String;
 	public final fun getSigningDigest ()Ljava/lang/String;
+	public final fun getSigningDigestSha1 ()Ljava/lang/String;
+}
+
+public final class com/mobilebytelabs/remoteconfig/realtime/RealtimeChannel {
+	public static final field HEARTBEAT_MS J
+	public static final field TAG Ljava/lang/String;
+	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/random/Random;)V
+	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/random/Random;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun close ()V
+	public final fun connect (Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo;)V
+	public final fun isConnected ()Z
 }
 

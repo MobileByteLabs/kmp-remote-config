@@ -89,3 +89,63 @@ Deno.test("rendering template keeps frequency fields", () => {
   assertEquals(w.cooldown_hours, 24);
   assertEquals(w.is_dismissible, true);
 });
+
+// ── 027: targeting headers → audience ────────────────────────────────────────────────────────
+import { parseTargeting, usesDeviceSpecificTargeting } from "./audience.ts";
+
+const b64url = (s: string) => btoa(s).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+
+Deno.test("parseTargeting reads every targeting header", () => {
+  const h = new Headers({
+    "X-RC-Build": "142", "X-RC-OS-Version": "17.2", "X-RC-Country": "in", "X-RC-Locale": "en_IN",
+    "X-RC-First-Open": "1780000000000", "X-RC-Device": "dev-1",
+    "X-RC-Signals": b64url(JSON.stringify({ tier: "pro", level: 3 })),
+  });
+  const t = parseTargeting(h);
+  assertEquals(t.build, "142");
+  assertEquals(t.os_version, "17.2");
+  assertEquals(t.country, "IN");
+  assertEquals(t.locale, "en_IN");
+  assertEquals(t.first_open, 1780000000000);
+  assertEquals(t.device, "dev-1");
+  assertEquals(t.signals, { tier: "pro", level: 3 });
+});
+
+Deno.test("parseTargeting: absent headers are null, never guessed", () => {
+  const t = parseTargeting(new Headers());
+  assertEquals([t.build, t.os_version, t.country, t.locale, t.first_open, t.device], [null, null, null, null, null, null]);
+  assertEquals(t.signals, {});
+});
+
+Deno.test("parseTargeting: malformed or oversized signals become {} instead of a 4xx", () => {
+  assertEquals(parseTargeting(new Headers({ "X-RC-Signals": "%%%not-base64" })).signals, {});
+  assertEquals(parseTargeting(new Headers({ "X-RC-Signals": b64url("[1,2]") })).signals, {});
+  const big = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`k${i}`, i]));
+  assertEquals(parseTargeting(new Headers({ "X-RC-Signals": b64url(JSON.stringify(big)) })).signals, {});
+  assertEquals(parseTargeting(new Headers({ "X-RC-Signals": b64url(JSON.stringify({ k: "x".repeat(1100) })) })).signals, {});
+});
+
+Deno.test("parseTargeting: country must be two letters", () => {
+  assertEquals(parseTargeting(new Headers({ "X-RC-Country": "India" })).country, null);
+});
+
+Deno.test("usesDeviceSpecificTargeting detects percentile, signals and first-open predicates", () => {
+  const snap = (predicate: unknown) => [{ key: "k", overrides: [{ condition: { predicate } }] }];
+  assertEquals(usesDeviceSpecificTargeting(snap({ platforms: ["android"] })), false);
+  assertEquals(usesDeviceSpecificTargeting(snap({ percentile: 10 })), true);
+  assertEquals(usesDeviceSpecificTargeting(snap({ signals: [{ key: "a", op: "eq", value: 1 }] })), true);
+  assertEquals(usesDeviceSpecificTargeting(snap({ first_open_after: "2026-01-01T00:00:00Z" })), true);
+  assertEquals(usesDeviceSpecificTargeting([]), false);
+});
+
+// ── 029: parameter groups ────────────────────────────────────────────────────────────────────
+import { parameterGroups } from "./audience.ts";
+
+Deno.test("parameterGroups folds the snapshot's per-parameter group into {group: [keys]}", () => {
+  const snap = [
+    { key: "theme", group: "ui" }, { key: "layout", group: "ui" },
+    { key: "max_upload", group: "limits" }, { key: "beta", group: null }, { key: "old" },
+  ];
+  assertEquals(parameterGroups(snap), { ui: ["layout", "theme"], limits: ["max_upload"] });
+  assertEquals(parameterGroups(undefined), {});
+});

@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { currentEnvironment } from "@/lib/current-environment"
 import { requireUser } from "@/lib/require-user"
 
 export type ParameterType = "string" | "boolean" | "number" | "json"
@@ -40,7 +40,7 @@ function coerce(type: ParameterType, raw: string): { value: unknown } | { error:
 
 export async function createParameter(
   appId: string,
-  input: { key: string; type: ParameterType; default_value: string; description: string },
+  input: { key: string; type: ParameterType; default_value: string; description: string; group?: string },
 ) {
   const { supabase } = await requireUser()
   const coerced = coerce(input.type, input.default_value)
@@ -54,16 +54,17 @@ export async function createParameter(
 
   const { error } = await supabase.from("parameter").insert({
     app_id: appId,
+    environment: currentEnvironment(),
     key: input.key,
     type: input.type,
     default_value: coerced.value,
     description: input.description.trim() || null,
+    group_name: input.group?.trim() || null,
   })
   if (error) {
     if (error.code === "23505") return { error: `A parameter called "${input.key}" already exists.` }
     return { error: error.message }
   }
-  revalidatePath(`/apps/${appId}`, "layout")
   return { ok: true }
 }
 
@@ -80,7 +81,22 @@ export async function updateParameterDefault(
     .update({ default_value: coerced.value, updated_at: new Date().toISOString() })
     .eq("id", parameterId)
   if (error) return { error: error.message }
-  revalidatePath(`/apps/${appId}`, "layout")
+  return { ok: true }
+}
+
+/**
+ * Move a parameter into a group, or out of every group with an empty name. Groups are filing, not
+ * targeting — but `getAll(group)` reads them, so like any served field the move is staged and
+ * reaches devices on the next publish.
+ */
+export async function setParameterGroup(appId: string, parameterId: string, group: string) {
+  const { supabase } = await requireUser()
+  const name = group.trim()
+  if (name.length > 64) return { error: "A group name is at most 64 characters." }
+  const { error } = await supabase.from("parameter")
+    .update({ group_name: name || null, updated_at: new Date().toISOString() })
+    .eq("id", parameterId)
+  if (error) return { error: error.message }
   return { ok: true }
 }
 
@@ -88,7 +104,6 @@ export async function deleteParameter(appId: string, parameterId: string) {
   const { supabase } = await requireUser()
   const { error } = await supabase.from("parameter").delete().eq("id", parameterId)
   if (error) return { error: error.message }
-  revalidatePath(`/apps/${appId}`, "layout")
   return { ok: true }
 }
 
@@ -124,7 +139,6 @@ export async function addOverride(
     }
     return { error: error.message }
   }
-  revalidatePath(`/apps/${appId}`, "layout")
   return { ok: true }
 }
 
@@ -132,7 +146,6 @@ export async function removeOverride(appId: string, overrideId: string) {
   const { supabase } = await requireUser()
   const { error } = await supabase.from("parameter_value").delete().eq("id", overrideId)
   if (error) return { error: error.message }
-  revalidatePath(`/apps/${appId}`, "layout")
   return { ok: true }
 }
 

@@ -1,26 +1,31 @@
-import { keyBadge } from "@/lib/key-display"
+import { isServing, keyBadge, remaining } from "@/lib/key-display"
 
-/**
- * O4: keys stay re-displayable because they are publishable and ship inside the client.
- * That makes the BADGE the only thing separating a live key from a revoked one on screen,
- * which is why it is a tested function and not a className.
- */
+const now = Date.parse("2026-11-28T12:00:00Z")
+
 describe("keyBadge", () => {
-  it("marks a live, active key as live", () => {
-    expect(keyBadge({ environment: "live", revoked_at: null })).toEqual({ label: "live", tone: "live" })
-  })
-
-  it("marks a test key as test, never as live", () => {
-    const b = keyBadge({ environment: "test", revoked_at: null })
-    expect(b.label).toBe("test")
-    expect(b.tone).not.toBe("live")
+  it("marks an active key by kind", () => {
+    expect(keyBadge({ environment: "live", revoked_at: null }, now)).toEqual({ label: "live", tone: "live" })
+    expect(keyBadge({ environment: "test", revoked_at: null }, now).tone).toBe("test")
   })
 
   it("revoked beats environment — a revoked live key must not read as live", () => {
-    // The dangerous render: an operator sees "live", assumes traffic works, and debugs the
-    // SDK for an afternoon while the server is returning 403.
-    expect(keyBadge({ environment: "live", revoked_at: "2026-10-05T00:00:00Z" }))
-      .toEqual({ label: "revoked", tone: "revoked" })
-    expect(keyBadge({ environment: "test", revoked_at: "2026-10-05T00:00:00Z" }).label).toBe("revoked")
+    expect(keyBadge({ environment: "live", revoked_at: "2026-10-05T00:00:00Z" }, now)).toEqual({ label: "revoked", tone: "revoked" })
+  })
+
+  it("a rotated key reads as rotating out until its grace period ends, then as revoked", () => {
+    expect(keyBadge({ environment: "live", revoked_at: null, expires_at: "2026-11-29T12:00:00Z" }, now).label).toBe("rotating out")
+    expect(keyBadge({ environment: "live", revoked_at: null, expires_at: "2026-11-28T11:00:00Z" }, now).label).toBe("revoked")
+  })
+})
+
+describe("isServing / remaining", () => {
+  it("serves until revoked or expired", () => {
+    expect(isServing({ environment: "live", revoked_at: null }, now)).toBe(true)
+    expect(isServing({ environment: "live", revoked_at: null, expires_at: "2026-11-28T11:00:00Z" }, now)).toBe(false)
+    expect(isServing({ environment: "live", revoked_at: "2026-11-01T00:00:00Z" }, now)).toBe(false)
+  })
+  it("says how long a rotating key has left", () => {
+    expect(remaining("2026-12-05T12:00:00Z", now)).toBe("in 7 days")
+    expect(remaining("2026-11-28T18:00:00Z", now)).toBe("in 6 hours")
   })
 })

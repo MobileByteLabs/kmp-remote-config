@@ -42,7 +42,9 @@ include(":sample-headless")
 // is not ceremony — an Android application and a Compose Desktop distribution are different
 // artefacts with different plugins, and a single module cannot be both.
 include(":sampleAndroidApp")
+include(":sampleAndroidViewsApp")
 include(":sampleDesktopApp")
+include(":sampleSwingApp")
 include(":sampleWebApp")
 
 // NOTE: `cmp-observe` is NOT a module here. It stays published from MobileByteLabs/KmpToolkit

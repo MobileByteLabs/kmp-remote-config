@@ -1,18 +1,22 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { resolveIdentity } from "./identity.ts";
+import { checkRegistration, normalizeFingerprint, type Registration, resolveIdentity } from "./identity.ts";
 
-// Minimal stub standing in for the single `app_key` lookup resolveIdentity performs.
-function dbStub(row: Record<string, unknown> | null) {
+// Stub for the two lookups resolveIdentity performs: the `app_key` row and the product's
+// registered platforms (041).
+function dbStub(row: Record<string, unknown> | null, regs: Registration[] = []) {
   return {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          is: () => ({
-            maybeSingle: () => Promise.resolve({ data: row, error: null }),
+    from: (table: string) =>
+      table === "app_platform"
+        ? { select: () => ({ eq: () => Promise.resolve({ data: regs, error: null }) }) }
+        : {
+          select: () => ({
+            eq: () => ({
+              is: () => ({
+                maybeSingle: () => Promise.resolve({ data: row, error: null }),
+              }),
+            }),
           }),
-        }),
-      }),
-    }),
+        },
     // deno-lint-ignore no-explicit-any
   } as any;
 }
@@ -138,4 +142,64 @@ Deno.test("a shared key accepts every platform the app ships on", async () => {
     const r = await resolveIdentity(dbStub(shared), h);
     assertEquals("appId" in r, true, `${p} was refused by an all-platform key`);
   }
+});
+
+// 034: a key targets one environment; a key row from before 034 (no column) reads as prod.
+Deno.test("resolves the key's target environment", async () => {
+  const r = await resolveIdentity(dbStub({ ...KEY_ROW, target_environment: "dev" }), headers());
+  if ("status" in r) throw new Error(`unexpected ${r.code}`);
+  assertEquals(r.targetEnvironment, "dev");
+});
+
+Deno.test("a key without a target environment serves prod", async () => {
+  const r = await resolveIdentity(dbStub(KEY_ROW), headers());
+  if ("status" in r) throw new Error(`unexpected ${r.code}`);
+  assertEquals(r.targetEnvironment, "prod");
+});
+
+const REG: Registration = { platform: "android", bundle_id: "com.example.app", cert_fingerprints: [], origins: [] };
+
+Deno.test("no registration → per-key checks only (pre-041 behaviour)", () => {
+  assertEquals(checkRegistration([], headers({ "X-RC-Package": "anything" })), null);
+});
+
+Deno.test("an unregistered package or platform is refused", () => {
+  assertEquals(checkRegistration([REG], headers({ "X-RC-Package": "com.thief.app" })), "app_not_registered");
+  assertEquals(checkRegistration([REG], headers({ "X-RC-Platform": "ios" })), "app_not_registered");
+  assertEquals(checkRegistration([REG], headers()), null);
+});
+
+Deno.test("android fingerprints: SHA-256 or SHA-1 in any format must match one registered", () => {
+  const sha256 = "aa:bb:cc";
+  const reg = { ...REG, cert_fingerprints: ["AABBCC", "11:22"] };
+  assertEquals(checkRegistration([reg], headers({ "X-RC-Cert": sha256 })), null);
+  assertEquals(checkRegistration([reg], headers({ "X-RC-Cert": "DE:AD", "X-RC-Cert-SHA1": "1122" })), null);
+  assertEquals(checkRegistration([reg], headers({ "X-RC-Cert": "DE:AD" })), "cert_mismatch");
+  const h = headers();
+  h.delete("X-RC-Cert");
+  assertEquals(checkRegistration([reg], h), "cert_mismatch");
+});
+
+Deno.test("web origins are enforced for browsers; wasm counts as web", () => {
+  const reg = { platform: "web", bundle_id: "com.example.app", cert_fingerprints: [], origins: ["https://app.example.com"] };
+  const web = (o?: string) => headers({ "X-RC-Platform": "wasm", ...(o ? { Origin: o } : {}) });
+  assertEquals(checkRegistration([reg], web("https://app.example.com")), null);
+  assertEquals(checkRegistration([reg], web("https://evil.example")), "origin_not_allowed");
+  assertEquals(checkRegistration([reg], web()), null);
+});
+
+Deno.test("fingerprints normalise", () => {
+  assertEquals(normalizeFingerprint("ab cd-EF"), "AB:CD:EF");
+});
+
+Deno.test("resolveIdentity applies the registration", async () => {
+  const r = await resolveIdentity(dbStub(KEY_ROW, [{ ...REG, bundle_id: "com.other" }]), headers());
+  assertEquals(r, { status: 403, code: "app_not_registered" });
+});
+
+Deno.test("a rotated key stops after its grace period", async () => {
+  const past = { ...KEY_ROW, expires_at: new Date(Date.now() - 1000).toISOString() };
+  const future = { ...KEY_ROW, expires_at: new Date(Date.now() + 60_000).toISOString() };
+  assertEquals(await resolveIdentity(dbStub(past), headers()), { status: 403, code: "key_invalid" });
+  assertEquals("appId" in await resolveIdentity(dbStub(future), headers()), true);
 });

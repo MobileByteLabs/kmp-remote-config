@@ -193,4 +193,24 @@ class RemoteConfigServiceTest {
 
         assertFalse(ranPastTheCall, "cancellation was swallowed — the call returned a value instead of unwinding")
     }
+
+    // 04: the edge runs a function near the CALLER while the database sits in one region; every
+    // query then crosses regions. Measured from India: ~1.45 s unpinned vs ~0.7 s pinned. The server
+    // names its database's region and later requests ask the edge to run there.
+    @Test
+    fun later_requests_run_in_the_region_the_server_names() = runTest {
+        val regions = mutableListOf<String?>()
+        val body = InlinedContractFixture.JSON.trimEnd().removeSuffix("}") + ""","function_region":"ap-northeast-2"}"""
+        val engine = MockEngine { request ->
+            regions += request.headers["x-region"]
+            respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+        val svc = RemoteConfigService(
+            baseUrl = "https://example.supabase.co/functions/v1", publishableKey = "rck_test_abc",
+            packageName = "com.lumen.photos", platform = "android", appVersion = "4.3.0", httpClient = HttpClient(engine),
+        )
+        svc.fetchConfigs(screen = null)
+        svc.fetchConfigs(screen = null)
+        assertEquals(listOf(null, "ap-northeast-2"), regions)
+    }
 }

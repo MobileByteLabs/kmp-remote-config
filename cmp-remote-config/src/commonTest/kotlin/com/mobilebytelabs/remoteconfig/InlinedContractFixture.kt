@@ -23,6 +23,10 @@ internal object InlinedContractFixture {
            "template_version":1,"display":"none",
            "payload":{"key":"new_search","value":true},
            "priority":0,"renders_ui":false,"requires_ack":false,"version":1}
-        ]}
+        ],
+        "realtime":{"url":"wss://example.supabase.co/realtime/v1/websocket","apikey":"public-anon-key",
+                    "topic":"rc:0123456789abcdef0123456789abcdef:prod"},
+        "experiment_keys":[{"experiment_id":"5e1f0000-0000-4000-8000-000000000001",
+                            "variant_id":"5e1f0000-0000-4000-8000-0000000000b1","keys":["checkout_copy"]}]}
     """
 }

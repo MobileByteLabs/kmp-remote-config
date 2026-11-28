@@ -34,8 +34,14 @@ export interface RateVerdict {
   resetAt: string;
 }
 
-export function readSubject(keyId: string): string {
-  return `key:${keyId}:read`;
+/**
+ * Per (key, device) when the SDK sends X-RC-Device, per key otherwise. A publish broadcast makes the
+ * whole online fleet refetch within seconds (04); one bucket per key would throttle exactly that.
+ * A caller can vary its device id, but reads stay behind the key binding and attestation, and a
+ * looping device is still capped at its own limit.
+ */
+export function readSubject(keyId: string, deviceId?: string | null): string {
+  return deviceId ? `key:${keyId}:read:${deviceId.slice(0, DEVICE_ID_MAX)}` : `key:${keyId}:read`;
 }
 
 export function eventsSubject(keyId: string): string {

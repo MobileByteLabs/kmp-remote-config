@@ -1,6 +1,7 @@
 export const runtime = "edge"
 
 import Link from "next/link"
+import { currentEnvironment } from "@/lib/current-environment"
 import { requireUser } from "@/lib/require-user"
 import { describePredicate, type Predicate } from "@/lib/predicate"
 import { DeleteConditionButton, NewConditionForm } from "@/components/ConditionControls"
@@ -23,6 +24,7 @@ export default async function ConditionsPage({ params }: { params: { id: string 
     .from("condition")
     .select("id, name, predicate, priority, parameter_value(count)")
     .eq("app_id", params.id)
+    .eq("environment", currentEnvironment())
     .order("priority")
 
   const conditions = (data ?? []) as unknown as Row[]

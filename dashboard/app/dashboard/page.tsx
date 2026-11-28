@@ -4,6 +4,9 @@ import Link from "next/link"
 import { requireUser } from "@/lib/require-user"
 import { loadFleet, fleetTotals } from "@/lib/fleet"
 import { Shell } from "@/components/Shell"
+import { KpiCard } from "@/components/KpiCard"
+import { PlatformMixBar } from "@/components/PlatformMixBar"
+import { RANGES, buildAppMetrics, delta, fmtNum, fmtPct, loadMetrics, parseRange, sumKpis, type AppMetrics, type Kpis } from "@/lib/metrics"
 
 /**
  * The organisation dashboard — the landing view for every signed-in operator, with apps or
@@ -20,15 +23,34 @@ import { Shell } from "@/components/Shell"
  * three states are therefore: signed out → login · signed in with no apps → this page's empty
  * state · signed in with apps → the matrix.
  */
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: { range?: string } }) {
   const { user, supabase } = await requireUser()
-  const fleet = await loadFleet(supabase)
+  const range = parseRange(searchParams.range)
+  const [fleet, { rows, dau }, { data: settings }, { data: invites }] = await Promise.all([
+    loadFleet(supabase),
+    loadMetrics(supabase, range),
+    supabase.from("app_settings").select("app_id, enabled").eq("environment", "prod"),
+    supabase.rpc("my_invitations"),
+  ])
   const totals = fleetTotals(fleet)
   const empty = fleet.length === 0
+  const today = new Date()
+  const metrics = new Map(fleet.map((a) => [a.id, buildAppMetrics(a.id, rows, dau, range, today)]))
+  const killed = new Set((settings ?? []).filter((s) => s.enabled === false).map((s) => s.app_id))
+  const cur = sumKpis([...metrics.values()].map((m) => m.current))
+  const prev = sumKpis([...metrics.values()].map((m) => m.previous))
 
   return (
     <Shell userEmail={user.email ?? null} apps={fleet}>
       <div className="p-6">
+        {(invites ?? []).length > 0 && (
+          <Link href="/invitations" data-testid="invitations-banner"
+            className="mb-4 flex items-center gap-3 rounded-lg border border-primary/30 bg-primary_container p-4 text-sm text-on_primary_container">
+            <span className="material-symbols-outlined text-[22px]" aria-hidden>mail</span>
+            <span className="flex-1"><strong>You have {(invites ?? []).length} invitation{(invites ?? []).length === 1 ? "" : "s"}</strong> — review and accept to manage those products.</span>
+            <span className="font-semibold">Review →</span>
+          </Link>
+        )}
         <div className="rounded-lg bg-primary p-6 text-on_primary">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-on_primary/70">
             Organisation overview
@@ -53,9 +75,34 @@ export default async function DashboardPage() {
           )}
         </div>
 
-        {/* Counts only. The mockup also showed total evaluations, edge latency and an
-            attestation posture score — none has a data source, and a fabricated figure beside
-            a real one teaches an operator to distrust both. */}
+        {!empty && (
+          <section className="mt-6" data-testid="fleet-analytics">
+            <header className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-headline text-sm font-semibold">Usage across products</h2>
+              <nav className="inline-flex rounded-md border border-outline_variant bg-surface p-0.5" aria-label="Date range">
+                {RANGES.map((r) => (
+                  <Link key={r} href={`/dashboard?range=${r}`} aria-current={r === range ? "page" : undefined}
+                    className={`rounded px-3 py-1 text-xs font-semibold ${r === range ? "bg-primary text-on_primary" : "text-secondary hover:text-on_surface"}`}>
+                    {r} days
+                  </Link>
+                ))}
+              </nav>
+            </header>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="fleet-totals">
+              <KpiCard label="Avg DAU" value={fmtNum(cur.dau)} change={delta(cur.dau, prev.dau)} />
+              <KpiCard label="Fetches" value={fmtNum(cur.fetches)} change={delta(cur.fetches, prev.fetches)} />
+              <KpiCard label="Impressions" value={fmtNum(cur.impressions)} change={delta(cur.impressions, prev.impressions)} />
+              <KpiCard label="CTR" value={fmtPct(cur.ctr)} change={delta(cur.ctr, prev.ctr)} />
+            </div>
+            <div className="mt-4 space-y-3">
+              {fleet.map((a) => (
+                <ProductUsage key={a.id} id={a.id} name={a.display_name} m={metrics.get(a.id)!} killed={killed.has(a.id)} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Configuration counts — a secondary strip under the usage figures. */}
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { label: "Apps", value: String(totals.apps) },
@@ -176,5 +223,42 @@ export default async function DashboardPage() {
         )}
       </div>
     </Shell>
+  )
+}
+
+function ProductUsage({ id, name, m, killed }: { id: string; name: string; m: AppMetrics; killed: boolean }) {
+  const c: Kpis = m.current
+  const p: Kpis = m.previous
+  return (
+    <div className="rounded-lg border border-outline_variant bg-surface p-4" data-testid="product-usage">
+      <div className="flex flex-wrap items-center gap-2">
+        <Link href={`/apps/${id}/analytics`} className="font-semibold text-primary hover:underline">{name}</Link>
+        {killed && (
+          <span className="rounded-full bg-error_container px-2 py-0.5 text-[11px] font-semibold text-on_error_container" data-testid="kill-badge">
+            Kill switch on
+          </span>
+        )}
+      </div>
+      {m.hasEvents ? (
+        <>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <KpiCard label="Avg DAU" value={fmtNum(c.dau)} change={delta(c.dau, p.dau)} trend={m.series.map((d) => d.dau)} />
+            <KpiCard label="Fetches" value={fmtNum(c.fetches)} change={delta(c.fetches, p.fetches)} trend={m.series.map((d) => d.fetches)} />
+            <KpiCard label="Impressions" value={fmtNum(c.impressions)} change={delta(c.impressions, p.impressions)} trend={m.series.map((d) => d.impressions)} />
+            <KpiCard label="CTR" value={fmtPct(c.ctr)} change={delta(c.ctr, p.ctr)}
+              trend={m.series.map((d) => (d.impressions ? d.actions / d.impressions : 0))} />
+            <KpiCard label="Dismiss rate" value={fmtPct(c.dismissRate)} change={delta(c.dismissRate, p.dismissRate)} invert
+              trend={m.series.map((d) => (d.impressions ? d.dismisses / d.impressions : 0))} />
+          </div>
+          <div className="mt-3"><PlatformMixBar mix={m.mix} /></div>
+        </>
+      ) : (
+        <p className="mt-2 text-sm text-secondary" data-testid="no-events">
+          No events yet — SDK ≥ 5.1 reports usage.{" "}
+          <a href="https://github.com/therajanmaurya/kmp-remote-config/blob/dev/docs/REMOTE_CONFIG.md#analytics"
+            className="text-primary hover:underline" target="_blank" rel="noreferrer">How to enable it</a>
+        </p>
+      )}
+    </div>
   )
 }

@@ -1,0 +1,19 @@
+{
+  "name": "rconfig-sample-web-ts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pack:sdk": "bash ./pack-sdk.sh",
+    "build": "tsc -p .",
+    "start": "npm run build && serve -l 5180 .",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@mobilebytelabs/rconfig": "file:./vendor/mobilebytelabs-rconfig.tgz"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.61.0",
+    "serve": "^14.2.4",
+    "typescript": "^5.6.0"
+  }
+}

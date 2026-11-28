@@ -22,8 +22,35 @@ TESTS=(
   # access tokens and the authorization funnel had never run in the suite.
   access_token_test.sql
   rconfig_api_test.sql
+  # 027: SQL condition_matches against contract/condition-vectors.json (the TS evaluator's table).
+  condition_vectors_test.sql
+  # 030: authoring as a signed-in owner — every other test runs as the superuser.
+  parameter_authoring_test.sql
+  # 031: audit log — actor, via, before/after, redaction, members-only read.
+  audit_test.sql
+  # 033: signed webhooks — queue, sign, dispatch, backoff, dead-letter.
+  webhook_test.sql
+  webhook_channels_test.sql
+  # 034: dev / staging / prod isolation, promotion, per-environment versions.
+  environment_test.sql
+  # 035: events, dedupe, rollups, DAU, purge, members-only metrics.
+  analytics_test.sql
+  # 036: publish/rollback broadcast {version, changed_keys} on the app's realtime topic.
+  realtime_test.sql
+  # 037: rconfig_api CRUD, export/import, snapshot; environment-aware ops.
+  rconfig_api_crud_test.sql
+  # 09: SQL resolve_parameters held to contract/resolve-vectors.json (generated).
+  resolve_vectors_test.sql
+  # 038: experiments — validation, publish gate, freeze, exposures, conversions, results, roll-out.
+  experiment_test.sql
+  registration_test.sql
+  invitation_test.sql
   rls_test.sql
 )
+
+# Regenerated every run, so the SQL copy of the vectors can never be staler than the JSON.
+deno run --allow-read --allow-write supabase/tests/gen_condition_vectors.ts >/dev/null || exit 2
+deno run --allow-read --allow-write supabase/tests/gen_resolve_vectors.ts >/dev/null || exit 2
 
 fail=0
 for f in "${TESTS[@]}"; do

@@ -1,5 +1,6 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { mintToken, revokeToken } from "@/app/account/tokens/actions"
 import { interpretMintResult } from "@/lib/mint-result"
@@ -53,6 +54,7 @@ function expiry(iso: string | null) {
 }
 
 export function AccessTokens({ tokens, apps }: { tokens: TokenRow[]; apps: ScopeApp[] }) {
+  const router = useRouter()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [days, setDays] = useState<number | null>(7)
@@ -88,6 +90,7 @@ export function AccessTokens({ tokens, apps }: { tokens: TokenRow[]; apps: Scope
     }
     if (outcome.kind === "error") { setError(outcome.message); return }
     setMinted({ token: outcome.token, name: outcome.name })
+    router.refresh()
     setOpen(false)
     setName(""); setPerms(["read"]); setDays(7); setScopeAll(true); setScopeApps([])
   }

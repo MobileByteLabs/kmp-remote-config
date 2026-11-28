@@ -1,3 +1,5 @@
+import { fromFirebase, type ImportReport, type RcTemplate } from "./firebase-import.ts"
+
 /**
  * The minimal client shape this module needs.
  *
@@ -108,17 +110,21 @@ async function call(
 export const listApps = (db: ApiClient, token: string) =>
   call(db, token, "list_apps") as Promise<Result<unknown[]>>
 
-export const listParameters = (db: ApiClient, token: string, appId: string) =>
-  call(db, token, "list_parameters", { app_id: appId }) as Promise<Result<unknown[]>>
+/** Which drafts an op reads or writes. Omitted = prod. */
+export type Env = "dev" | "staging" | "prod"
+const env = (e?: Env) => (e ? { target_environment: e } : {})
 
-export const listConditions = (db: ApiClient, token: string, appId: string) =>
-  call(db, token, "list_conditions", { app_id: appId }) as Promise<Result<unknown[]>>
+export const listParameters = (db: ApiClient, token: string, appId: string, e?: Env) =>
+  call(db, token, "list_parameters", { app_id: appId, ...env(e) }) as Promise<Result<unknown[]>>
 
-export const listVersions = (db: ApiClient, token: string, appId: string) =>
-  call(db, token, "list_versions", { app_id: appId }) as Promise<Result<unknown[]>>
+export const listConditions = (db: ApiClient, token: string, appId: string, e?: Env) =>
+  call(db, token, "list_conditions", { app_id: appId, ...env(e) }) as Promise<Result<unknown[]>>
 
-export const previewForDevice = (db: ApiClient, token: string, appId: string, audience: Audience) =>
-  call(db, token, "preview_for_device", { app_id: appId, audience }) as Promise<Result<unknown>>
+export const listVersions = (db: ApiClient, token: string, appId: string, e?: Env) =>
+  call(db, token, "list_versions", { app_id: appId, ...env(e) }) as Promise<Result<unknown[]>>
+
+export const previewForDevice = (db: ApiClient, token: string, appId: string, audience: Audience, e?: Env) =>
+  call(db, token, "preview_for_device", { app_id: appId, audience, ...env(e) }) as Promise<Result<unknown>>
 
 export const explainParameter = (db: ApiClient, token: string, parameterId: string, audience: Audience) =>
   call(db, token, "explain_parameter", { parameter_id: parameterId, audience }) as Promise<Result<unknown>>
@@ -238,13 +244,15 @@ export const updateConfig = (
 
 export const createParameter = (
   db: ApiClient, token: string, appId: string,
-  p: { key: string; type: string; default_value: unknown; description?: string },
-) => call(db, token, "create_parameter", { app_id: appId, ...p }) as Promise<Result<{ id: string }>>
+  p: { key: string; type: string; default_value: unknown; description?: string; group?: string },
+  e?: Env,
+) => call(db, token, "create_parameter", { app_id: appId, ...p, ...env(e) }) as Promise<Result<{ id: string }>>
 
 export const createCondition = (
   db: ApiClient, token: string, appId: string,
   c: { name: string; predicate: unknown; priority?: number },
-) => call(db, token, "create_condition", { app_id: appId, ...c }) as Promise<Result<{ id: string }>>
+  e?: Env,
+) => call(db, token, "create_condition", { app_id: appId, ...c, ...env(e) }) as Promise<Result<{ id: string }>>
 
 /**
  * Note there is no `app_id` here: this names a PARAMETER, and the funnel resolves the owning
@@ -257,8 +265,65 @@ export const addOverride = (
   o: { parameter_id: string; condition_id: string; value: unknown; priority?: number },
 ) => call(db, token, "add_override", { ...o }) as Promise<Result<{ ok: boolean }>>
 
-export const publish = (db: ApiClient, token: string, appId: string) =>
-  call(db, token, "publish", { app_id: appId }) as Promise<Result<{ version: number }>>
+export const publish = (db: ApiClient, token: string, appId: string, e?: Env, description?: string) =>
+  call(db, token, "publish", { app_id: appId, ...env(e), ...(description ? { description } : {}) }) as Promise<Result<{ version: number }>>
 
-export const rollback = (db: ApiClient, token: string, appId: string, version: number) =>
-  call(db, token, "rollback", { app_id: appId, version }) as Promise<Result<{ version: number }>>
+export const rollback = (db: ApiClient, token: string, appId: string, version: number, e?: Env) =>
+  call(db, token, "rollback", { app_id: appId, version, ...env(e) }) as Promise<Result<{ version: number }>>
+
+// ── 037: edit, delete, templates, snapshot. Every write is a DRAFT; publish is separate. ──────
+
+export const updateParameter = (
+  db: ApiClient, token: string, parameterId: string,
+  p: { type?: string; default_value?: unknown; description?: string | null; group?: string | null },
+) => call(db, token, "update_parameter", { parameter_id: parameterId, ...p }) as Promise<Result<{ id: string }>>
+
+export const deleteParameter = (db: ApiClient, token: string, parameterId: string) =>
+  call(db, token, "delete_parameter", { parameter_id: parameterId }) as Promise<Result<{ deleted: string }>>
+
+export const updateCondition = (
+  db: ApiClient, token: string, conditionId: string,
+  c: { name?: string; predicate?: unknown; priority?: number },
+) => call(db, token, "update_condition", { condition_id: conditionId, ...c }) as Promise<Result<{ id: string }>>
+
+/** Refused while an override uses the condition, unless `cascade` (which deletes those overrides). */
+export const deleteCondition = (db: ApiClient, token: string, conditionId: string, cascade = false) =>
+  call(db, token, "delete_condition", { condition_id: conditionId, cascade }) as Promise<Result<{ deleted: string; overrides_deleted: number }>>
+
+export const updateOverride = (
+  db: ApiClient, token: string,
+  o: { parameter_id: string; condition_id: string; value?: unknown; priority?: number },
+) => call(db, token, "update_override", { ...o }) as Promise<Result<{ ok: boolean }>>
+
+export const deleteOverride = (db: ApiClient, token: string, o: { parameter_id: string; condition_id: string }) =>
+  call(db, token, "delete_override", { ...o }) as Promise<Result<{ ok: boolean }>>
+
+export const exportTemplate = (db: ApiClient, token: string, appId: string, e?: Env) =>
+  call(db, token, "export_template", { app_id: appId, ...env(e) }) as Promise<Result<RcTemplate>>
+
+export type ImportCounts = { create: number; update: number; delete: number; dry_run: boolean; configs_not_imported?: number }
+
+/** `merge` keeps what the template does not mention; `replace` deletes it. `dry_run` writes nothing. */
+export const importTemplate = (
+  db: ApiClient, token: string, appId: string, template: RcTemplate,
+  o: { mode?: "merge" | "replace"; dry_run?: boolean; env?: Env } = {},
+) => call(db, token, "import_template", {
+  app_id: appId, template, mode: o.mode ?? "merge", dry_run: o.dry_run ?? false, ...env(o.env),
+}) as Promise<Result<ImportCounts>>
+
+/** What devices on this environment receive right now; null when it has never published. */
+export const getPublishedSnapshot = (db: ApiClient, token: string, appId: string, e?: Env) =>
+  call(db, token, "get_published_snapshot", { app_id: appId, ...env(e) }) as Promise<
+    Result<{ version: number; published_at: string; environment: Env; parameters: unknown[]; configs: unknown[] } | null>
+  >
+
+/** Convert a Firebase Remote Config template and import it as drafts, returning what was skipped. */
+export async function importFirebaseTemplate(
+  db: ApiClient, token: string, appId: string, firebase: unknown,
+  o: { mode?: "merge" | "replace"; dry_run?: boolean; env?: Env } = {},
+): Promise<Result<{ counts: ImportCounts; report: ImportReport }>> {
+  const { template, report } = fromFirebase(firebase as Parameters<typeof fromFirebase>[0])
+  const counts = await importTemplate(db, token, appId, template, o)
+  if ("error" in (counts as object)) return counts as { error: string }
+  return { counts: counts as ImportCounts, report }
+}

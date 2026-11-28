@@ -1,6 +1,5 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { requireUser } from "@/lib/require-user"
 import { buildSchema, type BuilderField } from "@/lib/schema-builder"
 
@@ -57,7 +56,6 @@ export async function createTemplate(
     .single()
 
   if (error) return { error: "Could not create the template." }
-  revalidatePath(`/apps/${appId}/templates`)
   return { ok: true, id: data.id }
 }
 
@@ -74,8 +72,6 @@ export async function shareTemplate(appId: string, templateId: string, authorLab
     .eq("id", templateId)
     .eq("app_id", appId)
   if (error) return { error: "Could not share the template." }
-  revalidatePath(`/apps/${appId}/templates`)
-  revalidatePath("/community")
   return { ok: true }
 }
 
@@ -87,8 +83,6 @@ export async function unshareTemplate(appId: string, templateId: string) {
     .eq("id", templateId)
     .eq("app_id", appId)
   if (error) return { error: "Could not withdraw the template." }
-  revalidatePath(`/apps/${appId}/templates`)
-  revalidatePath("/community")
   return { ok: true }
 }
 
@@ -104,6 +98,5 @@ export async function forkTemplate(sourceId: string, targetAppId: string) {
     p_target_app: targetAppId,
   })
   if (error) return { error: "Could not add that template to your app." }
-  revalidatePath(`/apps/${targetAppId}/templates`)
   return { ok: true, id: data as string }
 }

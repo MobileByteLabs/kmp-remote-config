@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 
 /**
  * The Koin module can actually build everything it promises.
@@ -56,6 +57,8 @@ class KoinWiringTest {
     private val seen = mutableListOf<Map<String, String?>>()
 
     private fun app() = koinApplication {
+        // One instance per process by design; each test starts from none.
+        RemoteConfig.resetForTesting()
         modules(
             module {
                 remoteConfig {
@@ -147,6 +150,38 @@ class KoinWiringTest {
             )
             assertEquals("rck_test_abc", headers["X-RC-Key"])
             assertEquals("com.example.app", headers["X-RC-Package"])
+        } finally {
+            koin.close()
+        }
+    }
+
+    @Test
+    fun the_injected_instance_is_the_shared_one_the_template_host_and_manual_code_use() {
+        val koin = app()
+        try {
+            val injected = koin.koin.get<RemoteConfig>()
+            assertSame(RemoteConfig.instance, injected)
+            assertSame(RemoteConfig.core, koin.koin.get<RConfigCore>())
+            assertSame(RemoteConfig.core.service, koin.koin.get<RemoteConfigService>())
+        } finally {
+            koin.close()
+        }
+    }
+
+    @Test
+    fun options_install_takes_the_http_client_from_the_graph() {
+        RemoteConfig.resetForTesting()
+        val koin = koinApplication {
+            modules(
+                module {
+                    single { HttpClient(MockEngine { respond("{}", HttpStatusCode.OK) }) }
+                    remoteConfig(RConfigOptions("rck_test_abc", "com.example.app", "1.0.0"))
+                },
+            )
+        }
+        try {
+            assertSame(RemoteConfig.instance, koin.koin.get<RemoteConfig>())
+            assertNotNull(koin.koin.get<RemoteConfigViewModel>())
         } finally {
             koin.close()
         }

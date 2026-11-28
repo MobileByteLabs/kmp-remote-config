@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>rconfig — TypeScript sample</title>
+  <!-- No bundler: the browser resolves the package name to the installed ES module. -->
+  <script type="importmap">
+    { "imports": { "@mobilebytelabs/rconfig": "./node_modules/@mobilebytelabs/rconfig/rconfig.mjs" } }
+  </script>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }
+    main { max-width: 720px; margin: 0 auto; padding: 24px 16px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; }
+    td, th { text-align: left; padding: 8px 12px; border-bottom: 1px solid #e2e8f0; }
+    th { font-size: 12px; text-transform: uppercase; color: #64748b; }
+    .source { font: 12px ui-monospace, monospace; color: #4f46e5; }
+    #status, #updates { color: #475569; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>rconfig sample — TypeScript</h1>
+    <div id="templates"></div>
+    <p id="status">Fetching…</p>
+    <table>
+      <thead><tr><th>Key</th><th>Value</th><th>Source</th></tr></thead>
+      <tbody id="values"></tbody>
+    </table>
+    <p id="updates" data-testid="updates">real-time: waiting for a publish</p>
+  </main>
+  <script type="module" src="./dist/main.js"></script>
+</body>
+</html>

@@ -10,4 +10,17 @@ package com.mobilebytelabs.remoteconfig.platform
  */
 internal actual fun platformSigningDigest(): String? = null
 
+internal actual fun platformSigningDigestSha1(): String? = null
+
 internal actual fun platformName(): String = "desktop"
+
+internal actual fun platformOsVersion(): String? = System.getProperty("os.version")
+
+/** A JVM app has no platform-level build number; pass one through the builder if you have it. */
+internal actual fun platformBuildNumber(): String? = null
+
+internal actual fun platformAppVersion(): String? = null
+
+internal actual fun platformLocale(): String? = java.util.Locale.getDefault().toLanguageTag()
+
+internal actual fun platformRegion(): String? = java.util.Locale.getDefault().country.takeIf { it.length == 2 }

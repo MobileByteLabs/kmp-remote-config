@@ -64,7 +64,9 @@ Deno.serve(async (req) => {
   if (!body?.op) return json({ error: "name an operation: { op, args }" }, 400);
 
   const db = createClient(url, svc, { auth: { persistSession: false } });
-  const { data, error } = await db.rpc("rconfig_api", {
+  // The audited entry point (031): attributes every row this call touches to the token's owner
+  // in audit_log, then delegates to rconfig_api unchanged.
+  const { data, error } = await db.rpc("rconfig_api_audited", {
     p_token: token,
     p_op: body.op,
     p_args: body.args ?? {},

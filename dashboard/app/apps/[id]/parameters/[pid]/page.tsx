@@ -1,6 +1,7 @@
 export const runtime = "edge"
 
 import Link from "next/link"
+import { currentEnvironment } from "@/lib/current-environment"
 import { requireUser } from "@/lib/require-user"
 import { OverrideEditor, RemoveOverrideButton } from "@/components/ParameterControls"
 import { LiveEvaluator } from "@/components/LiveEvaluator"
@@ -25,7 +26,7 @@ export default async function ParameterEditPage({
   const [{ data: parameter }, { data: conditions }, { data: overrides }] = await Promise.all([
     supabase.from("parameter").select("id, key, type, default_value, description, updated_at")
       .eq("id", params.pid).maybeSingle(),
-    supabase.from("condition").select("id, name, predicate").eq("app_id", params.id).order("priority"),
+    supabase.from("condition").select("id, name, predicate").eq("app_id", params.id).eq("environment", currentEnvironment()).order("priority"),
     supabase.from("parameter_value").select("id, condition_id, value, priority")
       .eq("parameter_id", params.pid).order("priority"),
   ])

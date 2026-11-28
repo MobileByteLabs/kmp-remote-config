@@ -7,6 +7,8 @@ import Link from "next/link"
 import { requireUser } from "@/lib/require-user"
 import { Empty, Hero, Panel, StatCards } from "@/components/Surface"
 import { ShareControl } from "@/components/ShareTemplateDialog"
+import { TemplateMock } from "@/components/TemplateMock"
+import { TEMPLATE_SAMPLES } from "@/lib/template-spec"
 
 export default async function TemplatesPage({ params }: { params: { id: string } }) {
   const { supabase } = await requireUser()
@@ -64,6 +66,17 @@ export default async function TemplatesPage({ params }: { params: { id: string }
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-secondary">{b.description}</p>
                 <p className="mt-2 font-mono text-[11px] text-secondary">{b.id}</p>
+                {TEMPLATE_SAMPLES[b.id] ? (
+                  <div className="mt-3">
+                    <TemplateMock template={b.id} display={TEMPLATE_SAMPLES[b.id].display} payload={TEMPLATE_SAMPLES[b.id].payload} size="sm" />
+                  </div>
+                ) : (
+                  <p className="mt-3 rounded border border-dashed p-3 text-center text-xs text-secondary">Value only — read with getString / getBoolean.</p>
+                )}
+                <Link href={`/apps/${params.id}/configs/new?template=${b.id}`} data-testid="use-template"
+                  className="mt-3 inline-flex w-full items-center justify-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-on_primary">
+                  Use this template
+                </Link>
               </li>
             ))}
           </ul>

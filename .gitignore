@@ -106,3 +106,12 @@ __supabase_edge__
 # Maestro writes takeScreenshot output to the CWD; captures belong under
 # idea-layer/testers/captures/ (RULE-TEST-OUTPUT-LAYOUT-001), never a source root.
 /*.png
+
+# npm packages built here (cli, server-sdk): build output and packed tarballs
+cli/dist/
+server-sdk/dist/
+*.tgz
+
+# Swift package build output (Package.swift at the root)
+.build/
+Package.resolved

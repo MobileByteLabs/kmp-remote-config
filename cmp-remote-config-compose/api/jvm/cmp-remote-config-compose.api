@@ -4,18 +4,24 @@ public final class com/mobilebytelabs/remoteconfig/RemoteConfigBuilder {
 	public final fun action-TroO24g (Ljava/lang/String;Lcom/mobilebytelabs/remoteconfig/dispatch/ActionHandler;)V
 	public final fun getAppVersion ()Ljava/lang/String;
 	public final fun getBaseUrl ()Ljava/lang/String;
+	public final fun getBuildNumber ()Ljava/lang/String;
 	public final fun getCertDigest ()Ljava/lang/String;
 	public final fun getHttpClient ()Lio/ktor/client/HttpClient;
+	public final fun getLocale ()Ljava/lang/String;
 	public final fun getPackageName ()Ljava/lang/String;
 	public final fun getPlatform ()Ljava/lang/String;
 	public final fun getPublishableKey ()Ljava/lang/String;
+	public final fun getRegion ()Ljava/lang/String;
 	public final fun setAppVersion (Ljava/lang/String;)V
 	public final fun setBaseUrl (Ljava/lang/String;)V
+	public final fun setBuildNumber (Ljava/lang/String;)V
 	public final fun setCertDigest (Ljava/lang/String;)V
 	public final fun setHttpClient (Lio/ktor/client/HttpClient;)V
+	public final fun setLocale (Ljava/lang/String;)V
 	public final fun setPackageName (Ljava/lang/String;)V
 	public final fun setPlatform (Ljava/lang/String;)V
 	public final fun setPublishableKey (Ljava/lang/String;)V
+	public final fun setRegion (Ljava/lang/String;)V
 }
 
 public final class com/mobilebytelabs/remoteconfig/RemoteConfigDslKt {
@@ -73,6 +79,10 @@ public final class com/mobilebytelabs/remoteconfig/ui/ConfigContent {
 
 public final class com/mobilebytelabs/remoteconfig/ui/ConfigContent$Companion {
 	public final fun from (Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigItem;)Lcom/mobilebytelabs/remoteconfig/ui/ConfigContent;
+}
+
+public final class com/mobilebytelabs/remoteconfig/ui/RConfigTemplateHostKt {
+	public static final fun RConfigTemplateHost (Lcom/mobilebytelabs/remoteconfig/RConfigCore;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class com/mobilebytelabs/remoteconfig/ui/RefreshTicker {
@@ -204,5 +214,11 @@ public final class com/mobilebytelabs/remoteconfig/ui/templates/TemplateActions 
 	public final fun getOnDismiss ()Lkotlin/jvm/functions/Function0;
 	public final fun getOnPrimary ()Lkotlin/jvm/functions/Function2;
 	public final fun getOnSecondary ()Lkotlin/jvm/functions/Function0;
+}
+
+public final class com/mobilebytelabs/remoteconfig/views/RConfigSwing {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/mobilebytelabs/remoteconfig/views/RConfigSwing;
+	public static final fun templatePanel (Lcom/mobilebytelabs/remoteconfig/java/RConfig;)Ljavax/swing/JComponent;
 }
 

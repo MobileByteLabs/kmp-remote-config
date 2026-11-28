@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import type { Audience } from "../_shared/condition.ts";
 
 /**
  * Resolve this caller's parameter values.
@@ -16,16 +17,13 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 export async function resolveParameters(
   db: SupabaseClient,
   appId: string,
-  audience: { platform?: string | null; screen?: string | null; app_version?: string | null },
+  environment: string,
+  audience: Audience,
 ): Promise<Record<string, unknown>> {
-  const { data, error } = await db.rpc("resolve_parameters", {
-    p_app: appId,
-    p_audience: {
-      platform: audience.platform ?? null,
-      screen: audience.screen ?? null,
-      app_version: audience.app_version ?? null,
-    },
-  });
+  // `at` and `bucket_seed` are stripped: the clock and the percentile seed are the database's to
+  // decide, never something a request can supply.
+  const { at: _at, bucket_seed: _seed, ...safe } = audience;
+  const { data, error } = await db.rpc("resolve_parameters", { p_app: appId, p_audience: safe, p_env: environment });
   if (error || data == null) return {};
   return data as Record<string, unknown>;
 }

@@ -168,3 +168,39 @@ test("onboard_app returns the minted keys", async () => {
     f.restore()
   }
 })
+
+// ── 037 ops: each sends its own op name, its target environment, and nothing it was not given ──
+test("037 ops put their op, ids and environment on the wire", async () => {
+  const sent: { op: string; args: Record<string, unknown> }[] = []
+  const db: ApiClient = { async call(op, args) { sent.push({ op, args }); return { data: { ok: true } } } }
+  const ops = await import("../src/operations.ts")
+  await ops.updateParameter(db, TOKEN, "p1", { default_value: 3 })
+  await ops.deleteCondition(db, TOKEN, "c1", true)
+  await ops.exportTemplate(db, TOKEN, "a1", "dev")
+  await ops.publish(db, TOKEN, "a1", "staging", "ship it")
+  await ops.listParameters(db, TOKEN, "a1")
+  assert.deepEqual(sent, [
+    { op: "update_parameter", args: { parameter_id: "p1", default_value: 3 } },
+    { op: "delete_condition", args: { condition_id: "c1", cascade: true } },
+    { op: "export_template", args: { app_id: "a1", target_environment: "dev" } },
+    { op: "publish", args: { app_id: "a1", target_environment: "staging", description: "ship it" } },
+    { op: "list_parameters", args: { app_id: "a1" } },
+  ])
+})
+
+test("import_firebase_template converts, imports, and returns the report", async () => {
+  const sent: { op: string; args: Record<string, unknown> }[] = []
+  const db: ApiClient = {
+    async call(op, args) { sent.push({ op, args }); return { data: { create: 1, update: 0, delete: 0, dry_run: true } } },
+  }
+  const ops = await import("../src/operations.ts")
+  const out = await ops.importFirebaseTemplate(db, TOKEN, "a1", {
+    conditions: [{ name: "x", expression: "app.userProperty['a'] > 1" }],
+    parameters: { flag: { defaultValue: { value: "true" }, conditionalValues: { x: { value: "false" } }, valueType: "BOOLEAN" } },
+  }, { dry_run: true })
+  assert.equal(sent[0].op, "import_template")
+  assert.deepEqual((sent[0].args.template as { parameters: unknown[] }).parameters, [
+    { key: "flag", type: "boolean", description: null, group: null, default: true, values: [] },
+  ])
+  assert.ok("report" in out && out.report.skipped_conditions[0].name === "x")
+})

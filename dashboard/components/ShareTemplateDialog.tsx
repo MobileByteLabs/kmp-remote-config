@@ -1,5 +1,6 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { shareTemplate, unshareTemplate } from "@/app/apps/[id]/templates/actions"
 
@@ -19,6 +20,7 @@ export function ShareControl({
   sharedAt: string | null
   authorLabel: string | null
 }) {
+  const router = useRouter()
   const [open, setOpen] = useState(false)
   const [label, setLabel] = useState(authorLabel ?? "")
   const [busy, setBusy] = useState(false)
@@ -36,6 +38,7 @@ export function ShareControl({
           onClick={async () => {
             setBusy(true)
             await unshareTemplate(appId, templateId)
+            router.refresh()
             setBusy(false)
           }}
           className="text-xs text-on_surface_variant hover:underline disabled:opacity-60"
@@ -90,6 +93,7 @@ export function ShareControl({
             setError(null)
             const res = await shareTemplate(appId, templateId, label)
             if ("error" in res && res.error) setError(res.error)
+            else router.refresh()
             setBusy(false)
           }}
           className="rounded bg-primary px-3 py-1.5 text-xs font-semibold text-on_primary disabled:opacity-60"

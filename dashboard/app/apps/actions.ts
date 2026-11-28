@@ -1,6 +1,5 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { requireUser } from "@/lib/require-user"
 import { slugify } from "@/lib/slug"
@@ -9,7 +8,11 @@ export async function createApp(formData: FormData) {
   const { user, supabase } = await requireUser()
 
   const display_name = String(formData.get("display_name") ?? "").trim()
-  const platforms = formData.getAll("platforms").map(String)
+  // "kmp" is a shorthand for one app on every target.
+  const picked = formData.getAll("platforms").map(String)
+  const platforms = picked.includes("kmp")
+    ? ["android", "ios", "desktop", "web", "wasm"]
+    : picked
   const slug = slugify(display_name)
 
   if (!display_name) return { error: "Name is required." }
@@ -40,6 +43,5 @@ export async function createApp(formData: FormData) {
     .from("app_member")
     .upsert({ app_id: data.id, user_id: user.id, role: "owner" }, { onConflict: "app_id,user_id" })
 
-  revalidatePath("/")
   redirect(`/apps/${data.id}`)
 }

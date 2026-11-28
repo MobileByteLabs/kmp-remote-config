@@ -17,4 +17,8 @@ internal data class RemoteConfigSettings(
     val httpClient: HttpClient,
     val certDigest: String? = null,
     val baseUrl: String,
+    /** Targeting overrides (027); null means "resolve from the platform". */
+    val buildNumber: String? = null,
+    val locale: String? = null,
+    val region: String? = null,
 )

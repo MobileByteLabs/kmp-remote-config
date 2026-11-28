@@ -4,8 +4,10 @@
 export const runtime = "edge"
 
 import Link from "next/link"
+import { currentEnvironment } from "@/lib/current-environment"
 import { requireUser } from "@/lib/require-user"
 import { ImpressionChart, type DayCount } from "@/components/ImpressionChart"
+import { dayList, loadMetrics, series } from "@/lib/metrics"
 
 export default async function AppOverviewPage({ params }: { params: { id: string } }) {
   const { supabase } = await requireUser()
@@ -33,27 +35,25 @@ export default async function AppOverviewPage({ params }: { params: { id: string
     )
   }
 
-  const [{ count: activeCount }, { count: keyCount }, { count: templateCount }, { data: impressions }] =
+  const env = currentEnvironment()
+  const [{ count: activeCount }, { count: keyCount }, { count: templateCount }, { rows, dau }] =
     await Promise.all([
       supabase.from("config").select("id", { count: "exact", head: true })
-        .eq("app_id", params.id).eq("is_enabled", true),
+        .eq("app_id", params.id).eq("environment", env).eq("is_enabled", true),
       supabase.from("app_key").select("id", { count: "exact", head: true })
         .eq("app_id", params.id).is("revoked_at", null),
       supabase.from("template").select("id", { count: "exact", head: true })
         .eq("app_id", params.id),
-      supabase.from("impression").select("created_at")
-        .eq("app_id", params.id)
-        .gte("created_at", new Date(Date.now() - 14 * 864e5).toISOString()),
+      // 7-day range loads 14 days (current + previous window) — exactly the chart's span.
+      loadMetrics(supabase, 7, { appIds: [params.id], environment: env }),
     ])
 
-  // Bucket by day in app code rather than SQL: the rows are already scoped and small, and
-  // a date_trunc RPC would need its own grant + its own REVOKE/GRANT pair (the 007 lesson).
-  const byDay = new Map<string, number>()
-  for (const r of impressions ?? []) {
-    const d = String(r.created_at).slice(0, 10)
-    byDay.set(d, (byDay.get(d) ?? 0) + 1)
-  }
-  const chart: DayCount[] = [...byDay.entries()].sort().map(([day, count]) => ({ day: day.slice(5), count }))
+  // From 06's daily rollups. The old query read `impression.created_at`, a column the table has
+  // never had, so this chart could not show real data.
+  const points = series(rows, dau, dayList(14, new Date()))
+  const chart: DayCount[] = points.some((p) => p.impressions > 0)
+    ? points.map((p) => ({ day: p.day.slice(5), count: p.impressions }))
+    : []
 
   return (
     <main className="mx-auto max-w-4xl p-6">
@@ -76,9 +76,10 @@ export default async function AppOverviewPage({ params }: { params: { id: string
         </Link>
       </div>
 
-      <h2 className="mt-8 text-sm font-medium uppercase tracking-wide text-secondary">
-        Impressions — last 14 days
-      </h2>
+      <div className="mt-8 flex items-center justify-between">
+        <h2 className="text-sm font-medium uppercase tracking-wide text-secondary">Impressions — last 14 days</h2>
+        <Link href={`/apps/${params.id}/analytics`} className="text-sm text-primary hover:underline">Full analytics →</Link>
+      </div>
       <div className="mt-3"><ImpressionChart data={chart} /></div>
     </main>
   )

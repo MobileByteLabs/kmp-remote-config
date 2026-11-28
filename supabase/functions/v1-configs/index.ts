@@ -1,9 +1,20 @@
+import { realtimeBlock } from "./realtime.ts";
+import { applyExperiments, type SnapshotExperiment } from "./experiment.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { isIdentityError, resolveIdentity } from "../_shared/identity.ts";
 import { checkAttestation } from "../_shared/attestation-gate.ts";
 import { corsPreflight, failSoftConfigs, jsonForbidden, jsonOk, jsonRateLimited } from "../_shared/respond.ts";
 import { consumeRateLimit, readSubject } from "../_shared/rate-limit.ts";
-import { type ConfigRow, matchesAudience, sdkCanRender, type TemplateRow, toWireConfig } from "./audience.ts";
+import {
+  type ConfigRow,
+  matchesAudience,
+  parameterGroups,
+  parseTargeting,
+  sdkCanRender,
+  type TemplateRow,
+  toWireConfig,
+  usesDeviceSpecificTargeting,
+} from "./audience.ts";
 import { resolveParameters } from "./parameters.ts";
 import { inRollout } from "./rollout.ts";
 
@@ -15,7 +26,6 @@ type Row = ConfigRow & {
   starts_at?: string | null;
   ends_at?: string | null;
   rollout_percentage?: number;
-  cohort?: string | null;
 };
 
 Deno.serve(async (req) => {
@@ -58,7 +68,7 @@ Deno.serve(async (req) => {
     //
     // A cache HIT never reaches this code, which is the intent: the limiter only charges
     // requests that were going to query the database anyway.
-    const rate = await consumeRateLimit(db, readSubject(id.keyId), id.rateLimitPerMin);
+    const rate = await consumeRateLimit(db, readSubject(id.keyId, req.headers.get("X-RC-Device")), id.rateLimitPerMin);
     if (!rate.allowed) return jsonRateLimited(rate);
 
     const h = req.headers;
@@ -72,6 +82,9 @@ Deno.serve(async (req) => {
       // because the alternative turns "10%" into "10% plus everyone we cannot identify".
       deviceId: h.get("X-RC-Device"),
     };
+    // Build, OS version, country, locale, first-open, custom signals (027). Parsed once and used
+    // only for parameter conditions; config targeting keeps its own columns.
+    const targeting = parseTargeting(h);
 
     // A missing SDK version fails every template's min_sdk_version check, so ONE absent
     // header silently blacks out the whole product — indistinguishable from "no configs",
@@ -88,8 +101,10 @@ Deno.serve(async (req) => {
     // IS the tenant boundary — there is no policy behind it to catch a mistake here.
     const { data, error } = await db
       .from("config_version")
-      .select("content")
+      .select("content, parameters, experiments")
       .eq("app_id", id.appId)
+      // The key's environment (034): a dev key never sees prod's versions, or the reverse.
+      .eq("environment", id.targetEnvironment)
       .order("version", { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -134,21 +149,51 @@ Deno.serve(async (req) => {
     // neither gates the other, and serialising two awaits would add a round trip to every
     // config fetch for no benefit.
     const settingsQuery = db.from("app_settings")
-      .select("enabled, fetch_interval_seconds, cache_ttl_seconds, max_retries, backoff_base_seconds")
+      .select("enabled, fetch_interval_seconds, cache_ttl_seconds, max_retries, backoff_base_seconds, realtime_enabled")
       .eq("app_id", id.appId)
+      .eq("environment", id.targetEnvironment)
       .maybeSingle();
+    const topicQuery = db.from("app").select("realtime_topic").eq("id", id.appId).maybeSingle();
 
-    const parameters = await resolveParameters(db, id.appId, {
+    const audience = {
       platform: ctx.platform,
       screen: ctx.screen,
       app_version: ctx.appVersion,
-    });
+      ...targeting,
+    };
+    const resolved = await resolveParameters(db, id.appId, id.targetEnvironment, audience);
+
+    // Experiments (038) run from the same published snapshot. Bandit weights are machine-written
+    // runtime state (experiment_allocation, updated by the tick) — like the schedule clock, not an
+    // operator edit, so reading them live does not bypass the publish gate.
+    const experiments = (data?.experiments ?? []) as SnapshotExperiment[];
+    const allocations: Record<string, Record<string, number>> = {};
+    const banditVariants = experiments.filter((e) => e.mode === "bandit").flatMap((e) => e.variants.map((v) => v.id));
+    if (banditVariants.length) {
+      const { data: rows } = await db.from("experiment_allocation").select("variant_id, weight").in("variant_id", banditVariants);
+      for (const e of experiments) {
+        for (const v of e.variants) {
+          const row = rows?.find((x) => x.variant_id === v.id);
+          if (row) (allocations[e.id] ??= {})[v.id] = row.weight;
+        }
+      }
+    }
+    const { parameters, experimentKeys } = applyExperiments(resolved, experiments, audience, allocations, now);
 
     // An app with no settings row falls back to the SDK's own defaults rather than to
     // "disabled". A missing row must never read as a kill switch — that would black out an
     // app nobody had touched.
     const { data: settingsRow } = await settingsQuery;
-    const settings = settingsRow ?? undefined;
+    // realtime_enabled steers the `realtime` block below; it is not an SDK setting.
+    const { realtime_enabled, ...sdkSettings } = settingsRow ?? {};
+    const settings = settingsRow ? sdkSettings : undefined;
+    const { data: appRow } = await topicQuery;
+    const realtime = realtimeBlock(
+      settingsRow ? { enabled: settingsRow.enabled, realtime_enabled } : undefined,
+      appRow?.realtime_topic,
+      id.targetEnvironment,
+      { url: Deno.env.get("SUPABASE_URL"), apikey: Deno.env.get("SUPABASE_ANON_KEY") },
+    );
 
     // CACHING DEPENDS ON WHETHER A ROLLOUT IS IN FLIGHT.
     //
@@ -161,11 +206,27 @@ Deno.serve(async (req) => {
     // other device behind that cache entry, which both breaks the staging and makes the
     // bucketing look random from the outside. So caching is dropped for exactly those
     // responses, and kept for the common case where nothing is staged.
-    const partialRollout = snapshot.some((r) => (r.rollout_percentage ?? 100) < 100);
+    // A parameter condition on percentile, custom signals or first-open time is device-specific in
+    // the same way, and those inputs are not in `Vary`, so it drops caching too.
+    const deviceSpecific = snapshot.some((r) => (r.rollout_percentage ?? 100) < 100) ||
+      usesDeviceSpecificTargeting(data?.parameters) || experiments.length > 0;
 
     return jsonOk(
-      { schema_version: 1, configs, parameters, ...(settings ? { settings } : {}) },
-      partialRollout ? 0 : 60,
+      {
+        schema_version: 1,
+        configs,
+        parameters,
+        parameter_groups: parameterGroups(data?.parameters),
+        // Which keys came from which experiment variant — the SDK reports one exposure per
+        // activation for exactly these. Absent when the device is in no experiment.
+        ...(experimentKeys.length ? { experiment_keys: experimentKeys } : {}),
+        ...(settings ? { settings } : {}),
+        ...(realtime ? { realtime } : {}),
+        // Where the database lives. The SDK sends it back as `x-region` so later requests run next
+        // to the database rather than next to the caller: ~0.7 s vs ~1.45 s measured from India.
+        ...(Deno.env.get("RC_FUNCTION_REGION") ? { function_region: Deno.env.get("RC_FUNCTION_REGION") } : {}),
+      },
+      deviceSpecific ? 0 : 60,
     );
   } catch (e) {
     return failSoft("unhandled", e);

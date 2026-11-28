@@ -1,98 +1,106 @@
-// Cloudflare Pages via @cloudflare/next-on-pages runs every dynamic route in the Workers
-// edge runtime, and the build REFUSES any non-static route that has not opted in. This is
-// not a preference — without it the deploy fails listing this file.
 export const runtime = "edge"
 
 import Link from "next/link"
 import { requireUser } from "@/lib/require-user"
+import { currentEnvironment } from "@/lib/current-environment"
 import { Hero } from "@/components/Surface"
-import { keyBadge } from "@/lib/key-display"
-import { IssueKeyButton, RevokeKeyButton } from "@/components/KeyRow"
+import { isServing, keyBadge, remaining } from "@/lib/key-display"
+import { CopyKey, CreateKeyButton, RevokeKeyButton, RotateKeyButton } from "@/components/KeyRow"
 
-const TONE: Record<string, string> = {
-  live: "bg-tertiary_container text-green-900",
-  test: "bg-amber-100 text-on_warning_container",
-  revoked: "bg-secondary_container text-on_secondary_container",
+type Key = {
+  id: string; key: string; environment: string; target_environment: string | null; platform: string | null
+  bundle_id: string | null; attestation_policy: string; revoked_at: string | null; expires_at: string | null
+  replaced_by: string | null; created_at: string
 }
 
+/**
+ * One key per environment, rotated rather than added to. The environment switcher picks which;
+ * older keys (revoked, or rotated out and past their grace period) are kept below for the record.
+ */
 export default async function KeysPage({ params }: { params: { id: string } }) {
   const { supabase } = await requireUser()
-
-  const { data: keys } = await supabase
+  const environment = currentEnvironment()
+  const { data } = await supabase
     .from("app_key")
-    .select(
-      "id, key, label, environment, platform, bundle_id, cert_digests, attestation_policy, revoked_at, created_at",
-    )
+    .select("id, key, environment, target_environment, platform, bundle_id, attestation_policy, revoked_at, expires_at, replaced_by, created_at")
     .eq("app_id", params.id)
     .order("created_at", { ascending: false })
+  const keys = (data ?? []) as Key[]
+  const here = keys.filter((k) => (k.target_environment ?? "prod") === environment)
+  const serving = here.filter((k) => isServing(k))
+  const current = serving.filter((k) => !k.replaced_by)
+  const rotatingOut = serving.filter((k) => k.replaced_by)
+  const history = here.filter((k) => !isServing(k))
 
   return (
-    <div className="p-6">
+    <div className="space-y-6 p-6">
       <Hero
         eyebrow="Control plane · Keys"
-        title="Publishable keys"
-        subtitle="One live key and one test key per app — every platform shares them. A key identifies the caller; it is not a secret."
+        title="Publishable key"
+        subtitle={`The key your ${environment} builds ship with. One per environment — rotate it rather than issuing another.`}
       />
 
-      <div className="mt-2 flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Keys</h1>
-        <IssueKeyButton appId={params.id} />
-      </div>
+      <section className="rounded-lg border border-outline_variant bg-surface p-5" data-testid="current-key">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-headline text-base font-semibold">Current key · {environment}</h2>
+            <p className="mt-1 max-w-2xl text-sm text-secondary">
+              Publishable — it ships inside your app and is safe to show. What stops another app reusing it is the{" "}
+              <Link href={`/apps/${params.id}/platforms`} className="text-primary hover:underline">platform registration</Link>.
+            </p>
+          </div>
+          {current.length === 0 && <CreateKeyButton appId={params.id} environment={environment} />}
+        </div>
 
-      <p className="mt-2 max-w-2xl text-sm text-secondary">
-        These are <strong>publishable</strong> keys — they ship inside your app and are safe to
-        display here. What protects them is the package and certificate binding below, not
-        secrecy. Issuing creates a live key and a test key together; the test key skips
-        attestation, because Play Integrity rejects debug and sideloaded builds.
-        {" "}A Kotlin Multiplatform app is one application on several targets, so a key with no
-        platform serves all of them — set it up once in Koin and every target is covered. Keys
-        showing a specific platform are pinned to it, which is only needed for an exception such
-        as a white-label build under its own bundle id.
-      </p>
+        {current.map((k) => (
+          <div key={k.id} className="mt-4 flex flex-wrap items-center gap-3 rounded-md bg-surface_variant/50 p-3">
+            <code className="break-all font-mono text-sm" data-testid="key-value">{k.key}</code>
+            <CopyKey value={k.key} />
+            <span className="text-xs text-secondary">created {new Date(k.created_at).toLocaleDateString()}</span>
+            <div className="ml-auto flex items-center gap-3">
+              <RotateKeyButton keyId={k.id} />
+              <RevokeKeyButton keyId={k.id} appId={params.id} />
+            </div>
+          </div>
+        ))}
+        {current.length > 1 && (
+          <p className="mt-3 text-sm text-on_warning_container">
+            {current.length} keys are active here (from before keys were one per environment). Rotate the one you ship and
+            revoke the others once no build uses them.
+          </p>
+        )}
 
-      {!keys?.length ? (
-        <p className="mt-6 rounded border border-dashed p-8 text-center text-sm text-secondary">
-          No keys yet.
-        </p>
-      ) : (
-        <div className="mt-6 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase text-secondary">
-              <tr>
-                <th className="py-2">Key</th>
-                <th>Env</th>
-                <th>Platform</th>
-                <th>Bundle</th>
-                <th>Attestation</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {keys.map((k) => {
-                const badge = keyBadge(k)
-                return (
-                  <tr key={k.id} className="border-t">
-                    <td className={`py-2 font-mono text-xs ${k.revoked_at ? "text-secondary line-through" : ""}`}>
-                      {k.key}
-                    </td>
-                    <td>
-                      <span className={`rounded px-2 py-0.5 text-xs ${TONE[badge.tone]}`}>
-                        {badge.label}
-                      </span>
-                    </td>
-                    <td className="text-on_surface_variant">{k.platform ?? "all"}</td>
-                    <td className="font-mono text-xs text-on_surface_variant">{k.bundle_id ?? "—"}</td>
-                    <td className="text-on_surface_variant">{k.attestation_policy}</td>
-                    <td className="text-right">
-                      {!k.revoked_at && <RevokeKeyButton keyId={k.id} appId={params.id} />}
-                    </td>
-                  </tr>
-                )
-              })}
+        {rotatingOut.map((k) => (
+          <div key={k.id} className="mt-3 flex flex-wrap items-center gap-3 rounded-md border border-warning/30 bg-warning_container/60 p-3 text-sm"
+            data-testid="rotating-key">
+            <code className="break-all font-mono text-xs line-through decoration-1">{k.key}</code>
+            <span className="text-on_warning_container">rotated · keeps working {remaining(k.expires_at!)}</span>
+            <span className="ml-auto"><RevokeKeyButton keyId={k.id} appId={params.id} label="Stop it now" /></span>
+          </div>
+        ))}
+      </section>
+
+      <details className="rounded-lg border border-outline_variant bg-surface p-5">
+        <summary className="cursor-pointer text-sm font-semibold">Revoked and expired ({history.length})</summary>
+        {history.length === 0 ? (
+          <p className="mt-3 text-sm text-secondary">None.</p>
+        ) : (
+          <table className="mt-3 w-full text-sm">
+            <tbody className="divide-y divide-outline_variant">
+              {history.map((k) => (
+                <tr key={k.id}>
+                  <td className="py-2 font-mono text-xs text-secondary line-through">{k.key}</td>
+                  <td className="text-xs text-secondary">{keyBadge(k).label}</td>
+                  <td className="text-xs text-secondary">{k.platform ?? "all platforms"}</td>
+                  <td className="text-right text-xs text-secondary">
+                    {new Date(k.revoked_at ?? k.expires_at ?? k.created_at).toLocaleDateString()}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
-        </div>
-      )}
+        )}
+      </details>
     </div>
   )
 }

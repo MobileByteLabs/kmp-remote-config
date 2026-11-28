@@ -49,12 +49,12 @@ describe("the mint action", () => {
       .not.toMatch(CALL)
   })
 
-  it("still revalidates on revoke, where the caller reloads anyway", () => {
-    // Revoke may revalidate: its caller does a full reload rather than reading a return value,
-    // so a remount costs nothing. Asserting this keeps the fix from being over-applied into
-    // "never revalidate anywhere", which would just leave the list stale instead.
+  it("does not revalidate on revoke either; the caller reloads", () => {
+    // Superseded 2026-11-28: on Cloudflare Pages revalidatePath throws after the write in EVERY
+    // action (see no-revalidate-path.test.ts), so "never revalidate" is now the rule and freshness
+    // comes from the caller — here a full `location.reload()`, so the list is never stale.
     const src = readFileSync(ACTIONS, "utf8")
-    expect(bodyOf(src, "export async function revokeToken")).toMatch(CALL)
+    expect(bodyOf(src, "export async function revokeToken")).not.toMatch(CALL)
   })
 })
 

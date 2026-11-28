@@ -33,6 +33,11 @@ describe("resolveSection", () => {
 })
 
 describe("switchHref", () => {
+  it("keeps analytics and settings when switching products", () => {
+    expect(switchHref("b", resolveSection("/apps/a/analytics")?.section)).toBe("/apps/b/analytics")
+    expect(switchHref("b", resolveSection("/apps/a/settings")?.section)).toBe("/apps/b/settings")
+  })
+
   it("keeps the operator on the same section in the other app", () => {
     expect(switchHref("target-id", "conditions")).toBe("/apps/target-id/conditions")
   })

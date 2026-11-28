@@ -179,6 +179,14 @@ cid=$(curl -s -K "$WORK/curlrc" -X POST "$REST/condition" -H "Prefer: return=rep
 curl -s -K "$WORK/curlrc" -X POST "$REST/parameter_value" \
   -d "{\"parameter_id\":\"$pid\",\"condition_id\":\"$cid\",\"value\":true,\"priority\":1}" >/dev/null 2>&1
 
+# Since migration 026 parameters are drafts until published — the same gate configs have (G-3).
+curl -s -o "$WORK/body0.json" "$FUNC" \
+  -H "X-RC-Key: $SENTINEL_KEY" -H "X-RC-Package: $SENTINEL_BUNDLE" \
+  -H "X-RC-Platform: android" -H "X-RC-App-Version: 5.0.0" -H "X-RC-SDK-Version: 5.0.0"
+leaked=$(grep -c '"welcome_banner_enabled"' "$WORK/body0.json" || true)
+check "an unpublished parameter does NOT reach devices (parity AC1)" 0 "$leaked"
+curl -s -K "$WORK/curlrc" -X POST "$REST/rpc/publish" -d "{\"p_app\":\"$APP_ID\"}" >/dev/null 2>&1
+
 curl -s -o "$WORK/body.json" "$FUNC" \
   -H "X-RC-Key: $SENTINEL_KEY" -H "X-RC-Package: $SENTINEL_BUNDLE" \
   -H "X-RC-Platform: android" -H "X-RC-App-Version: 5.0.0" -H "X-RC-SDK-Version: 5.0.0"
@@ -187,11 +195,48 @@ check "an android caller gets the condition's value, not the default (G-5)" 1 "$
 
 curl -s -K "$WORK/curlrc" -X POST "$REST/parameter" \
   -d "{\"app_id\":\"$APP_ID\",\"key\":\"max_uploads\",\"type\":\"number\",\"default_value\":5}" >/dev/null 2>&1
+curl -s -K "$WORK/curlrc" -X POST "$REST/rpc/publish" -d "{\"p_app\":\"$APP_ID\"}" >/dev/null 2>&1
 curl -s -o "$WORK/body2.json" "$FUNC" \
   -H "X-RC-Key: $SENTINEL_KEY" -H "X-RC-Package: $SENTINEL_BUNDLE" \
   -H "X-RC-Platform: android" -H "X-RC-App-Version: 5.0.0" -H "X-RC-SDK-Version: 5.0.0"
 has_default=$(grep -c '"max_uploads":5' "$WORK/body2.json" || true)
 check "a parameter with no matching condition serves its default (G-5)" 1 "$has_default"
+
+# ---- 027: targeting signals reach the deployed resolver --------------------------
+# A condition on country + build + a custom signal must flip a published parameter only for a
+# caller that sends exactly those signals — proving the SDK's headers, parseTargeting, the CORS
+# allow-list and SQL condition_matches agree end to end, not just in unit tests.
+tpid=$(curl -s -K "$WORK/curlrc" -X POST "$REST/parameter" -H "Prefer: return=representation" \
+  -d "{\"app_id\":\"$APP_ID\",\"key\":\"pro_banner\",\"type\":\"boolean\",\"default_value\":false}" \
+  | sed -n 's/.*"id":"\([^"]*\)".*/\1/p')
+tcid=$(curl -s -K "$WORK/curlrc" -X POST "$REST/condition" -H "Prefer: return=representation" \
+  -d "{\"app_id\":\"$APP_ID\",\"name\":\"Pro in India on new builds\",\"priority\":20,\"predicate\":{\"countries\":[\"IN\"],\"min_build\":100,\"signals\":[{\"key\":\"tier\",\"op\":\"eq\",\"value\":\"pro\"}]}}" \
+  | sed -n 's/.*"id":"\([^"]*\)".*/\1/p')
+curl -s -K "$WORK/curlrc" -X POST "$REST/parameter_value" \
+  -d "{\"parameter_id\":\"$tpid\",\"condition_id\":\"$tcid\",\"value\":true,\"priority\":1}" >/dev/null 2>&1
+curl -s -K "$WORK/curlrc" -X POST "$REST/rpc/publish" -d "{\"p_app\":\"$APP_ID\"}" >/dev/null 2>&1
+
+PRO_SIGNALS=$(printf '{"tier":"pro"}' | base64 | tr '+/' '-_' | tr -d '=')
+targeted() { # $1 country  $2 build  $3 signals(b64url or empty) → pro_banner value
+  curl -s -D "$WORK/thdr.txt" -o "$WORK/tbody.json" "$FUNC" \
+    -H "X-RC-Key: $SENTINEL_KEY" -H "X-RC-Package: $SENTINEL_BUNDLE" \
+    -H "X-RC-Platform: android" -H "X-RC-App-Version: 5.0.0" -H "X-RC-SDK-Version: 5.0.0" \
+    -H "X-RC-Country: $1" -H "X-RC-Build: $2" ${3:+-H "X-RC-Signals: $3"}
+  # grep -o, not sed `\|`: BSD sed has no alternation in basic regexps and silently prints nothing.
+  grep -o '"pro_banner":[a-z]*' "$WORK/tbody.json" | cut -d: -f2
+}
+check "country+build+signal all match → targeted value (027)" true "$(targeted IN 150 "$PRO_SIGNALS")"
+check "missing custom signal → default (027)" false "$(targeted IN 150 "")"
+check "wrong country → default (027)" false "$(targeted US 150 "$PRO_SIGNALS")"
+check "build below min → default (027)" false "$(targeted IN 99 "$PRO_SIGNALS")"
+public=$(grep -ci 'cache-control:.*public' "$WORK/thdr.txt" || true)
+check "a signals-targeted response is not publicly cached (027)" 0 "$public"
+pre=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS "$FUNC" \
+  -H "Origin: https://example.com" -H "Access-Control-Request-Method: GET" \
+  -H "Access-Control-Request-Headers: x-rc-key,x-rc-signals,x-rc-country,x-rc-build")
+allow=$(curl -s -D - -o /dev/null -X OPTIONS "$FUNC" -H "Origin: https://example.com" \
+  -H "Access-Control-Request-Method: GET" | grep -ci 'x-rc-signals' || true)
+check "browser preflight allows the targeting headers (027)" "200:1" "$pre:$allow"
 
 # ---- G-6: settings ride in the envelope, and the kill switch is visible ---------
 has_settings=$(grep -c '"settings"' "$WORK/body2.json" || true)

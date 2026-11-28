@@ -9,7 +9,8 @@ import {
   eventsSubject,
 } from "../_shared/rate-limit.ts";
 import { checkAttestation } from "../_shared/attestation-gate.ts";
-import { parseEventBatch } from "./parse.ts";
+import { isUiEvent, parseEventBatch } from "./parse.ts";
+import { parseTargeting } from "../v1-configs/audience.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return corsPreflight();
@@ -71,7 +72,30 @@ Deno.serve(async (req) => {
   if (!deviceRate.allowed) return jsonRateLimited(deviceRate);
 
   const results: { event_id: string; applied: boolean }[] = [];
+
+  // 035: every event (UI kinds included, so impressions roll up with the rest) lands in the raw
+  // analytics store in ONE insert, deduplicated per event id. Dimensions come from the headers the
+  // SDK already sends, never from the event body.
+  const t = parseTargeting(req.headers);
+  const { error: rawError } = await db.rpc("record_events", {
+    p_app: id.appId,
+    p_env: id.targetEnvironment,
+    p_device: batch.device_id,
+    p_dims: {
+      platform: req.headers.get("X-RC-Platform") ?? "",
+      app_version: req.headers.get("X-RC-App-Version") ?? "",
+      os_version: t.os_version ?? "",
+      country: t.country ?? "",
+    },
+    p_events: batch.events,
+  });
+  if (rawError) console.error(JSON.stringify({ route: "v1-events", stage: "record_events", error: rawError.code }));
+
   for (const e of batch.events) {
+    if (!isUiEvent(e)) {
+      results.push({ event_id: e.event_id, applied: !rawError });
+      continue;
+    }
     // A rejected event never fails the batch — one unknown config id must not discard the
     // rest of a device's queued events.
     try {

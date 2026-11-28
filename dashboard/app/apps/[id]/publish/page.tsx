@@ -1,6 +1,7 @@
 export const runtime = "edge"
 
 import Link from "next/link"
+import { currentEnvironment } from "@/lib/current-environment"
 import { requireUser } from "@/lib/require-user"
 import { getPublishStatus, type StagedChange } from "@/lib/publish-status"
 import { PublishButton } from "@/components/PublishControls"
@@ -22,18 +23,19 @@ function Value({ value }: { value: unknown }) {
 
 export default async function PublishPage({ params }: { params: { id: string } }) {
   const { supabase } = await requireUser()
-  const { staged, liveVersion } = await getPublishStatus(supabase, params.id)
+  const environment = currentEnvironment()
+  const { staged, liveVersion } = await getPublishStatus(supabase, params.id, environment)
 
   return (
     <div className="p-6">
       <Hero
-        eyebrow="Review & publish"
+        eyebrow={`Review & publish · ${environment}`}
         title={staged.length === 0
           ? "Nothing staged"
           : `Ready to deploy: ${staged.length} staged ${staged.length === 1 ? "change" : "changes"}`}
         subtitle={liveVersion
-          ? `Devices are currently receiving v${liveVersion}. Nothing here reaches them until you publish.`
-          : "This app has never published, so devices receive nothing yet."}
+          ? `Devices using a ${environment} key are receiving v${liveVersion}. Nothing here reaches them until you publish.`
+          : `This app has never published to ${environment}, so ${environment} devices receive nothing yet.`}
         aside={<PublishButton appId={params.id} count={staged.length} />}
       />
 
@@ -48,7 +50,7 @@ export default async function PublishPage({ params }: { params: { id: string } }
 
       {staged.length === 0 ? (
         <p className="mt-6 rounded-lg border border-outline_variant bg-surface p-10 text-center text-sm text-secondary">
-          Every enabled config matches what is live. Edit a config to stage a change.
+          Every enabled config and parameter matches what is live. Edit one to stage a change.
         </p>
       ) : (
         <section className="mt-6 space-y-4">
@@ -59,6 +61,9 @@ export default async function PublishPage({ params }: { params: { id: string } }
               <header className="flex items-center gap-3 border-b border-outline_variant bg-surface_variant/50 px-4 py-2.5">
                 <span className={`rounded border px-2 py-0.5 font-mono text-[11px] font-semibold uppercase ${KIND_STYLE[c.kind]}`}>
                   {c.kind}
+                </span>
+                <span className="rounded bg-surface_variant px-1.5 py-0.5 text-[11px] font-medium text-on_surface_variant">
+                  {c.subject === "parameter" ? "Parameter" : "Config"}
                 </span>
                 <span className="font-mono text-sm">{c.label}</span>
                 <span className="ml-auto font-mono text-xs text-secondary">{c.id.slice(0, 8)}</span>

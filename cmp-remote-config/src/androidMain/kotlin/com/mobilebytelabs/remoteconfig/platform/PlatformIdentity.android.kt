@@ -21,7 +21,12 @@ internal actual fun platformName(): String = "android"
  * (`cert_mismatch`), whereas an exception here would be thrown out of a Koin module during app
  * startup and crash the host. A refusal is diagnosable; a crash on launch is not.
  */
-internal actual fun platformSigningDigest(): String? = runCatching {
+internal actual fun platformSigningDigest(): String? = signingCertDigest("SHA-256")
+
+/** SHA-1 of the same certificate — the fingerprint most Android tooling (and Firebase) shows first. */
+internal actual fun platformSigningDigestSha1(): String? = signingCertDigest("SHA-1")
+
+private fun signingCertDigest(algorithm: String): String? = runCatching {
     val ctx = RemoteConfigContext.get() ?: return@runCatching null
     val pm = ctx.packageManager
     @Suppress("DEPRECATION")
@@ -34,7 +39,7 @@ internal actual fun platformSigningDigest(): String? = runCatching {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.signingInfo?.apkContentsSigners?.firstOrNull()
         else info.signatures?.firstOrNull()
     val der = signature?.toByteArray() ?: return@runCatching null
-    MessageDigest.getInstance("SHA-256").digest(der).joinToString(":") { "%02X".format(it) }
+    MessageDigest.getInstance(algorithm).digest(der).joinToString(":") { "%02X".format(it) }
 }.getOrNull()
 
 /**
@@ -71,3 +76,22 @@ public class RemoteConfigInitProvider : ContentProvider() {
     override fun delete(uri: Uri, s: String?, a: Array<out String>?): Int = 0
     override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<out String>?): Int = 0
 }
+
+internal actual fun platformOsVersion(): String? = Build.VERSION.RELEASE
+
+internal actual fun platformAppVersion(): String? {
+    val ctx = RemoteConfigContext.get() ?: return null
+    return ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
+}
+
+internal actual fun platformBuildNumber(): String? {
+    val ctx = RemoteConfigContext.get() ?: return null
+    val info = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+    @Suppress("DEPRECATION")
+    val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
+    return code.toString()
+}
+
+internal actual fun platformLocale(): String? = java.util.Locale.getDefault().toLanguageTag()
+
+internal actual fun platformRegion(): String? = java.util.Locale.getDefault().country.takeIf { it.length == 2 }

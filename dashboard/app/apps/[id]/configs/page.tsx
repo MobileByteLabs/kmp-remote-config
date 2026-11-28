@@ -4,6 +4,7 @@
 export const runtime = "edge"
 
 import Link from "next/link"
+import { currentEnvironment } from "@/lib/current-environment"
 import { requireUser } from "@/lib/require-user"
 import { Hero } from "@/components/Surface"
 import { DuplicateButton, EnableSwitch } from "@/components/ConfigRowControls"
@@ -15,6 +16,7 @@ export default async function ConfigListPage({ params }: { params: { id: string 
     .from("config")
     .select("id, template_id, display, screens, platforms, min_app_version, max_app_version, starts_at, ends_at, priority, is_enabled")
     .eq("app_id", params.id)
+    .eq("environment", currentEnvironment())
     .order("priority", { ascending: false })
     .order("created_at", { ascending: false })
 

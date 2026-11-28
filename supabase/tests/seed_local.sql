@@ -36,3 +36,17 @@ INSERT INTO public.config (id, app_id, template_id, payload, display, is_enabled
 VALUES ('cccccccc-0000-0000-0000-0000000000e1','d0000000-0000-0000-0000-0000000000aa',
         'announcement','{"title":"Over","body":"expired"}','dialog',true, now() - interval '30 days', now() - interval '1 day')
   ON CONFLICT (id) DO NOTHING;
+-- 07: 90 days of analytics rollups for App A and a second product with none, so the dashboard's
+-- side-by-side view, range switch and "no events yet" state all have something to render.
+INSERT INTO public.app (id, owner_id, slug, display_name, platforms)
+VALUES ('d0000000-0000-0000-0000-0000000000bb','d0000000-0000-0000-0000-00000000d001','app-b','App B','{ios}')
+  ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.metrics_daily (app_id, environment, day, platform, app_version, country, devices, fetches, fetch_failures, impressions, dismisses, actions)
+SELECT 'd0000000-0000-0000-0000-0000000000aa', 'prod', current_date - d, p.platform, '1.' || (d % 3), 'IN',
+       10 + d % 7, 40 + d, d % 5, 20 + d % 11, 3 + d % 4, 2 + d % 3
+  FROM generate_series(0, 89) d, (VALUES ('android'), ('ios')) p(platform)
+ON CONFLICT DO NOTHING;
+INSERT INTO public.metrics_daily_app (app_id, environment, day, dau, events)
+SELECT 'd0000000-0000-0000-0000-0000000000aa', 'prod', current_date - d, 20 + d % 9, 100 + d
+  FROM generate_series(0, 89) d
+ON CONFLICT DO NOTHING;

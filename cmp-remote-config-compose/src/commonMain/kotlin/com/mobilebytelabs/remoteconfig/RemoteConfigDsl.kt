@@ -1,5 +1,6 @@
 package com.mobilebytelabs.remoteconfig
 
+import org.koin.core.scope.Scope
 import io.github.mobilebytelabs.kmptoolkit.networkmonitor.NetworkMonitorProvider
 import com.mobilebytelabs.remoteconfig.platform.PlatformIdentity
 
@@ -10,8 +11,11 @@ import com.mobilebytelabs.remoteconfig.dispatch.ActionDispatcher
 import com.mobilebytelabs.remoteconfig.dispatch.ActionHandler
 import com.mobilebytelabs.remoteconfig.local.DeviceIdProvider
 import com.mobilebytelabs.remoteconfig.local.RemoteConfigLocalStore
+import com.mobilebytelabs.remoteconfig.local.appSettings
 import com.mobilebytelabs.remoteconfig.model.ActionType
+import com.mobilebytelabs.remoteconfig.network.CustomSignals
 import com.mobilebytelabs.remoteconfig.network.RemoteConfigService
+import io.ktor.util.date.GMTDate
 import co.touchlab.kermit.Logger
 import com.mobilebytelabs.remoteconfig.ui.RefreshTicker
 import com.mobilebytelabs.remoteconfig.ui.RemoteConfigViewModel
@@ -68,42 +72,52 @@ fun Module.remoteConfig(block: RemoteConfigBuilder.() -> Unit) {
 
     val builder = RemoteConfigBuilder().apply(block)
     val settings = builder.build()
-
     single { settings }
-    single { RemoteConfigLocalStore() }
-    single { DeviceIdProvider() }
-    single {
-        RemoteConfigService(
-            baseUrl = settings.baseUrl,
-            publishableKey = settings.publishableKey,
-            packageName = settings.packageName,
-            platform = settings.platform,
-            appVersion = settings.appVersion,
-            httpClient = settings.httpClient,
-            certDigest = settings.certDigest,
-            // Bucketing input for a staged rollout. This was MISSING: the module registered a
-            // DeviceIdProvider and then built the service without it, so every app integrating
-            // through this DSL sent no X-RC-Device — and the server excludes an unidentified
-            // caller from any PARTIAL rollout. A staged rollout therefore reached nobody,
-            // silently, through the documented path. Nothing failed; the feature just did not
-            // work.
-            deviceId = get<DeviceIdProvider>().getDeviceId(),
-        )
+    // Everything below resolves from the ONE shared instance (RemoteConfig.initialize), so an
+    // injected RemoteConfig, RemoteConfig.instance and the template host are the same object.
+    remoteConfigCore {
+        RemoteConfig.initialize(builder.toOptions(), settings.httpClient)
+        RemoteConfig.core
     }
-    // The evaluator no longer takes an app-version supplier: the server owns the version
-    // window, the schedule and the platform filter in 5.0.0.
-    single { RemoteConfigEvaluator(get()) }
-    // Registered explicitly because `viewModelOf` resolves EVERY constructor parameter through
-    // Koin and ignores Kotlin default values — adding a defaulted `ticker` to the ViewModel is
-    // source-compatible for direct callers and a runtime NoDefinitionFoundException here. Unit
-    // tests construct the ViewModel directly and cannot catch that; the first launch does.
-    //
-    // A definition rather than a hardcoded default, so an app can substitute its own refresh
-    // cadence by overriding this single binding.
     single<RefreshTicker> { RefreshTicker.Default }
     viewModelOf(::RemoteConfigViewModel)
 
     ActionDispatcher.register(builder.handlers)
+}
+
+/**
+ * Install rconfig from ready-made [RConfigOptions]. Uses the [HttpClient] in your graph if there is one:
+ *
+ * ```
+ * val appModule = module {
+ *     remoteConfig(RConfigOptions("rck_live_…", "com.example.app", "4.3.0"))
+ * }
+ * // then: koinInject<RemoteConfig>() in Compose, `class HomeViewModel(rc: RemoteConfig)` with viewModelOf
+ * ```
+ */
+fun Module.remoteConfig(options: RConfigOptions) {
+    runCatching { NetworkMonitorProvider.install() }
+        .onFailure { Logger.w(TAG) { "network monitor unavailable: ${it::class.simpleName}" } }
+    remoteConfigCore {
+        // Your HttpClient when the graph has one (timeouts, pinning), else one on the engine on the classpath.
+        RemoteConfig.initialize(options, getOrNull<HttpClient>() ?: HttpClient())
+        RemoteConfig.core
+    }
+    single<RefreshTicker> { RefreshTicker.Default }
+    viewModelOf(::RemoteConfigViewModel)
+}
+
+/** One core, and every type an app or the template ViewModel injects, read from it. */
+private fun Module.remoteConfigCore(create: Scope.() -> RConfigCore) {
+    // Eager: startKoin IS the initialisation, so `RemoteConfig.instance` (manual code, the template
+    // host's default) works before anything has injected it. Lazy, it threw until the first get().
+    single(createdAtStart = true) { create() }
+    single { get<RConfigCore>().remoteConfig }
+    single { get<RConfigCore>().service }
+    single { get<RConfigCore>().store }
+    single { get<RConfigCore>().deviceIdProvider }
+    single { get<RConfigCore>().signals }
+    single { get<RConfigCore>().evaluator }
 }
 
 class RemoteConfigBuilder internal constructor() {
@@ -154,6 +168,17 @@ class RemoteConfigBuilder internal constructor() {
      */
     var httpClient: HttpClient? = null
 
+    /**
+     * Targeting overrides for parameter conditions. Each defaults to what the platform reports
+     * (Android `versionCode` / Apple `CFBundleVersion`, the device locale and its region); set one
+     * when the app knows better — a white-label build number, or a language the user chose in-app.
+     */
+    var buildNumber: String? = null
+    var locale: String? = null
+    var region: String? = null
+
+    /** In-app defaults (String, Boolean or a number per key), served until a fetch activates. */
+    var defaults: Map<String, Any?> = emptyMap()
 
     internal val handlers: MutableMap<ActionType, ActionHandler> = mutableMapOf()
 
@@ -165,6 +190,16 @@ class RemoteConfigBuilder internal constructor() {
     /** Register a handler for a typed [ActionType] constant (preferred). */
     fun action(type: ActionType, handler: ActionHandler) {
         handlers[type] = handler
+    }
+
+    internal fun toOptions(): RConfigOptions = RConfigOptions(publishableKey, packageName, appVersion).also {
+        it.platform = platform
+        it.baseUrl = baseUrl
+        it.defaults = defaults
+        it.certDigest = certDigest
+        it.buildNumber = buildNumber
+        it.locale = locale
+        it.region = region
     }
 
     internal fun build(): RemoteConfigSettings {
@@ -184,6 +219,9 @@ class RemoteConfigBuilder internal constructor() {
             // case where the local certificate is not the one the server knows.
             certDigest = certDigest ?: PlatformIdentity.signingDigest,
             baseUrl = baseUrl,
+            buildNumber = buildNumber,
+            locale = locale,
+            region = region,
         )
     }
 }
@@ -194,6 +232,6 @@ class RemoteConfigBuilder internal constructor() {
  * Not a secret: the project ref is public in every client that talks to it, and authority
  * comes from the publishable key + package + cert digest the server verifies per request.
  */
-internal const val DEFAULT_BASE_URL = "https://gohifhjcvsawcdhcpbkw.supabase.co/functions/v1"
+internal const val DEFAULT_BASE_URL = RCONFIG_DEFAULT_BASE_URL
 
 private const val TAG: String = "RemoteConfig"

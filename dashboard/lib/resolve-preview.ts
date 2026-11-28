@@ -43,11 +43,13 @@ export async function resolvePreview(
   supabase: SupabaseClient,
   appId: string,
   audience: PreviewAudience,
+  environment: string = "prod",
 ): Promise<PreviewResult> {
   const { data: latest } = await supabase
     .from("config_version")
     .select("version, content")
     .eq("app_id", appId)
+    .eq("environment", environment)
     .order("version", { ascending: false })
     .limit(1)
     .maybeSingle()
@@ -88,6 +90,7 @@ export async function resolvePreview(
 
   const { data: parameters } = await supabase.rpc("resolve_parameters", {
     p_app: appId,
+    p_env: environment,
     p_audience: {
       platform: audience.platform,
       screen: audience.screen,

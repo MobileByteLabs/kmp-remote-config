@@ -35,11 +35,11 @@ export async function loadFleet(supabase: SupabaseClient): Promise<AppRow[]> {
   return Promise.all(
     apps.map(async (app) => {
       const [params, conds, configs, keys, latest, status] = await Promise.all([
-        supabase.from("parameter").select("id", { count: "exact", head: true }).eq("app_id", app.id),
-        supabase.from("condition").select("id", { count: "exact", head: true }).eq("app_id", app.id),
-        supabase.from("config").select("id", { count: "exact", head: true }).eq("app_id", app.id).eq("is_enabled", true),
+        supabase.from("parameter").select("id", { count: "exact", head: true }).eq("app_id", app.id).eq("environment", "prod"),
+        supabase.from("condition").select("id", { count: "exact", head: true }).eq("app_id", app.id).eq("environment", "prod"),
+        supabase.from("config").select("id", { count: "exact", head: true }).eq("app_id", app.id).eq("environment", "prod").eq("is_enabled", true),
         supabase.from("app_key").select("id", { count: "exact", head: true }).eq("app_id", app.id).is("revoked_at", null),
-        supabase.from("config_version").select("version").eq("app_id", app.id)
+        supabase.from("config_version").select("version").eq("app_id", app.id).eq("environment", "prod")
           .order("version", { ascending: false }).limit(1).maybeSingle(),
         getPublishStatus(supabase, app.id),
       ])

@@ -10,4 +10,19 @@ package com.mobilebytelabs.remoteconfig.platform
  */
 internal actual fun platformSigningDigest(): String? = null
 
+internal actual fun platformSigningDigestSha1(): String? = null
+
 internal actual fun platformName(): String = "wasm"
+
+internal actual fun platformOsVersion(): String? = null
+
+internal actual fun platformBuildNumber(): String? = null
+
+internal actual fun platformAppVersion(): String? = null
+
+private fun navigatorLanguage(): String? =
+    js("(typeof navigator !== 'undefined' && navigator.language) ? navigator.language : null")
+
+internal actual fun platformLocale(): String? = navigatorLanguage()
+
+internal actual fun platformRegion(): String? = regionOf(platformLocale())

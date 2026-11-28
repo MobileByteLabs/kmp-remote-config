@@ -1,0 +1,27 @@
+# Pure SwiftUI sample consuming the RConfig Swift package from this repo (no Kotlin in the app).
+#   ./gradlew :cmp-remote-config-compose:assembleRConfigCoreReleaseXCFramework
+#   cd sampleIosNativeApp && xcodegen && open RConfigNativeSample.xcodeproj
+name: RConfigNativeSample
+options:
+  bundleIdPrefix: com.mobilebytesensei
+  deploymentTarget:
+    iOS: "15.0"
+packages:
+  RConfig:
+    path: ..
+targets:
+  RConfigNativeSample:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    dependencies:
+      - package: RConfig
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mobilebytesensei.rconfig.native
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_CADisableMinimumFrameDurationOnPhone: YES
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        OTHER_LDFLAGS: ["-lsqlite3"]

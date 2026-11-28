@@ -10,4 +10,17 @@ package com.mobilebytelabs.remoteconfig.platform
  */
 internal actual fun platformSigningDigest(): String? = null
 
+internal actual fun platformSigningDigestSha1(): String? = null
+
 internal actual fun platformName(): String = "native"
+
+/** Headless native hosts report no OS version, build, or locale; set them through the builder. */
+internal actual fun platformOsVersion(): String? = null
+
+internal actual fun platformBuildNumber(): String? = null
+
+internal actual fun platformAppVersion(): String? = null
+
+internal actual fun platformLocale(): String? = null
+
+internal actual fun platformRegion(): String? = null

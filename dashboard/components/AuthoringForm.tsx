@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { defaultsFor, fieldsFor, validate, type JsonSchema } from "@/lib/schema-form"
 import { authoringShape } from "@/lib/authoring-shape"
 import { SchemaForm } from "@/components/SchemaForm"
-import { ConfigPreview } from "@/components/ConfigPreview"
+import { TemplateMock } from "@/components/TemplateMock"
 import { createConfig, updateConfig, type ConfigInput } from "@/app/apps/[id]/configs/actions"
 
 export type TemplateRow = {
@@ -26,28 +26,31 @@ export function AuthoringForm({
   appId,
   templates,
   existing,
+  prefill,
 }: {
   appId: string
   templates: TemplateRow[]
   existing?: { id: string } & Partial<ConfigInput>
+  /** A new config's starting values (template + sample copy), from "Use this template" or the library. */
+  prefill?: Partial<ConfigInput>
 }) {
   const router = useRouter()
-  const [templateId, setTemplateId] = useState<string | null>(existing?.template_id ?? null)
+  const start: Partial<ConfigInput> | undefined = existing ?? prefill
+  const [templateId, setTemplateId] = useState<string | null>(start?.template_id ?? null)
   const template = templates.find((t) => t.id === templateId) ?? null
 
-  const [payload, setPayload] = useState<Record<string, unknown>>(existing?.payload ?? {})
-  const [display, setDisplay] = useState<string>(existing?.display ?? "")
+  const [payload, setPayload] = useState<Record<string, unknown>>((start?.payload as Record<string, unknown>) ?? {})
+  const [display, setDisplay] = useState<string>(start?.display ?? "")
   const [screens, setScreens] = useState<string>((existing?.screens ?? []).join(", "))
   const [platforms, setPlatforms] = useState<string[]>(existing?.platforms ?? [])
   const [minV, setMinV] = useState(existing?.min_app_version ?? "")
   const [maxV, setMaxV] = useState(existing?.max_app_version ?? "")
   const [startsAt, setStartsAt] = useState(existing?.starts_at?.slice(0, 16) ?? "")
   const [endsAt, setEndsAt] = useState(existing?.ends_at?.slice(0, 16) ?? "")
-  const [priority, setPriority] = useState(existing?.priority ?? 0)
+  const [priority, setPriority] = useState(start?.priority ?? 0)
   // Defaults to 100 to match the column default: a config an operator never touches here
   // must reach everyone, not nobody.
   const [rollout, setRollout] = useState(existing?.rollout_percentage ?? 100)
-  const [cohort, setCohort] = useState(existing?.cohort ?? "")
   const [maxImp, setMaxImp] = useState(existing?.max_impressions ?? 1)
   const [cooldown, setCooldown] = useState(existing?.cooldown_hours ?? 24)
   const [dismissible, setDismissible] = useState(existing?.is_dismissible ?? true)
@@ -91,7 +94,6 @@ export function AuthoringForm({
       max_app_version: maxV || null,
       priority,
       rollout_percentage: rollout,
-      cohort: cohort.trim() === "" ? null : cohort.trim(),
       is_enabled: enabled,
       starts_at: startsAt ? new Date(startsAt).toISOString() : null,
       ends_at: endsAt ? new Date(endsAt).toISOString() : null,
@@ -199,7 +201,7 @@ export function AuthoringForm({
               <div>
                 <h2 className="text-sm font-medium uppercase tracking-wide text-secondary">Preview</h2>
                 <div className="mt-3">
-                  <ConfigPreview display={effectiveDisplay || realDisplays[0] || "dialog"} payload={payload} fields={fields} />
+                  <TemplateMock template={templateId ?? ""} display={effectiveDisplay || realDisplays[0] || "dialog"} payload={payload} dismissible={dismissible} />
                 </div>
               </div>
             )}
@@ -229,6 +231,12 @@ export function AuthoringForm({
               <fieldset>
                 <legend className="text-sm font-medium">Platforms</legend>
                 <div className="mt-2 flex flex-wrap gap-3">
+                  {/* KMP = one app on every target: checking it selects them all. */}
+                  <label className="flex items-center gap-1.5 text-sm font-medium" data-testid="platform-kmp">
+                    <input type="checkbox" checked={PLATFORMS.every((p) => platforms.includes(p))}
+                      onChange={(e) => setPlatforms(e.target.checked ? [...PLATFORMS] : [])} />
+                    KMP (all)
+                  </label>
                   {PLATFORMS.map((p) => (
                     <label key={p} className="flex items-center gap-1.5 text-sm">
                       <input type="checkbox" checked={platforms.includes(p)}
@@ -240,7 +248,7 @@ export function AuthoringForm({
                   ))}
                 </div>
                 <p className="mt-1 text-xs text-secondary">
-                  {platforms.length === 0 ? "All platforms." : "Only those checked."}
+                  {platforms.length === 0 || PLATFORMS.every((p) => platforms.includes(p)) ? "All platforms (a KMP app on every target)." : "Only those checked."}
                 </p>
               </fieldset>
 
@@ -302,10 +310,6 @@ export function AuthoringForm({
                   removes devices from the top of the range. 0% keeps the config published but
                   reaching nobody.
                 </p>
-                <label htmlFor="cohort" className="mt-3 block text-sm font-medium">Cohort</label>
-                <input id="cohort" value={cohort} onChange={(e) => setCohort(e.target.value)}
-                  placeholder="optional label, e.g. beta"
-                  className="mt-1 w-full rounded border px-3 py-2 text-sm" />
               </div>
 
               {shape.showImpressionControls && (
@@ -347,10 +351,6 @@ export function AuthoringForm({
                   removes devices from the top of the range. 0% keeps the config published but
                   reaching nobody.
                 </p>
-                <label htmlFor="cohort" className="mt-3 block text-sm font-medium">Cohort</label>
-                <input id="cohort" value={cohort} onChange={(e) => setCohort(e.target.value)}
-                  placeholder="optional label, e.g. beta"
-                  className="mt-1 w-full rounded border px-3 py-2 text-sm" />
               </div>
 
               {shape.showImpressionControls && (

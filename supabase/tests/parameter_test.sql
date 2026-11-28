@@ -15,6 +15,15 @@ INSERT INTO auth.users (id, email) VALUES ('11111111-1111-1111-1111-1111111111cc
 INSERT INTO public.app (id, owner_id, slug, display_name, platforms)
 VALUES ('aaaaaaaa-0000-0000-0000-0000000000cc','11111111-1111-1111-1111-1111111111cc','app-param','App Param','{android,ios}');
 
+-- Since 026, resolve_parameters serves the PUBLISHED snapshot, so every resolution below goes
+-- through a publish. Published as service_role (publish() exempts it) to keep this test about
+-- resolution rather than membership, which publish_test.sql covers.
+CREATE OR REPLACE FUNCTION pg_temp.pub(p_app uuid) RETURNS int LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  RETURN public.publish(p_app);
+END $$;
+
 DO $$
 DECLARE
   app     uuid := 'aaaaaaaa-0000-0000-0000-0000000000cc';
@@ -25,6 +34,7 @@ DECLARE
   c_ios   uuid;
   res     jsonb;
   n       int;
+  v_shared int;
 BEGIN
   -- ── a typed parameter with a default ───────────────────────────────────────
   INSERT INTO public.parameter (app_id, key, type, default_value)
@@ -66,6 +76,11 @@ BEGIN
   END;
 
   -- ── resolution ─────────────────────────────────────────────────────────────
+  -- Nothing is published yet, so nothing is served — drafts never reach a device.
+  res := public.resolve_parameters(app, '{"platform":"android","app_version":"4.3.0"}'::jsonb);
+  IF res <> '{}'::jsonb THEN RAISE EXCEPTION 'FAIL: unpublished parameters were served: %', res; END IF;
+  PERFORM pg_temp.pub(app);
+
   -- An Android 4.3 caller matches "Android beta" (priority 1) and gets true.
   res := public.resolve_parameters(app, '{"platform":"android","app_version":"4.3.0"}'::jsonb);
   IF res->>'welcome_banner_enabled' <> 'true' THEN
@@ -110,20 +125,63 @@ BEGIN
   SELECT count(*) INTO n FROM public.condition WHERE app_id = app;
   IF n <> 2 THEN RAISE EXCEPTION 'FAIL: expected 2 condition rows, got % (predicates are being copied)', n; END IF;
 
+  -- New parameters are drafts until published.
+  res := public.resolve_parameters(app, '{"platform":"android","app_version":"4.3.0"}'::jsonb);
+  IF res ? 'max_uploads' THEN RAISE EXCEPTION 'FAIL: an unpublished parameter was served'; END IF;
+  v_shared := pg_temp.pub(app);
+
   res := public.resolve_parameters(app, '{"platform":"android","app_version":"4.3.0"}'::jsonb);
   IF res->>'max_uploads' <> '50' OR res->>'theme' <> 'dark' THEN
     RAISE EXCEPTION 'FAIL: the shared condition did not apply to every attached parameter';
   END IF;
 
-  -- Edit the condition ONCE; all three parameters must follow. This is the whole point of
-  -- naming a condition instead of repeating a predicate.
+  -- ── 026: the publish gate covers parameters (rconfig-firebase-parity AC1) ──
+  -- Edit the condition ONCE: devices must NOT see it before a publish…
   UPDATE public.condition SET predicate = '{"platforms":["ios"]}'::jsonb WHERE id = c_beta;
+  UPDATE public.parameter SET default_value = '7'::jsonb WHERE id = p_limit;
   res := public.resolve_parameters(app, '{"platform":"android","app_version":"4.3.0"}'::jsonb);
-  IF res->>'max_uploads' <> '5' OR res->>'theme' <> 'light' THEN
+  IF res->>'max_uploads' <> '50' OR res->>'theme' <> 'dark' THEN
+    RAISE EXCEPTION 'FAIL: an unpublished condition/default edit reached devices (max_uploads=%, theme=%)',
+      res->>'max_uploads', res->>'theme';
+  END IF;
+
+  -- …and after publishing, all parameters using it follow. This is the whole point of naming a
+  -- condition instead of repeating a predicate.
+  PERFORM pg_temp.pub(app);
+  res := public.resolve_parameters(app, '{"platform":"android","app_version":"4.3.0"}'::jsonb);
+  IF res->>'max_uploads' <> '7' OR res->>'theme' <> 'light' THEN
     RAISE EXCEPTION 'FAIL: editing the condition did not change every parameter that uses it';
   END IF;
 
-  RAISE NOTICE 'PASS: typed parameters, priority ties refused, resolution order and condition reuse hold';
+  -- Rollback restores parameters, not only configs.
+  PERFORM public.rollback_to(app, v_shared);
+  res := public.resolve_parameters(app, '{"platform":"android","app_version":"4.3.0"}'::jsonb);
+  IF res->>'max_uploads' <> '50' OR res->>'theme' <> 'dark' THEN
+    RAISE EXCEPTION 'FAIL: rollback did not restore parameter values (max_uploads=%)', res->>'max_uploads';
+  END IF;
+
+  -- ── 029: parameter groups ride in the published snapshot ──────────────────
+  UPDATE public.parameter SET group_name = 'limits' WHERE id = p_limit;
+  BEGIN
+    UPDATE public.parameter SET group_name = '' WHERE id = p_theme;
+    RAISE EXCEPTION 'FAIL: an empty group name was accepted';
+  EXCEPTION
+    WHEN check_violation THEN NULL;
+    WHEN raise_exception THEN IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+  END;
+  PERFORM pg_temp.pub(app);
+  SELECT count(*) INTO n
+    FROM (SELECT parameters FROM public.config_version WHERE app_id = app ORDER BY version DESC LIMIT 1) v,
+         jsonb_array_elements(v.parameters) p
+   WHERE p->>'key' = 'max_uploads' AND p->>'group' = 'limits';
+  IF n <> 1 THEN RAISE EXCEPTION 'FAIL: the published snapshot does not carry max_uploads in group limits'; END IF;
+  SELECT count(*) INTO n
+    FROM (SELECT parameters FROM public.config_version WHERE app_id = app ORDER BY version DESC LIMIT 1) v,
+         jsonb_array_elements(v.parameters) p
+   WHERE p->>'key' = 'theme' AND p ? 'group' AND p->'group' <> 'null'::jsonb;
+  IF n <> 0 THEN RAISE EXCEPTION 'FAIL: an ungrouped parameter reported a group'; END IF;
+
+  RAISE NOTICE 'PASS: typed parameters, priority ties refused, resolution order, condition reuse, the parameter publish gate and groups hold';
 END $$;
 
 ROLLBACK;

@@ -1,5 +1,8 @@
 package com.mobilebytesensei.rconfig
 
+import com.mobilebytelabs.remoteconfig.local.DeviceIdProvider
+import com.mobilebytelabs.remoteconfig.local.appSettings
+
 import androidx.compose.runtime.Composable
 import io.ktor.client.HttpClient
 
@@ -25,6 +28,11 @@ fun App(config: SampleRemoteConfig = requireConfig()) {
  */
 private var instance: SampleRemoteConfig? = null
 
+/** Send queued analytics now. Every entry point calls this when the app leaves the foreground. */
+suspend fun flushRemoteConfigEvents() {
+    instance?.parameters?.flushEvents()
+}
+
 internal fun requireConfig(): SampleRemoteConfig =
     instance ?: error("call initRemoteConfig(...) from your platform entry point before App()")
 
@@ -34,9 +42,10 @@ internal fun requireConfig(): SampleRemoteConfig =
  * @param publishableKey a `rck_test_…` key for a debug build — it skips attestation, because
  *   Play Integrity rejects debug and sideloaded builds and a developer could otherwise never
  *   run their own app. Ship the live key in a release build.
- * @param deviceId a stable per-install id. Null is honest rather than convenient: the server
- *   EXCLUDES an unidentified caller from a partial rollout, so a missing id makes a staged
- *   rollout reach fewer devices, never more.
+ * The device id is NOT a parameter either: it is the SDK's own [DeviceIdProvider] id, the same
+ * one the `remoteConfig { }` module gives the ViewModel. This sample used to pass a platform id
+ * (ANDROID_ID, identifierForVendor) here, which counted every install as TWO devices in the
+ * analytics — found on a real device (parity sub-plan 06).
  *
  * Note what is NOT a parameter: the platform token and the android signing digest. The SDK
  * resolves both from [com.mobilebytelabs.remoteconfig.platform.PlatformIdentity], because a
@@ -48,14 +57,17 @@ fun initRemoteConfig(
     platform: String,
     appVersion: String,
     httpClient: HttpClient,
-    deviceId: String? = null,
 ) {
+    // Once per PROCESS. An Activity's onCreate runs again whenever it is re-created while the process
+    // lives — Back then reopen, a notification tap — and a second startKoin threw
+    // KoinApplicationAlreadyStartedException: "keeps stopping" (found on device, sub-plan 04).
+    if (instance != null) return
     initSampleKoin(publishableKey, platform, appVersion, httpClient)
     instance = SampleConfig.client(
         publishableKey = publishableKey,
         platform = platform,
         appVersion = appVersion,
         httpClient = httpClient,
-        deviceId = deviceId,
+        deviceId = DeviceIdProvider(appSettings(SampleConfig.APPLICATION_ID)).getDeviceId(),
     )
 }

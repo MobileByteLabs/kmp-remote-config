@@ -51,6 +51,7 @@ class RemoteConfigDslTest {
     }
 
     private fun koin(block: RemoteConfigBuilder.() -> Unit = {}) = startKoin {
+        RemoteConfig.resetForTesting()
         modules(
             module {
                 remoteConfig {

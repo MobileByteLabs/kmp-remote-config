@@ -29,6 +29,8 @@ class RemoteConfigEnvelopeTest {
     @Test
     fun deserializes_the_contract_fixture_into_the_shipped_model() {
         val envelope = json.decodeFromString<RemoteConfigEnvelope>(InlinedContractFixture.JSON)
+        assertEquals("rc:0123456789abcdef0123456789abcdef:prod", envelope.realtime?.topic)
+        assertEquals(listOf("checkout_copy"), envelope.experimentKeys.single().keys)
 
         assertEquals(1, envelope.schemaVersion, "schema_version must map to schemaVersion")
         assertEquals(2, envelope.configs.size, "the fixture carries two configs")

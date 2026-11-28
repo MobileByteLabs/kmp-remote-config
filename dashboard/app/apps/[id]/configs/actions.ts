@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { currentEnvironment } from "@/lib/current-environment"
 import { requireUser } from "@/lib/require-user"
 
 export type ConfigInput = {
@@ -13,7 +13,6 @@ export type ConfigInput = {
   max_app_version: string | null
   priority: number
   rollout_percentage: number
-  cohort: string | null
   is_enabled: boolean
   starts_at: string | null
   ends_at: string | null
@@ -47,13 +46,12 @@ export async function createConfig(appId: string, input: ConfigInput) {
 
   const { data, error } = await supabase
     .from("config")
-    .insert({ app_id: appId, ...input })
+    .insert({ app_id: appId, environment: currentEnvironment(), ...input })
     .select("id")
     .single()
 
   if (error) return { error: friendlyError(error.message) }
 
-  revalidatePath(`/apps/${appId}/configs`)
   return { ok: true, id: data.id }
 }
 
@@ -65,8 +63,6 @@ export async function updateConfig(appId: string, configId: string, input: Parti
     .eq("id", configId)
     .eq("app_id", appId)
   if (error) return { error: friendlyError(error.message) }
-  revalidatePath(`/apps/${appId}/configs`)
-  revalidatePath(`/apps/${appId}/configs/${configId}`)
   return { ok: true }
 }
 
@@ -80,7 +76,7 @@ export async function duplicateConfig(appId: string, configId: string) {
   const { data: src, error: readError } = await supabase
     .from("config")
     .select(
-      "template_id, payload, display, screens, platforms, min_app_version, max_app_version, locale, priority, starts_at, ends_at, max_impressions, cooldown_hours, is_dismissible, rollout_percentage, cohort",
+      "template_id, payload, display, screens, platforms, min_app_version, max_app_version, locale, priority, starts_at, ends_at, max_impressions, cooldown_hours, is_dismissible, rollout_percentage",
     )
     .eq("id", configId)
     .eq("app_id", appId)
@@ -98,6 +94,5 @@ export async function duplicateConfig(appId: string, configId: string) {
     .single()
 
   if (error) return { error: friendlyError(error.message) }
-  revalidatePath(`/apps/${appId}/configs`)
   return { ok: true, id: data.id }
 }

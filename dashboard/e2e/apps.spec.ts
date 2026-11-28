@@ -8,8 +8,8 @@ import { ids } from "./ids"
  * page, which would hide an RLS regression.
  */
 test("the app list shows the signed-in user's app", async ({ page }) => {
-  await page.goto("/")
-  await expect(page.getByText("E2E App A")).toBeVisible()
+  await page.goto("/dashboard")
+  await expect(page.getByRole("table").getByText("E2E App A")).toBeVisible()
 })
 
 test("creating an app lands on its overview and shows the derived slug", async ({ page }) => {
@@ -35,8 +35,8 @@ test("a second user sees neither app, and cannot open one by id", async ({ brows
   const ctx = await browser.newContext({ storageState: "e2e/fixtures/user-b.json" })
   const page = await ctx.newPage()
 
-  await page.goto("/")
-  await expect(page.getByText("E2E App B")).toBeVisible()
+  await page.goto("/dashboard")
+  await expect(page.getByRole("table").getByText("E2E App B")).toBeVisible()
   await expect(page.getByText("E2E App A")).toHaveCount(0)
   await expect(page.getByText("Alpha Reader!")).toHaveCount(0)
 

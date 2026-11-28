@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useEffect } from "react"
 
 export type NavItem = {
   href: string
@@ -41,6 +42,11 @@ function Icon({ name, className = "" }: { name: string; className?: string }) {
  */
 export function SidebarNav({ groups }: { groups: NavGroup[] }) {
   const pathname = usePathname() ?? ""
+  // Close the narrow-screen drawer (Shell's #nav-toggle) once a link has navigated.
+  useEffect(() => {
+    const toggle = document.getElementById("nav-toggle") as HTMLInputElement | null
+    if (toggle) toggle.checked = false
+  }, [pathname])
 
   const activeHref = groups
     .flatMap((g) => g.items)

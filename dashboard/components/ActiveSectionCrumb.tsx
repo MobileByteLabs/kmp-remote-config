@@ -1,6 +1,7 @@
 "use client"
 
 import { usePathname } from "next/navigation"
+import { SECTIONS } from "@/lib/app-section"
 
 /**
  * The last breadcrumb segment, resolved on the client.
@@ -13,18 +14,15 @@ import { usePathname } from "next/navigation"
  */
 const LABELS: Record<string, string> = {
   dashboard: "Dashboard",
+  account: "Account",
+  invitations: "Invitations",
   apps: "Apps",
-  community: "Community templates",
+  community: "Template library",
   tokens: "Access Tokens",
   members: "Members",
-  parameters: "Parameters",
-  conditions: "Conditions",
-  configs: "Configs",
-  templates: "Templates",
-  preview: "Preview",
-  history: "Activity",
-  publish: "Publish",
-  keys: "Keys",
+  // Per-app sections come from the one table the sidebar and switcher use, so a new section
+  // cannot render here as "Overview".
+  ...Object.fromEntries(SECTIONS.map((x) => [x.section, x.label])),
 }
 
 export function ActiveSectionCrumb({ appId, bold }: { appId?: string; bold?: boolean }) {

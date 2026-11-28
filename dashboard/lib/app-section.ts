@@ -7,14 +7,21 @@
  * `history`/`Activity` is the live proof the two are not interchangeable.
  */
 export const SECTIONS = [
+  { section: "analytics", label: "Analytics" },
   { section: "parameters", label: "Parameters" },
   { section: "conditions", label: "Conditions" },
   { section: "configs", label: "Configs" },
   { section: "templates", label: "Templates" },
   { section: "keys", label: "Keys" },
+  { section: "platforms", label: "Platforms" },
   { section: "preview", label: "Preview" },
   { section: "history", label: "Activity" },
+  { section: "audit", label: "Audit log" },
   { section: "publish", label: "Publish" },
+  { section: "webhooks", label: "Webhooks" },
+  { section: "environments", label: "Environments" },
+  { section: "experiments", label: "Experiments" },
+  { section: "settings", label: "SDK settings" },
 ] as const
 
 export type Section = (typeof SECTIONS)[number]

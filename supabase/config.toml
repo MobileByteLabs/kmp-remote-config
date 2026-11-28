@@ -433,3 +433,13 @@ verify_jwt = false
 
 [functions.v1-attest]
 verify_jwt = false
+
+# rcp_ access tokens are not JWTs — the function verifies them itself (access_token_verify).
+# Missing from this file until 2026-11-28, so every CLI redeploy silently turned the gateway's
+# JWT check on and the admin API / MCP answered 401 "Invalid JWT" to every valid token.
+[functions.v1-admin]
+verify_jwt = false
+
+[functions.v1-experiments-tick]
+# Authenticated by the x-rc-tick-secret header (Vault ↔ function env), not a Supabase JWT.
+verify_jwt = false

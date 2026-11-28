@@ -11,7 +11,8 @@
     "pages:build": "next-on-pages",
     "pages:deploy": "bash scripts/deploy.sh",
     "e2e:local": "RCONFIG_LOCAL_E2E=1 playwright test",
-    "pages:deploy:raw": "next-on-pages && wrangler pages deploy .vercel/output/static --project-name=rconfig --branch=release"
+    "pages:deploy:raw": "next-on-pages && wrangler pages deploy .vercel/output/static --project-name=rconfig --branch=release",
+    "prebuild": "cp ../docs/api/openapi.yaml public/openapi.yaml && node --experimental-strip-types scripts/build-docs.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.0",

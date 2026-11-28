@@ -23,7 +23,7 @@
  * badly on structured input like UUIDs, and a clumping hash makes a 10% rollout reach 2% or
  * 40% while every stability property still holds.
  */
-function fnv1a(input: string): number {
+export function fnv1a(input: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < input.length; i++) {
     h ^= input.charCodeAt(i);

@@ -1,17 +1,14 @@
 # Deploying the control plane
 
-> **Status: not yet deployed.** Tasks 1–12 of the control-plane plan are green against the
-> LOCAL stack. Deployment is blocked on two human-supplied preconditions (below).
+> **Status: deployed and live** on `gohifhjcvsawcdhcpbkw` (ap-northeast-2, **free tier**) —
+> migrations 001–025, Edge Functions `v1-configs` · `v1-events` · `v1-attest` · `v1-admin`, and
+> the dashboard at https://rconfig.mobilebytesensei.com. Last verified 2026-11-28 (see
+> [Free-tier keep-alive](#free-tier-keep-alive--deployed-2026-11-28) for the outage that check found).
 
-## Blocked on
-
-| # | Precondition | How to satisfy |
-|:-:|---|---|
-| P2 | `project_ref` is `null` | Put the `<ref>` from `https://<ref>.supabase.co` into `workspaces/mbs/kmp-remote-config/secrets-manifest.yaml#supabase.project_ref` **and** `core/registries/SUPABASE_ACCOUNTS_REGISTRY.yaml` (account `mobilebytesensei-remote-config`, project `rconfig`). Not a secret — it ships in every client bundle |
-| P3 | account PAT not vaulted | `bash core/scripts/secrets-handoff.sh paste --id kmp-remote-config-supabase-access-token --alias kmp-remote-config-supabase-access-token --kind env_var --deploy-to secrets/live/_env/SUPABASE_ACCESS_TOKEN` — token from https://supabase.com/dashboard/account/tokens signed in as `mobilebytesensei+remote-config@gmail.com`. The alias row is already registered |
-
-Already satisfied: the four `kmp-remote-config-supabase-{url,anon-key,service-role-key,db-password}`
-aliases are vaulted and materialize to `secrets/live/_env/` at 0600.
+Credentials: `project_ref` is set in `secrets-manifest.yaml` + `SUPABASE_ACCOUNTS_REGISTRY.yaml`
+(account `mobilebytesensei-remote-config`, project `rconfig`), and all five
+`kmp-remote-config-supabase-{url,anon-key,service-role-key,db-password,access-token}` aliases are
+vaulted and materialize to `secrets/live/_env/` at 0600.
 
 ## The sanctioned path
 
@@ -541,3 +538,66 @@ the migration (`unknown operation: issue_key`) and green after; plus a local rou
 While wiring this up: `access_token_test.sql` and `rconfig_api_test.sql` were never listed in
 `supabase/tests/run.sh`, so ~25 assertions covering access tokens and the authorization funnel
 had never run in the suite. Both are now in it — 15 files, all passing.
+
+## Routine grants for 023 (migration 025) — deployed 2026-11-28
+
+023 added `profile_sync()` and `invitation_accept_pending()` with a `GRANT … TO authenticated`
+but no `REVOKE … FROM PUBLIC` — the exact pair 007's header says every post-sweep routine must
+carry. Both landed with `=X/postgres` (PUBLIC), so the live plane reported **2** anon-callable
+routines against the expected 0, and `harness_test.sql` would have failed on both of its grant
+assertions (anon, and the `authenticated` allowlist, which had never been updated for 023).
+
+Not exploitable as shipped — anon has no USAGE on `public`, and both functions return early when
+`auth.uid()` is null — but the posture is zero, not "zero reachable". 025 revokes PUBLIC/anon and
+keeps `authenticated` (the OAuth callback, `dashboard/app/auth/callback/route.ts`, calls both).
+Verified on the live plane after the push: `anon_callable = 0`, and no `authenticated` routine
+outside the harness allowlist.
+
+## Free-tier keep-alive — deployed 2026-11-28
+
+**The project stays on the free tier.** A free Supabase project auto-pauses after about a week
+without external traffic, and a paused project has **no DNS record**: every SDK fetch fails with
+"host not found" and the dashboard cannot sign anyone in. That was the state on 2026-11-28 — the
+Management API reported `COMING_UP` and `gohifhjcvsawcdhcpbkw.supabase.co` resolved nowhere, not
+even via 1.1.1.1. The project's own pg_cron does not count as activity, so the ping has to come
+from outside.
+
+rconfig is one target of the shared **`mbs-keepalive`** Cloudflare Worker (free plan, daily cron
+`17 3 * * *` UTC), which keeps every MobileByteSensei Supabase project awake. Its SoT is the
+`keepalive:` block on this project's row in the framework's
+`core/registries/SUPABASE_ACCOUNTS_REGISTRY.yaml` (account `mobilebytesensei-remote-config`,
+project `rconfig`) — change the probe there, never in the Worker.
+
+The probe sends a deliberately unknown publishable key to `/v1-configs`; the only answer that
+passes is `403 key_invalid`, which `resolveIdentity()` can only produce after a real SELECT on
+`app_key` — so a pass proves gateway → Edge Function → Postgres, not just a CDN edge. (A table
+probe would not work here: migration 001 removed anon's USAGE on `public`.) A failed probe
+throws, which marks the cron run failed in the Workers dashboard. No secret is involved.
+
+```bash
+# from the framework root
+bash core/scripts/supabase-keepalive.sh deploy --vault mbs     # regenerate targets from the registry, test, deploy
+curl https://mbs-keepalive.mobilebytesensei.workers.dev        # every project's probe on demand
+```
+
+The first cut was a per-project `rconfig-keepalive` Worker under `keepalive/` in this repo; it
+was folded into `mbs-keepalive` the same day and deleted.
+
+GitHub Actions was rejected for this on cost (paid minutes). If the project ever does pause,
+restore it from the Supabase dashboard; the keep-alive cannot wake a paused project.
+
+### State of the deployed plane — 2026-11-28
+
+| Table | Rows |
+|---|---|
+| `template` | 15 builtin, 0 custom |
+| `app` | 1 |
+| `app_key` | 12 |
+| `config` | 17 |
+| `config_version` | 4 |
+| `impression` | 13 |
+| `auth.users` | 1 |
+
+Operator output now exists (one app with configs, published versions and impressions), which the
+2026-10-07 snapshot above did not have. G-11 is a walkthrough sign-off, not a row count, so this
+table is evidence for it, not the gate itself.

@@ -1,8 +1,9 @@
 export const runtime = "edge"
 
 import Link from "next/link"
+import { currentEnvironment } from "@/lib/current-environment"
 import { requireUser } from "@/lib/require-user"
-import { DeleteParameterButton, NewParameterForm } from "@/components/ParameterControls"
+import { DeleteParameterButton, NewParameterForm, ParameterGroupInput } from "@/components/ParameterControls"
 import { Code, Empty, Hero, Panel, StatCards, Th } from "@/components/Surface"
 
 type Row = {
@@ -11,6 +12,7 @@ type Row = {
   type: string
   default_value: unknown
   description: string | null
+  group_name: string | null
   parameter_value: { count: number }[]
 }
 
@@ -26,14 +28,22 @@ export default async function ParametersPage({ params }: { params: { id: string 
 
   const { data } = await supabase
     .from("parameter")
-    .select("id, key, type, default_value, description, parameter_value(count)")
+    .select("id, key, type, default_value, description, group_name, parameter_value(count)")
     .eq("app_id", params.id)
+    .eq("environment", currentEnvironment())
     .order("key")
 
   const parameters = (data ?? []) as unknown as Row[]
+  // Grouped sections, groups alphabetical and the ungrouped section last — the same filing the
+  // app reads with getAll(group).
+  const groupNames = [...new Set(parameters.map((p) => p.group_name).filter((g): g is string => !!g))].sort()
+  const sections: { group: string | null; rows: Row[] }[] = [
+    ...groupNames.map((g) => ({ group: g as string | null, rows: parameters.filter((p) => p.group_name === g) })),
+    { group: null, rows: parameters.filter((p) => !p.group_name) },
+  ].filter((s) => s.rows.length > 0)
   const withOverrides = parameters.filter((p) => (p.parameter_value?.[0]?.count ?? 0) > 0).length
   const { count: conditionCount } = await supabase
-    .from("condition").select("id", { count: "exact", head: true }).eq("app_id", params.id)
+    .from("condition").select("id", { count: "exact", head: true }).eq("app_id", params.id).eq("environment", currentEnvironment())
 
   return (
     <div className="p-6">
@@ -56,7 +66,7 @@ export default async function ParametersPage({ params }: { params: { id: string 
         ]}
       />
 
-      <Panel title="Parameters" action={<NewParameterForm appId={params.id} />}>
+      <Panel title="Parameters" action={<NewParameterForm appId={params.id} groups={groupNames} />}>
         {parameters.length === 0 ? (
           <Empty>
             No parameters yet. A parameter is a single typed value — a feature flag, a limit, a
@@ -66,10 +76,18 @@ export default async function ParametersPage({ params }: { params: { id: string 
         ) : (
           <table className="w-full">
             <thead className="border-b border-outline_variant bg-surface_variant/50">
-              <tr><Th>Key</Th><Th>Type</Th><Th>Default</Th><Th>Conditions</Th><Th /></tr>
+              <tr><Th>Key</Th><Th>Group</Th><Th>Type</Th><Th>Default</Th><Th>Conditions</Th><Th /></tr>
             </thead>
-            <tbody className="divide-y divide-outline_variant">
-              {parameters.map((p) => {
+            {sections.map(({ group, rows }) => (
+            <tbody key={group ?? "__ungrouped"} data-testid="parameter-group-section" className="divide-y divide-outline_variant">
+              {(sections.length > 1 || group) && (
+                <tr className="bg-surface_variant/30">
+                  <td colSpan={6} className="px-5 py-2 font-headline text-[11px] font-semibold uppercase tracking-wide text-secondary">
+                    {group ?? "Ungrouped"} · {rows.length}
+                  </td>
+                </tr>
+              )}
+              {rows.map((p) => {
                 const overrides = p.parameter_value?.[0]?.count ?? 0
                 return (
                   <tr key={p.id} data-testid="parameter-row" className="hover:bg-surface_variant/40">
@@ -79,6 +97,9 @@ export default async function ParametersPage({ params }: { params: { id: string 
                         {p.key}
                       </Link>
                       {p.description && <p className="mt-0.5 text-xs text-secondary">{p.description}</p>}
+                    </td>
+                    <td className="px-5 py-3">
+                      <ParameterGroupInput appId={params.id} parameterId={p.id} current={p.group_name} groups={groupNames} />
                     </td>
                     <td className="px-5 py-3">
                       <span className={`rounded border px-2 py-0.5 font-mono text-[11px] font-semibold ${TYPE_STYLE[p.type] ?? ""}`}>
@@ -101,6 +122,7 @@ export default async function ParametersPage({ params }: { params: { id: string 
                 )
               })}
             </tbody>
+            ))}
           </table>
         )}
       </Panel>

@@ -1,5 +1,6 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 import { inviteMember, revokeInvitation } from "@/app/admin/members/actions"
 
@@ -27,8 +28,9 @@ export function InviteMember({
   apps: InvitableApp[]
   pending: PendingInvitation[]
 }) {
+  const router = useRouter()
   const [email, setEmail] = useState("")
-  const [appId, setAppId] = useState(apps[0]?.id ?? "")
+  const [appIds, setAppIds] = useState<string[]>(apps.length === 1 ? [apps[0].id] : [])
   const [role, setRole] = useState("editor")
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, start] = useTransition()
@@ -39,10 +41,16 @@ export function InviteMember({
     e.preventDefault()
     setMsg(null)
     start(async () => {
-      const r = await inviteMember({ appId, email, role })
+      const r = await inviteMember({ appIds, email, role })
       if (r.ok) {
         setEmail("")
-        setMsg({ ok: true, text: `Invited ${r.email}. They get access the next time they sign in.` })
+        router.refresh()
+        const parts = [
+          `Invited ${r.email} to ${r.invited} app${r.invited === 1 ? "" : "s"}.`,
+          r.skipped ? `${r.skipped} already had a pending invitation.` : "",
+          r.invited ? (r.emailed ? "We emailed them a link." : "The email could not be sent — they will see it when they sign in.") : "",
+        ]
+        setMsg({ ok: true, text: parts.filter(Boolean).join(" ") })
       } else {
         setMsg({ ok: false, text: r.error })
       }
@@ -61,9 +69,8 @@ export function InviteMember({
     <section className="mt-8">
       <h2 className="font-display text-lg font-semibold">Invite someone</h2>
       <p className="mt-1 max-w-2xl text-sm text-secondary">
-        They sign in with this address and the access is there waiting. Nothing is emailed from
-        here — sign-in already proves the address, so there is no link to send and nothing to
-        forward or leak.
+        We email them a link. When they sign in with this address they see the invitation and choose to accept or
+        decline it — the link grants nothing on its own; signing in as that address is what proves who they are.
       </p>
 
       <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-3">
@@ -79,18 +86,27 @@ export function InviteMember({
           />
         </label>
 
-        <label className="flex flex-col gap-1">
-          <span className="text-[11px] uppercase tracking-wide text-secondary">App</span>
-          <select
-            value={appId}
-            onChange={(e) => setAppId(e.target.value)}
-            className="rounded-md border border-outline_variant bg-surface px-3 py-2 text-sm"
-          >
-            {apps.map((a) => (
-              <option key={a.id} value={a.id}>{a.display_name}</option>
-            ))}
-          </select>
-        </label>
+        <fieldset className="flex flex-col gap-1">
+          <legend className="text-[11px] uppercase tracking-wide text-secondary">Apps</legend>
+          <div className="flex max-w-md flex-wrap gap-1.5" data-testid="invite-apps">
+            {apps.map((a) => {
+              const on = appIds.includes(a.id)
+              return (
+                <label key={a.id} className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${on ? "border-primary bg-primary_container text-on_primary_container" : "border-outline_variant"}`}>
+                  <input type="checkbox" className="accent-primary" checked={on}
+                    onChange={(e) => setAppIds(e.target.checked ? [...appIds, a.id] : appIds.filter((x) => x !== a.id))} />
+                  {a.display_name}
+                </label>
+              )
+            })}
+            {apps.length > 1 && (
+              <button type="button" onClick={() => setAppIds(appIds.length === apps.length ? [] : apps.map((a) => a.id))}
+                className="px-2 text-xs text-primary hover:underline">
+                {appIds.length === apps.length ? "None" : "All"}
+              </button>
+            )}
+          </div>
+        </fieldset>
 
         <label className="flex flex-col gap-1">
           <span className="text-[11px] uppercase tracking-wide text-secondary">Role</span>
@@ -109,10 +125,10 @@ export function InviteMember({
 
         <button
           type="submit"
-          disabled={busy}
+          disabled={busy || appIds.length === 0}
           className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-on_primary disabled:opacity-50"
         >
-          {busy ? "Inviting…" : "Invite"}
+          {busy ? "Inviting…" : appIds.length > 1 ? `Invite to ${appIds.length} apps` : "Invite"}
         </button>
       </form>
 
@@ -141,7 +157,7 @@ export function InviteMember({
                   expires {new Date(p.expires_at).toLocaleDateString()}
                 </span>
                 <button
-                  onClick={() => start(async () => { await revokeInvitation(p.id) })}
+                  onClick={() => start(async () => { await revokeInvitation(p.id); router.refresh() })}
                   disabled={busy}
                   className="text-xs font-semibold text-error hover:underline disabled:opacity-50"
                 >

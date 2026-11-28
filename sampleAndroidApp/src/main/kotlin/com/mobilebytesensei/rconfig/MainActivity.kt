@@ -1,9 +1,10 @@
 package com.mobilebytesensei.rconfig
 
 import android.os.Bundle
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 
@@ -23,12 +24,14 @@ class MainActivity : ComponentActivity() {
             platform = "android",
             appVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0",
             httpClient = HttpClient(OkHttp),
-            // ANDROID_ID is stable per app-signing-key per device and needs no permission.
-            // A rollout only needs STABILITY, not identity, so this is the weakest id that works.
-            deviceId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID),
         )
 
         setContent { App() }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        lifecycleScope.launch { flushRemoteConfigEvents() }
     }
 }
 

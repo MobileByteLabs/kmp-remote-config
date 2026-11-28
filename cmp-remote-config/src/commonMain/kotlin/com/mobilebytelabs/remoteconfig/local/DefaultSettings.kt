@@ -103,3 +103,15 @@ internal class InMemorySettings : Settings {
 
     override fun getBooleanOrNull(key: String): Boolean? = values[key] as? Boolean
 }
+
+/**
+ * The store for ONE app, keyed by its package / bundle id.
+ *
+ * [defaultSettings] is already per-app on Android (the app's SharedPreferences), Apple (its
+ * NSUserDefaults) and the web (its origin's storage) — but on the desktop JVM it is the user-wide
+ * `Preferences` root, so every JVM app on a machine using this SDK shared one device id, one set
+ * of activated values and one kill-switch state. The desktop actual gives each package its own node.
+ */
+fun appSettings(packageName: String): Settings = scopedSettings(packageName)
+
+internal expect fun scopedSettings(packageName: String): Settings

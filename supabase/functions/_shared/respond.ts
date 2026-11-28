@@ -4,13 +4,19 @@ const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers":
-    "authorization, content-type, x-rc-key, x-rc-package, x-rc-cert, x-rc-platform, x-rc-app-version, x-rc-sdk-version, x-rc-device, x-rc-attestation",
+    "authorization, content-type, x-rc-key, x-rc-package, x-rc-cert, x-rc-cert-sha1, x-rc-platform, x-rc-app-version, x-rc-sdk-version, x-rc-device, x-rc-attestation, " +
+    // 027 targeting headers — without these a browser SDK's preflight fails and the web gets nothing.
+    "x-rc-build, x-rc-os-version, x-rc-country, x-rc-locale, x-rc-first-open, x-rc-signals, " +
+    // 04: the SDK asks the edge to run next to the database (see v1-configs `function_region`).
+    "x-region",
   // Vary on EVERY header that discriminates the body. The URL is byte-identical across
   // tenants (/v1-configs?screen=home) and the only tenant discriminator is X-RC-Key, so
   // `public` caching without this lets a shared cache serve app A's configs to app B. The
   // platform/version headers matter too: omitting them mixes audiences within one tenant
-  // and defeats the version-gate fail-closed logic in audience.ts.
-  "Vary": "Origin, X-RC-Key, X-RC-Platform, X-RC-App-Version, X-RC-SDK-Version",
+  // and defeats the version-gate fail-closed logic in audience.ts. The 027 targeting headers that
+  // parameter conditions read are listed for the same reason; the device-specific ones (signals,
+  // first-open, device) are not — a response that depends on them is sent uncached instead.
+  "Vary": "Origin, X-RC-Key, X-RC-Platform, X-RC-App-Version, X-RC-SDK-Version, X-RC-Build, X-RC-OS-Version, X-RC-Country, X-RC-Locale",
 };
 
 export function jsonOk(body: unknown, cacheSeconds = 0, status = 200): Response {

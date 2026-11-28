@@ -98,8 +98,15 @@ kotlin {
     jvm()
 
     js {
+        // `@mobilebytelabs/rconfig`: the web-only skin (web/RConfigJs.kt + DomTemplateRenderer.kt)
+        // as an ES library with TypeScript definitions. Built locally, never published from here.
+        outputModuleName.set("rconfig")
+        useEsModules()
         browser()
         nodejs()
+        binaries.library()
+        generateTypeScriptDefinitions()
+        compilations["main"].packageJson { name = "@mobilebytelabs/rconfig" }
     }
 
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
@@ -139,6 +146,11 @@ kotlin {
         webSettingsMain.dependencies { implementation(libs.multiplatform.settings.no.arg) }
         listOf("jsMain", "wasmJsMain").forEach { getByName(it).dependsOn(webSettingsMain) }
 
+        // The Java skin (`com.mobilebytelabs.remoteconfig.java.RConfig`): callbacks instead of
+        // suspend, for Java apps on Android and on the desktop JVM.
+        val javaFacadeMain = create("javaFacadeMain").apply { dependsOn(getByName("commonMain")) }
+        listOf("androidMain", "jvmMain").forEach { getByName(it).dependsOn(javaFacadeMain) }
+
         val inMemorySettingsMain = create("inMemorySettingsMain").apply { dependsOn(getByName("commonMain")) }
         listOf("linuxMain", "mingwMain").forEach { getByName(it).dependsOn(inMemorySettingsMain) }
 
@@ -175,8 +187,9 @@ kotlin {
             // Logging
             implementation(libs.kermit)
 
-            // Local storage
-            implementation(libs.multiplatform.settings)
+            // Local storage — `api`: `Settings` is in the public surface (RemoteConfigLocalStore,
+            // DeviceIdProvider, appSettings), same reasoning as serialization above.
+            api(libs.multiplatform.settings)
 
             // Coroutines
             implementation(libs.kotlinx.coroutines.core)
@@ -186,6 +199,9 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.ktor.client.mock)
             implementation(libs.kotlinx.coroutines.test)
+            // MapSettings: an in-memory store two RemoteConfig instances can share, to prove
+            // activated values survive a restart.
+            implementation(libs.multiplatform.settings.test)
         }
     }
 }

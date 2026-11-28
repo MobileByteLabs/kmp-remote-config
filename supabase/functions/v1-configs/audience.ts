@@ -116,3 +116,91 @@ export function toWireConfig(c: ConfigRow, t: TemplateRow): WireConfig {
   }
   return w;
 }
+
+// ── targeting signals (027) ──────────────────────────────────────────────────────────────────
+
+/** The audience fields the SDK sends as headers, beyond platform / app version / screen. */
+export interface Targeting {
+  build: string | null;
+  os_version: string | null;
+  country: string | null;
+  locale: string | null;
+  first_open: number | null;
+  device: string | null;
+  signals: Record<string, unknown>;
+}
+
+const SIGNALS_MAX_BYTES = 1024;
+const SIGNALS_MAX_KEYS = 20;
+
+const header = (h: Headers, name: string) => h.get(name)?.trim() || null;
+
+/**
+ * `X-RC-Signals` is base64url(JSON object). Anything else — bad encoding, not an object, over
+ * 1 KB or over 20 keys — becomes {} rather than an error: a host app's malformed custom signal
+ * must cost it targeting, never its whole config response. The SDK enforces the same caps before
+ * sending, so this only ever trims a misbehaving client.
+ */
+function parseSignals(raw: string | null): Record<string, unknown> {
+  if (!raw) return {};
+  try {
+    const json = atob(raw.replaceAll("-", "+").replaceAll("_", "/"));
+    if (json.length > SIGNALS_MAX_BYTES) return {};
+    const v = JSON.parse(json);
+    if (v === null || typeof v !== "object" || Array.isArray(v)) return {};
+    if (Object.keys(v).length > SIGNALS_MAX_KEYS) return {};
+    return v as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Country comes from the SDK (`X-RC-Country`, the device region). Supabase's edge runtime forwards
+ * no geo header — probed 2026-11-28: cf-connecting-ip, x-forwarded-for, cf-ray, but no cf-ipcountry —
+ * so there is no server-side source to prefer. Anything but two letters is treated as unknown.
+ */
+export function parseTargeting(h: Headers): Targeting {
+  const country = header(h, "X-RC-Country");
+  const firstOpen = Number(header(h, "X-RC-First-Open"));
+  return {
+    build: header(h, "X-RC-Build"),
+    os_version: header(h, "X-RC-OS-Version"),
+    country: country && /^[A-Za-z]{2}$/.test(country) ? country.toUpperCase() : null,
+    locale: header(h, "X-RC-Locale"),
+    first_open: Number.isFinite(firstOpen) && firstOpen > 0 ? firstOpen : null,
+    device: header(h, "X-RC-Device"),
+    signals: parseSignals(header(h, "X-RC-Signals")),
+  };
+}
+
+const DEVICE_SPECIFIC = ["percentile", "signals", "first_open_after", "first_open_before"];
+
+/**
+ * True when a published parameter snapshot holds a predicate whose result depends on the
+ * individual device rather than on headers listed in `Vary`. Such a response must not be served
+ * from a shared cache, for the same reason a partial config rollout must not.
+ */
+export function usesDeviceSpecificTargeting(parameters: unknown): boolean {
+  if (!Array.isArray(parameters)) return false;
+  return parameters.some((p) =>
+    (Array.isArray(p?.overrides) ? p.overrides : []).some((o: { condition?: { predicate?: Record<string, unknown> } }) =>
+      DEVICE_SPECIFIC.some((k) => o?.condition?.predicate != null && k in o.condition.predicate)
+    )
+  );
+}
+
+/**
+ * `{group: [keys]}` from the published parameter snapshot (029), keys sorted so the response is
+ * byte-stable across identical publishes. Ungrouped parameters appear in no group.
+ */
+export function parameterGroups(parameters: unknown): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  if (!Array.isArray(parameters)) return out;
+  for (const p of parameters) {
+    const g = typeof p?.group === "string" && p.group ? p.group : null;
+    if (g && typeof p.key === "string") (out[g] ??= []).push(p.key);
+  }
+  for (const g of Object.keys(out)) out[g].sort();
+  return out;
+}

@@ -63,7 +63,27 @@ BEGIN
          -- the dashboard calls these directly as the signed-in operator
          'generate_publishable_key','fork_template',
          'publish','rollback_to','resolve_parameters','resolve_parameter_explain',
-         'access_token_create','access_token_revoke'
+         'access_token_create','access_token_revoke',
+         -- 023: the OAuth callback calls both as the signed-in operator (025 revokes PUBLIC/anon)
+         'profile_sync','invitation_accept_pending',
+         -- 026: the publish page diffs drafts against the stored snapshot with the same function
+         'parameter_snapshot',
+         -- 030: the parameter type CHECK calls it with the caller's privileges
+         'jsonb_matches_type',
+         -- 033: webhook management from the dashboard (each checks owner/editor itself)
+         'webhook_create','webhook_rotate_secret','webhook_delete','webhook_send_test',
+         -- 034: copy drafts between environments from the dashboard
+         'promote_environment',
+         -- 038 experiments
+         'experiment_start','experiment_stop','experiment_rollout_winner','experiment_results',
+         -- 040 analytics storage banner
+         'metrics_storage_bytes',
+         -- 041 key rotation
+         'rotate_app_key',
+         -- 042 chat webhooks
+         'webhook_create_channel',
+         -- 043 invitation inbox
+         'my_invitations','invitation_respond','leave_app'
        )
   ) THEN
     RAISE EXCEPTION 'FAIL: authenticated can EXECUTE a routine outside the allowlist: %',
@@ -75,7 +95,27 @@ BEGIN
          -- the dashboard calls these directly as the signed-in operator
          'generate_publishable_key','fork_template',
          'publish','rollback_to','resolve_parameters','resolve_parameter_explain',
-         'access_token_create','access_token_revoke'
+         'access_token_create','access_token_revoke',
+         -- 023: the OAuth callback calls both as the signed-in operator (025 revokes PUBLIC/anon)
+         'profile_sync','invitation_accept_pending',
+         -- 026: the publish page diffs drafts against the stored snapshot with the same function
+         'parameter_snapshot',
+         -- 030: the parameter type CHECK calls it with the caller's privileges
+         'jsonb_matches_type',
+         -- 033: webhook management from the dashboard (each checks owner/editor itself)
+         'webhook_create','webhook_rotate_secret','webhook_delete','webhook_send_test',
+         -- 034: copy drafts between environments from the dashboard
+         'promote_environment',
+         -- 038 experiments
+         'experiment_start','experiment_stop','experiment_rollout_winner','experiment_results',
+         -- 040 analytics storage banner
+         'metrics_storage_bytes',
+         -- 041 key rotation
+         'rotate_app_key',
+         -- 042 chat webhooks
+         'webhook_create_channel',
+         -- 043 invitation inbox
+         'my_invitations','invitation_respond','leave_app'
        ));
   END IF;
 

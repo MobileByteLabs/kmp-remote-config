@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import {
-  addOverride, createParameter, deleteParameter, type ParameterType, removeOverride,
+  addOverride, createParameter, deleteParameter, type ParameterType, removeOverride, setParameterGroup,
 } from "@/app/apps/[id]/parameters/actions"
 
 const TYPES: ParameterType[] = ["string", "boolean", "number", "json"]
@@ -16,7 +16,7 @@ const PLACEHOLDER: Record<ParameterType, string> = {
   json: '{"gold":10}',
 }
 
-export function NewParameterForm({ appId }: { appId: string }) {
+export function NewParameterForm({ appId, groups = [] }: { appId: string; groups?: string[] }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -25,6 +25,7 @@ export function NewParameterForm({ appId }: { appId: string }) {
   const [type, setType] = useState<ParameterType>("boolean")
   const [def, setDef] = useState("false")
   const [description, setDescription] = useState("")
+  const [group, setGroup] = useState("")
 
   if (!open) {
     return (
@@ -42,7 +43,7 @@ export function NewParameterForm({ appId }: { appId: string }) {
       onSubmit={async (e) => {
         e.preventDefault()
         setBusy(true); setErr(null)
-        const res = await createParameter(appId, { key, type, default_value: def, description })
+        const res = await createParameter(appId, { key, type, default_value: def, description, group })
         if ("error" in res && res.error) setErr(res.error)
         else { setOpen(false); setKey(""); router.refresh() }
         setBusy(false)
@@ -89,6 +90,17 @@ export function NewParameterForm({ appId }: { appId: string }) {
         Description
         <input value={description} onChange={(e) => setDescription(e.target.value)}
           placeholder="optional" className="mt-1 w-full rounded border px-3 py-2 text-sm" />
+      </label>
+
+      <label className="text-sm">
+        Group
+        <input data-testid="parameter-group" list="parameter-groups" value={group}
+          onChange={(e) => setGroup(e.target.value)} placeholder="optional, e.g. checkout"
+          className="mt-1 w-full rounded border px-3 py-2 text-sm" />
+        <datalist id="parameter-groups">{groups.map((g) => <option key={g} value={g} />)}</datalist>
+        <span className="mt-1 block text-xs text-secondary">
+          Files related keys together; the app can read them with <code className="font-mono">getAll(&quot;checkout&quot;)</code>.
+        </span>
       </label>
 
       {err && <p className="text-sm text-error md:col-span-2" role="alert" data-testid="parameter-error">{err}</p>}
@@ -207,5 +219,33 @@ export function RemoveOverrideButton({ appId, overrideId }: { appId: string; ove
     >
       {busy ? "Removing…" : "Remove"}
     </button>
+  )
+}
+
+/**
+ * Inline group editor on a parameter row: saves on blur or Enter. Empty removes the group. The
+ * change is staged like any other and reaches devices on the next publish.
+ */
+export function ParameterGroupInput({ appId, parameterId, current, groups }: {
+  appId: string; parameterId: string; current: string | null; groups: string[]
+}) {
+  const router = useRouter()
+  const [value, setValue] = useState(current ?? "")
+  const [err, setErr] = useState<string | null>(null)
+  const save = async () => {
+    if (value.trim() === (current ?? "")) return
+    const res = await setParameterGroup(appId, parameterId, value)
+    if ("error" in res && res.error) setErr(res.error)
+    else { setErr(null); router.refresh() }
+  }
+  return (
+    <span className="inline-flex flex-col">
+      <input aria-label="Group" data-testid="parameter-row-group" list={`groups-${parameterId}`} value={value}
+        onChange={(e) => setValue(e.target.value)} onBlur={save}
+        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur() }}
+        placeholder="ungrouped" className="w-32 rounded border border-transparent bg-transparent px-2 py-1 text-xs hover:border-outline_variant focus:border-outline" />
+      <datalist id={`groups-${parameterId}`}>{groups.map((g) => <option key={g} value={g} />)}</datalist>
+      {err && <span role="alert" className="text-[11px] text-error">{err}</span>}
+    </span>
   )
 }

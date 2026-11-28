@@ -1,0 +1,23 @@
+Project: ios · swift · DI none · UI swiftui (MyApp/MyApp.xcodeproj/project.pbxproj is an Apple project)
+
++++ create MyApp/MyApp/RConfigSetup.swift
++ // Added by `rconfig init`. `welcome_message` exists in your product; edit it in the dashboard and publish.
++ import RConfig
++ 
++ enum RConfigKeys {
++     static let welcomeMessage = "welcome_message"
++ }
++ 
++ enum RConfigSetup {
++     // A publishable key is not a secret: the server binds it to your registered bundle id.
++     static func start() {
++         RConfig.configure(publishableKey: "rck_test_FIXTUREKEY", packageName: "com.example.myapp",
++                           defaults: [RConfigKeys.welcomeMessage: "Hello from rconfig"])
++     }
++ }
++ 
+
+Next:
+- Add the Swift package (File → Add Package Dependencies → this repository, product RConfig) or `pod 'RConfig'`.
+- Call RConfigSetup.start() in your App's init, `.task { for await _ in RConfig.shared.updates { … } }` for live updates, and add RConfigTemplateView() over your root view.
+- Register com.example.myapp under Platforms in the dashboard (Android: add your signing fingerprints).

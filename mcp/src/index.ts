@@ -3,12 +3,16 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod"
 import { createApiClient } from "./operations.js"
+import { DEFAULT_BASE_URL, integrateProject, readProject, verifyIntegration } from "./integrate-io.js"
+import { detectProject } from "./integrate.js"
 import {
   addOverride, createCondition, createParameter, explainParameter, listApps,
   createConfig, issueKey, listConditions, listConfigs, listKeys, listParameters,
   listVersions, revokeKey,
   onboardApp, previewForDevice, updateConfig,
   publish, rollback,
+  updateParameter, deleteParameter, updateCondition, deleteCondition, updateOverride, deleteOverride,
+  exportTemplate, importTemplate, importFirebaseTemplate, getPublishedSnapshot,
 } from "./operations.js"
 
 /**
@@ -16,13 +20,9 @@ import {
  *
  * ## What this is, and is not
  *
- * An OPERATOR-LOCAL tool, spoken over stdio, holding a service-role key from the environment.
- * That is the same trust model `supabase-connect.sh` already uses in this project, and it
- * avoids inventing a token system the product does not have.
- *
- * The consequence must be stated rather than discovered: **service_role bypasses RLS**, so
- * this process can read and write every app in the project. It is not multi-tenant, must never
- * be exposed over a network transport, and must never be bundled into anything shipped.
+ * A stdio tool whose ONLY credential is an rcp_ access token (see the startup check below). Every
+ * call goes to `v1-admin`, which hands the token to `rconfig_api`; that one funnel authenticates,
+ * checks the permission and the app scope on every call, so revoking a token takes effect at once.
  *
  * ## Why the tools are shaped this way
  *
@@ -32,35 +32,29 @@ import {
  * before any device sees them.
  */
 
-const FUNCTIONS_URL = process.env.RCONFIG_FUNCTIONS_URL
-const ACCESS_TOKEN = process.env.RCONFIG_ACCESS_TOKEN
+const FUNCTIONS_URL = process.env.RCONFIG_FUNCTIONS_URL ?? DEFAULT_BASE_URL
+const ACCESS_TOKEN = process.env.RCONFIG_ACCESS_TOKEN ?? process.env.RCONFIG_TOKEN ?? ""
+const PUBLISHABLE_KEY = process.env.RCONFIG_KEY ?? ""
 
-if (!FUNCTIONS_URL || !ACCESS_TOKEN) {
-  // stderr, not stdout: stdout is the MCP transport, and a human-readable line written there
-  // corrupts the protocol stream.
+// Two modes. An rcp_ access token unlocks every management tool. A publishable key alone (rck_ —
+// public, it ships in apps) gets ONLY the integration tools: detect, integrate with that key, and
+// verify. No admin tool is even registered then, so least privilege is structural, not a check.
+const FULL = /^rcp_[A-Za-z0-9]{40}$/.test(ACCESS_TOKEN)
+if (!FULL && !PUBLISHABLE_KEY) {
   console.error(
-    "rconfig-mcp: RCONFIG_FUNCTIONS_URL and RCONFIG_ACCESS_TOKEN are required.\n" +
-    "\n" +
-    "  This server holds NO Supabase key - not service-role, not anon. Its only credential is\n" +
-    "  an rcp_ access token from the dashboard: Account -> Access Tokens. It carries WHO you are,\n" +
-    "  WHICH apps may be touched and WHAT may be done, and the control plane checks all three on\n" +
-    "  every call - so revoking it takes effect immediately.\n" +
-    "\n" +
-    "  (The per-app rck_ publishable key is the opposite: PUBLIC, and it belongs in your app's\n" +
-    "  source code. It cannot authenticate here.)\n" +
-    "\n" +
-    "  RCONFIG_FUNCTIONS_URL=https://<ref>.supabase.co/functions/v1 \\\n" +
-    "  RCONFIG_ACCESS_TOKEN=$(secrets get mbs-rconfig-access-token) rconfig-mcp\n",
+    "rconfig-mcp: set RCONFIG_ACCESS_TOKEN (rcp_… from Account → Access Tokens) for every tool,\n" +
+    "  or RCONFIG_KEY (an rck_ publishable key) for the integration tools only.\n" +
+    "  This server holds no Supabase key; the token is checked by the control plane on every call.",
   )
   process.exit(2)
 }
 
-const db = createApiClient(FUNCTIONS_URL, ACCESS_TOKEN)
+const db = createApiClient(FUNCTIONS_URL, FULL ? ACCESS_TOKEN : "")
 
 // The token's SHAPE is checked at startup — local, free, and it catches the common mistake
 // (pasting a public rck_ publishable key where the secret rcp_ access token belongs) at the
 // moment the operator is looking at the terminal.
-if (!/^rcp_[A-Za-z0-9]{40}$/.test(ACCESS_TOKEN)) {
+if (ACCESS_TOKEN && !/^rcp_[A-Za-z0-9]{40}$/.test(ACCESS_TOKEN)) {
   console.error(
     /^rck_/.test(ACCESS_TOKEN)
       ? "rconfig-mcp: RCONFIG_ACCESS_TOKEN looks like a publishable key (rck_…). That key is PUBLIC " +
@@ -84,11 +78,75 @@ const reply = (payload: unknown) => ({
   content: [{ type: "text" as const, text: JSON.stringify(payload, null, 2) }],
 })
 
+/** Which drafts a tool reads or writes: dev, staging or prod (the default). */
+const targetEnvironment = z.enum(["dev", "staging", "prod"]).optional()
+  .describe("which environment's drafts: dev | staging | prod (default prod). A key serves one environment.")
+
 const audienceShape = {
   platform: z.string().describe("android | ios | desktop | web | wasm"),
   app_version: z.string().describe("semver, e.g. 4.3.0"),
   screen: z.string().nullable().optional().describe("screen scope, or null for untargeted"),
 }
+
+// ── integration (both modes) ─────────────────────────────────────────────────
+
+server.tool(
+  "detect_project",
+  "Look at a project directory and report what it is — KMP, Android-only, iOS-only, desktop (JVM) or web — " +
+    "with the package / bundle id and the module that will receive the SDK. Run this first.",
+  { path: z.string().describe("absolute path of the project root") },
+  async ({ path }) => reply(detectProject(readProject(path)) ?? { error: "no Gradle, Xcode/SPM or package.json project found" }),
+)
+
+server.tool(
+  "integrate_project",
+  "Wire rconfig into a project: adds the dependency, a setup file with the key and defaults, and a sample " +
+    "`welcome_message` read. With an access token and no key it also creates the product, its key and the " +
+    "published sample parameter. Idempotent. Run with dry_run first and show the patch to the user.",
+  {
+    path: z.string().describe("absolute path of the project root"),
+    key: z.string().optional().describe("an existing rck_ publishable key; omit to create the product (needs an access token)"),
+    package_name: z.string().optional().describe("override the detected package / bundle id"),
+    name: z.string().optional().describe("product display name when creating one"),
+    dry_run: z.boolean().optional(),
+  },
+  async ({ path, key, package_name, name, dry_run }) => {
+    try {
+      const r = await integrateProject({
+        dir: path, key: key ?? (FULL ? undefined : PUBLISHABLE_KEY), packageName: package_name, name, dryRun: dry_run,
+        token: FULL ? ACCESS_TOKEN : undefined, db: FULL ? db : undefined,
+      })
+      return reply({ type: r.plan.detection.type, app_id: r.appId, key: r.key, written: r.written, next_steps: r.plan.nextSteps, patch: r.summary })
+    } catch (e) {
+      return reply({ error: (e as Error).message })
+    }
+  },
+)
+
+server.tool(
+  "verify_integration",
+  "Make the request the integrated app will make (GET /v1-configs) and report what it gets back: the " +
+    "parameters and configs, or the refusal (e.g. app_not_registered, cert_mismatch) with what to fix.",
+  {
+    key: z.string().describe("the rck_ publishable key the app uses"),
+    package_name: z.string(),
+    platform: z.enum(["android", "ios", "desktop", "web"]),
+    cert_sha256: z.string().optional().describe("Android signing fingerprint, when the product pins one"),
+  },
+  async ({ key, package_name, platform, cert_sha256 }) =>
+    reply(await verifyIntegration({ key, packageName: package_name, platform, cert: cert_sha256, baseUrl: FUNCTIONS_URL })),
+)
+
+server.resource("docs-index", "https://rconfig.mobilebytesensei.com/llms.txt", { mimeType: "text/plain" }, async (uri) => ({
+  contents: [{ uri: uri.href, text: await (await fetch(uri.href)).text() }],
+}))
+server.resource("docs-full", "https://rconfig.mobilebytesensei.com/llms-full.txt", { mimeType: "text/plain" }, async (uri) => ({
+  contents: [{ uri: uri.href, text: await (await fetch(uri.href)).text() }],
+}))
+
+if (!FULL) {
+  await server.connect(new StdioServerTransport())
+} else {
 
 // ── discovery ────────────────────────────────────────────────────────────────
 
@@ -105,22 +163,22 @@ server.tool(
 server.tool(
   "list_parameters",
   "List an app's typed parameters, with how many conditional overrides each carries.",
-  { app_id: z.string().uuid() },
-  async ({ app_id }) => reply(await listParameters(db, ACCESS_TOKEN, app_id)),
+  { app_id: z.string().uuid(), target_environment: targetEnvironment },
+  async ({ app_id, target_environment }) => reply(await listParameters(db, ACCESS_TOKEN, app_id, target_environment)),
 )
 
 server.tool(
   "list_conditions",
   "List an app's named audience conditions and how many parameters reference each.",
-  { app_id: z.string().uuid() },
-  async ({ app_id }) => reply(await listConditions(db, ACCESS_TOKEN, app_id)),
+  { app_id: z.string().uuid(), target_environment: targetEnvironment },
+  async ({ app_id, target_environment }) => reply(await listConditions(db, ACCESS_TOKEN, app_id, target_environment)),
 )
 
 server.tool(
   "list_versions",
   "List an app's published revisions, newest first. Every revision is immutable.",
-  { app_id: z.string().uuid() },
-  async ({ app_id }) => reply(await listVersions(db, ACCESS_TOKEN, app_id)),
+  { app_id: z.string().uuid(), target_environment: targetEnvironment },
+  async ({ app_id, target_environment }) => reply(await listVersions(db, ACCESS_TOKEN, app_id, target_environment)),
 )
 
 // ── onboarding ───────────────────────────────────────────────────────────────
@@ -249,8 +307,10 @@ server.tool(
     type: z.enum(["string", "boolean", "number", "json"]),
     default_value: z.any().describe("served when no condition matches"),
     description: z.string().optional(),
+    group: z.string().optional().describe("parameter group, e.g. 'checkout' — getAll(group) reads them together"),
+    target_environment: targetEnvironment,
   },
-  async ({ app_id, ...rest }) => reply(await createParameter(db, ACCESS_TOKEN, app_id, rest)),
+  async ({ app_id, target_environment, ...rest }) => reply(await createParameter(db, ACCESS_TOKEN, app_id, rest, target_environment)),
 )
 
 server.tool(
@@ -263,8 +323,9 @@ server.tool(
     predicate: z.record(z.string(), z.any())
       .describe('e.g. {"platforms":["android"],"min_app_version":"4.0.0"}; absent keys mean no constraint'),
     priority: z.number().int().optional().describe("default ordering when attaching; defaults to 100"),
+    target_environment: targetEnvironment,
   },
-  async ({ app_id, ...rest }) => reply(await createCondition(db, ACCESS_TOKEN, app_id, rest)),
+  async ({ app_id, target_environment, ...rest }) => reply(await createCondition(db, ACCESS_TOKEN, app_id, rest, target_environment)),
 )
 
 server.tool(
@@ -287,8 +348,8 @@ server.tool(
   "preview_for_device",
   "What a device with this audience would receive right now, read from the PUBLISHED snapshot. " +
     "Unpublished edits do not appear here, which is the point.",
-  { app_id: z.string().uuid(), ...audienceShape },
-  async ({ app_id, ...audience }) => reply(await previewForDevice(db, ACCESS_TOKEN, app_id, audience)),
+  { app_id: z.string().uuid(), target_environment: targetEnvironment, ...audienceShape },
+  async ({ app_id, target_environment, ...audience }) => reply(await previewForDevice(db, ACCESS_TOKEN, app_id, audience, target_environment)),
 )
 
 server.tool(
@@ -306,16 +367,119 @@ server.tool(
   "Publish the current drafts as a new immutable version. NOTHING an agent changes reaches a " +
     "device until this is called — that separation is deliberate, so a human can review staged " +
     "edits before they ship.",
-  { app_id: z.string().uuid() },
-  async ({ app_id }) => reply(await publish(db, ACCESS_TOKEN, app_id)),
+  { app_id: z.string().uuid(), target_environment: targetEnvironment,
+    description: z.string().optional().describe("what this release changes, shown in the history") },
+  async ({ app_id, target_environment, description }) => reply(await publish(db, ACCESS_TOKEN, app_id, target_environment, description)),
 )
 
 server.tool(
   "rollback",
   "Roll back to an earlier version. Forward-only: this publishes a NEW version carrying the old " +
     "content, and the version being undone stays in the history.",
-  { app_id: z.string().uuid(), version: z.number().int().positive() },
-  async ({ app_id, version }) => reply(await rollback(db, ACCESS_TOKEN, app_id, version)),
+  { app_id: z.string().uuid(), version: z.number().int().positive(), target_environment: targetEnvironment },
+  async ({ app_id, version, target_environment }) => reply(await rollback(db, ACCESS_TOKEN, app_id, version, target_environment)),
+)
+
+// ── editing (037): every change is a DRAFT until publish ─────────────────────
+
+server.tool(
+  "update_parameter",
+  "Change a parameter's type, default, description or group. Only the fields given change.",
+  {
+    parameter_id: z.string().uuid(),
+    type: z.enum(["string", "boolean", "number", "json"]).optional(),
+    default_value: z.any().optional(),
+    description: z.string().nullable().optional(),
+    group: z.string().nullable().optional(),
+  },
+  async ({ parameter_id, ...rest }) => reply(await updateParameter(db, ACCESS_TOKEN, parameter_id, rest)),
+)
+
+server.tool(
+  "delete_parameter",
+  "Delete a parameter and its overrides. Devices keep the published value until the next publish.",
+  { parameter_id: z.string().uuid() },
+  async ({ parameter_id }) => reply(await deleteParameter(db, ACCESS_TOKEN, parameter_id)),
+)
+
+server.tool(
+  "update_condition",
+  "Change a condition's name, predicate or priority. Every parameter using it follows.",
+  {
+    condition_id: z.string().uuid(),
+    name: z.string().optional(),
+    predicate: z.record(z.string(), z.any()).optional(),
+    priority: z.number().int().optional(),
+  },
+  async ({ condition_id, ...rest }) => reply(await updateCondition(db, ACCESS_TOKEN, condition_id, rest)),
+)
+
+server.tool(
+  "delete_condition",
+  "Delete a condition. Refused while a parameter override uses it, unless cascade is true (which " +
+    "deletes those overrides too).",
+  { condition_id: z.string().uuid(), cascade: z.boolean().optional() },
+  async ({ condition_id, cascade }) => reply(await deleteCondition(db, ACCESS_TOKEN, condition_id, cascade ?? false)),
+)
+
+server.tool(
+  "update_override",
+  "Change the value or priority of a condition's override on a parameter.",
+  {
+    parameter_id: z.string().uuid(), condition_id: z.string().uuid(),
+    value: z.any().optional(), priority: z.number().int().optional(),
+  },
+  async (input) => reply(await updateOverride(db, ACCESS_TOKEN, input)),
+)
+
+server.tool(
+  "delete_override",
+  "Remove a condition's override from a parameter.",
+  { parameter_id: z.string().uuid(), condition_id: z.string().uuid() },
+  async (input) => reply(await deleteOverride(db, ACCESS_TOKEN, input)),
+)
+
+// ── templates ────────────────────────────────────────────────────────────────
+
+const importOptions = {
+  mode: z.enum(["merge", "replace"]).optional()
+    .describe("merge (default) keeps parameters and conditions the template does not mention; replace deletes them"),
+  dry_run: z.boolean().optional().describe("report what would be created, updated and deleted, and write nothing"),
+  target_environment: targetEnvironment,
+}
+
+server.tool(
+  "export_template",
+  "Export an environment's parameters and conditions as a portable rconfig-template/1 document — for " +
+    "backup, review, or copying to another app or environment.",
+  { app_id: z.string().uuid(), target_environment: targetEnvironment },
+  async ({ app_id, target_environment }) => reply(await exportTemplate(db, ACCESS_TOKEN, app_id, target_environment)),
+)
+
+server.tool(
+  "import_template",
+  "Import an rconfig-template/1 document as DRAFTS. Run with dry_run first to see the counts.",
+  { app_id: z.string().uuid(), template: z.record(z.string(), z.any()), ...importOptions },
+  async ({ app_id, template, mode, dry_run, target_environment }) =>
+    reply(await importTemplate(db, ACCESS_TOKEN, app_id, template as never, { mode, dry_run, env: target_environment })),
+)
+
+server.tool(
+  "import_firebase_template",
+  "Migrate from Firebase Remote Config: convert a Firebase template (the REST `remoteConfig` JSON " +
+    "or a console export) and import it as drafts. Returns a report of every condition and value " +
+    "that could not be expressed — show it to the user before publishing.",
+  { app_id: z.string().uuid(), firebase_template: z.record(z.string(), z.any()), ...importOptions },
+  async ({ app_id, firebase_template, mode, dry_run, target_environment }) =>
+    reply(await importFirebaseTemplate(db, ACCESS_TOKEN, app_id, firebase_template, { mode, dry_run, env: target_environment })),
+)
+
+server.tool(
+  "get_published_snapshot",
+  "The exact published version devices on an environment receive right now (null if never published).",
+  { app_id: z.string().uuid(), target_environment: targetEnvironment },
+  async ({ app_id, target_environment }) => reply(await getPublishedSnapshot(db, ACCESS_TOKEN, app_id, target_environment)),
 )
 
 await server.connect(new StdioServerTransport())
+}

@@ -1,10 +1,11 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { requireUser } from "@/lib/require-user"
 import { normalizeInviteEmail } from "@/lib/invite-email"
 
-export type InviteResult = { ok: true; email: string } | { ok: false; error: string }
+export type InviteResult =
+  | { ok: true; email: string; invited: number; skipped: number; emailed: boolean }
+  | { ok: false; error: string }
 
 /**
  * Invite someone to an app by email.
@@ -18,47 +19,49 @@ export type InviteResult = { ok: true; email: string } | { ok: false; error: str
  * The practical consequence, which the UI states rather than hides: nothing is emailed. The
  * inviter tells the person to sign in. Adding delivery later changes nothing about the grant.
  */
+/**
+ * Invites one address to one or more products (one invitation row each), then emails them once
+ * through v1-invite-email. A product where they already have a pending invitation is skipped and
+ * named, not treated as a failure of the whole invite.
+ */
 export async function inviteMember(input: {
-  appId: string
+  appIds: string[]
   email: string
   role: string
 }): Promise<InviteResult> {
   const { user, supabase } = await requireUser()
 
-  // Normalisation lives in lib/invite-email.ts, tested on its own: it is one half of a match
-  // whose other half is in Postgres, and a disagreement between them fails silently — the
-  // invitation is written, the person signs in, and nothing happens.
   const parsed = normalizeInviteEmail(input.email)
   if (!parsed.ok) return parsed
   const email = parsed.email
-  if (!input.appId) return { ok: false, error: "Choose which app they should get access to." }
-  if (!["owner", "editor", "viewer"].includes(input.role)) {
-    return { ok: false, error: "Pick a role." }
-  }
+  const appIds = [...new Set(input.appIds)].filter(Boolean)
+  if (appIds.length === 0) return { ok: false, error: "Choose at least one app." }
+  if (!["owner", "editor", "viewer"].includes(input.role)) return { ok: false, error: "Pick a role." }
   if (email === user.email?.toLowerCase()) {
     return { ok: false, error: "That is your own address — you already have access." }
   }
 
-  const { error } = await supabase
-    .from("app_invitation")
-    .insert({ app_id: input.appId, email, role: input.role, invited_by: user.id })
-
-  if (error) {
-    // 23505 is the partial unique index on (app_id, email) WHERE pending — someone already has
-    // an open invitation to this app. Saying so is more useful than "duplicate key".
-    if (error.code === "23505") {
-      return { ok: false, error: `${email} already has a pending invitation to this app.` }
-    }
-    // 42501 is RLS: the policy admits owners only. Editors can change configs but cannot hand
-    // that ability to anyone else.
-    if (error.code === "42501") {
-      return { ok: false, error: "Only an owner of that app can invite people to it." }
-    }
-    return { ok: false, error: error.message }
+  const ids: string[] = []
+  const skipped: string[] = []
+  for (const appId of appIds) {
+    const { data, error } = await supabase
+      .from("app_invitation")
+      .insert({ app_id: appId, email, role: input.role, invited_by: user.id })
+      .select("id")
+      .single()
+    if (error?.code === "23505") { skipped.push(appId); continue }
+    if (error?.code === "42501") return { ok: false, error: "Only an owner of each chosen app can invite people to it." }
+    if (error) return { ok: false, error: error.message }
+    ids.push(data.id)
   }
 
-  revalidatePath("/admin/members")
-  return { ok: true, email }
+  // The invitation is saved either way; the email is a courtesy on top of it.
+  let emailed = false
+  if (ids.length) {
+    const { data } = await supabase.functions.invoke("v1-invite-email", { body: { invitation_ids: ids } })
+    emailed = (data as { sent?: number } | null)?.sent ? true : false
+  }
+  return { ok: true, email, invited: ids.length, skipped: skipped.length, emailed }
 }
 
 export async function revokeInvitation(id: string): Promise<{ ok: boolean; error?: string }> {
@@ -74,6 +77,5 @@ export async function revokeInvitation(id: string): Promise<{ ok: boolean; error
     .is("accepted_at", null)
 
   if (error) return { ok: false, error: error.message }
-  revalidatePath("/admin/members")
   return { ok: true }
 }

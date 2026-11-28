@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
 /*
  * Copyright 2026 MobileByteLabs
  *
@@ -101,10 +102,18 @@ kotlin {
         androidResources.enable = true
     }
 
-    iosArm64()
-    iosSimulatorArm64()
-
-    macosArm64()
+    // `RConfigCore.xcframework` for Swift-only apps (SPM binary target + CocoaPods, see ios/):
+    // RConfigApple + the template host, with the core module exported so its types are visible.
+    // Not "RConfig": that is the Swift wrapper module the package builds on top of it.
+    val xcf = XCFramework("RConfigCore")
+    listOf(iosArm64(), iosSimulatorArm64(), macosArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "RConfigCore"
+            isStatic = true
+            export(project(":cmp-remote-config"))
+            xcf.add(this)
+        }
+    }
 
     js {
         browser()
@@ -189,6 +198,13 @@ kotlin {
         // Roborazzi renders through Compose Desktop, and a golden rendered once is a golden
         // that holds for every target, because the bodies live in commonMain and share one
         // composition. Running them per-platform would compare the same tree against itself.
+        // Dispatchers.Main on the desktop JVM. The template host's lifecycle/ViewModel code needs it, and
+        // a Swing app hosting RConfigSwing would otherwise crash on first composition.
+        jvmMain.dependencies { implementation(libs.kotlinx.coroutines.swing) }
+
+        // URLSession transport for RConfigApple, so a Swift caller never has to build a Ktor client.
+        appleMain.dependencies { implementation(libs.ktor.client.darwin) }
+
         jvmTest.dependencies {
             implementation(libs.kotlin.test)
             @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)

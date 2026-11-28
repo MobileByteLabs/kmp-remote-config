@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/require-user"
 import { getPublishStatus } from "@/lib/publish-status"
 import { loadAppList } from "@/lib/fleet"
 import { Shell } from "@/components/Shell"
+import { currentEnvironment } from "@/lib/current-environment"
 
 export default async function AppLayout({
   children,
@@ -13,10 +14,11 @@ export default async function AppLayout({
   params: { id: string }
 }) {
   const { user, supabase } = await requireUser()
+  const environment = currentEnvironment()
 
   const [{ data: app }, status, apps] = await Promise.all([
     supabase.from("app").select("display_name").eq("id", params.id).maybeSingle(),
-    getPublishStatus(supabase, params.id),
+    getPublishStatus(supabase, params.id, environment),
     loadAppList(supabase),
   ])
 
@@ -24,6 +26,7 @@ export default async function AppLayout({
     <Shell
       userEmail={user.email ?? null}
       apps={apps}
+      environment={environment}
       app={{
         id: params.id,
         name: app?.display_name ?? "App",

@@ -129,3 +129,16 @@ Deno.test("the O2 constants are the documented numbers", async () => {
   assertEquals(EVENTS_PER_MIN_PER_DEVICE, 120);
   assertEquals(WINDOW_SECONDS, 60);
 });
+
+// 04: a publish makes every online device refetch at once. One read bucket per KEY would throttle
+// that fleet burst at 60/min; per (key, device) each device keeps its own 60/min, so 200 devices
+// refetching together all pass while one device looping is still capped.
+Deno.test("reads are bucketed per device when the SDK identifies one", () => {
+  assertEquals(readSubject("k1"), "key:k1:read");
+  assertEquals(readSubject("k1", "d1"), "key:k1:read:d1");
+  const fleet = new Set(Array.from({ length: 200 }, (_, i) => readSubject("k1", `device-${i}`)));
+  assertEquals(fleet.size, 200);
+  assertEquals(readSubject("k1", "d1"), readSubject("k1", "d1"));
+  assertEquals(readSubject("k1", "x".repeat(500)).length, "key:k1:read:".length + 200);
+  assertEquals(readSubject("k1", ""), "key:k1:read");
+});

@@ -14,8 +14,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import io.ktor.util.date.GMTDate
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -25,7 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.mobilebytelabs.remoteconfig.ConfigUpdate
+import com.mobilebytelabs.remoteconfig.ConfigUpdateListener
+import com.mobilebytelabs.remoteconfig.FetchStatus
 import com.mobilebytelabs.remoteconfig.model.RemoteConfigTemplate
+import androidx.compose.ui.platform.testTag
 import com.mobilebytelabs.remoteconfig.ui.RemoteConfigHost
 import com.mobilebytelabs.remoteconfig.ui.RemoteConfigSurface
 import com.mobilebytelabs.remoteconfig.model.DisplayType
@@ -69,13 +76,34 @@ fun SampleScreen(config: SampleRemoteConfig) {
     // Which template the gallery is currently rendering, or null for none.
     var preview by remember { mutableStateOf<RemoteConfigItem?>(null) }
 
-    // One fetch on first composition. A real app would also consult
-    // `config.values.shouldFetch(lastFetchAt, now)` so the operator's interval and kill switch
-    // are honoured — including from cache, which is the whole reason the switch works offline.
+    // Firebase-style parameter state: bumped after fetch/activate so the rows recompose.
+    var paramsVersion by remember { mutableStateOf(0) }
+    var paramsNote by remember { mutableStateOf<String?>(null) }
+    val params = config.parameters
+
+    // First composition: surfaces for this screen, and fetchAndActivate for parameters — values
+    // restored from the last session are already active (source REMOTE) before this returns.
     LaunchedEffect(Unit) {
         refreshing = true
         lastResult = if (config.refresh(screen = "home")) "fetched" else config.lastRejection ?: "unavailable"
+        params.fetchAndActivate()
+        paramsVersion++
         refreshing = false
+    }
+
+    // Real-time: a publish on the dashboard reaches this screen within seconds. The SDK fetches;
+    // this demo activates at once so the change is visible — a real app picks its moment.
+    var realtimeNote by remember { mutableStateOf("realtime: listening") }
+    DisposableEffect(params) {
+        val registration = params.addOnConfigUpdateListener(object : ConfigUpdateListener {
+            override fun onUpdate(update: ConfigUpdate) {
+                params.activate()
+                realtimeNote = "realtime: updated ${update.updatedKeys.sorted().joinToString().ifEmpty { "(no value changed)" }}"
+                paramsVersion++
+            }
+            override fun onError(status: FetchStatus) { realtimeNote = "realtime: refetch $status" }
+        })
+        onDispose { registration.remove() }
     }
 
     SampleTheme {
@@ -94,16 +122,25 @@ fun SampleScreen(config: SampleRemoteConfig) {
                 // ── the headless half ──────────────────────────────────────────
                 Text("Values", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "Read through the typed getters. Before any fetch lands these are the app's " +
-                        "BUNDLED defaults — without them a first launch with no network would show " +
-                        "nothing, which is worse than having no remote config at all.",
+                    "Fetch downloads; Activate applies. Each value shows where it came from — REMOTE " +
+                        "(activated now or in an earlier session), DEFAULT (the app's bundled default) " +
+                        "or STATIC (no value anywhere).",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
-                ValueRow("welcome_banner_enabled", config.values.getBoolean("welcome_banner_enabled")?.toString())
-                ValueRow("max_upload_mb", config.values.getLong("max_upload_mb")?.toString())
-                ValueRow("checkout_copy", config.values.getString("checkout_copy"))
+                key(paramsVersion) {
+                    for (k in listOf("welcome_banner_enabled", "max_upload_mb", "checkout_copy", "targeting_probe", "realtime_probe", "cta_copy")) {
+                        val v = params.getValue(k)
+                        ValueRow(k, "${v.asString()} · ${v.source}")
+                    }
+                    Text(
+                        "last fetch: ${params.lastFetchStatus}" +
+                            (params.lastFetchTimeMs?.let { " at ${GMTDate(it).let { d -> "${d.hours.pad()}:${d.minutes.pad()}:${d.seconds.pad()} UTC" }}" } ?: ""),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(
@@ -111,22 +148,49 @@ fun SampleScreen(config: SampleRemoteConfig) {
                         onClick = {
                             scope.launch {
                                 refreshing = true
-                                lastResult = if (config.refresh(screen = "home")) "fetched" else config.lastRejection ?: "unavailable"
+                                // A debug sample: shorten the server's interval to the 60 s floor so Fetch is testable.
+                                paramsNote = "fetch: ${params.fetch(minimumIntervalSeconds = 60)}"
+                                paramsVersion++
                                 refreshing = false
                             }
                         },
                     ) { Text(if (refreshing) "Fetching…" else "Fetch") }
+                    Button(onClick = {
+                        paramsNote = if (params.activate()) "activated" else "nothing new to activate"
+                        paramsVersion++
+                    }) { Text("Activate") }
+                    paramsNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+                }
+                // Server-delivered SDK settings (dashboard → SDK settings), applied without a publish.
+                val sdk = remember(paramsVersion) { params.settings }
+                Text(
+                    "sdk settings: interval ${sdk.fetchIntervalSeconds}s · ${if (sdk.enabled) "enabled" else "kill switch on"}",
+                    Modifier.testTag("sdk-settings"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(realtimeNote, Modifier.testTag("realtime-note"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
 
-                    // A REFUSAL is shown, not swallowed. The 3.5.28 SDK returned an empty list
-                    // for every failure, so a revoked key and "nothing to show" looked identical
-                    // — the exact defect this product exists to remove.
-                    lastResult?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (it == "fetched") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                        )
-                    }
+                // A/B demo: the button reads `cta_copy` (an experiment may set it — reading it reports the
+                // exposure) and tapping it logs the experiment's goal event.
+                var purchases by remember { mutableStateOf(0) }
+                // Re-read when the active values change (Fetch/Activate/realtime bump paramsVersion).
+                val cta = remember(paramsVersion) { params.getString("cta_copy") ?: "Buy now" }
+                Button(modifier = Modifier.testTag("cta-button"), onClick = {
+                    params.logEvent("purchase")
+                    purchases++
+                }) { Text(cta) }
+                if (purchases > 0) Text("purchase logged ×$purchases", style = MaterialTheme.typography.bodySmall)
+
+                // A REFUSAL is shown, not swallowed. The 3.5.28 SDK returned an empty list for
+                // every failure, so a revoked key and "nothing to show" looked identical — the
+                // exact defect this product exists to remove.
+                lastResult?.let {
+                    Text(
+                        "surfaces: $it",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (it == "fetched") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    )
                 }
 
                 // ── the Compose half ───────────────────────────────────────────
@@ -273,3 +337,5 @@ private fun ValueRow(key: String, value: String?) {
     }
 }
 
+
+private fun Int.pad(): String = toString().padStart(2, '0')

@@ -1,0 +1,69 @@
+{
+  "conditions": [
+    { "name": "ios_users", "expression": "device.os == 'ios'", "tagColor": "BLUE" },
+    { "name": "modern_android", "expression": "device.os == 'android' && app.version.>=(['2.4.0']) && app.build.>=(['412'])", "tagColor": "GREEN" },
+    { "name": "old_builds", "expression": "app.version.<=(['1.9.9'])" },
+    { "name": "gb_in", "expression": "device.country in ['gb', 'in']" },
+    { "name": "english", "expression": "device.language in ['en-GB', 'en']" },
+    { "name": "rollout_10", "expression": "percent <= 10" },
+    { "name": "rollout_band", "expression": "percent between 0 and 25" },
+    { "name": "rollout_middle", "expression": "percent between 20 and 40" },
+    { "name": "pro_tier", "expression": "app.customSignal['tier'] == 'pro' && app.customSignal['seats'] >= 5" },
+    { "name": "new_installs", "expression": "app.firstOpenTimestamp >= ('2026-01-01T00:00:00')" },
+    { "name": "black_friday", "expression": "dateTime >= dateTime('2026-11-27T00:00:00') && dateTime < dateTime('2026-12-01T00:00:00')" },
+    { "name": "either", "expression": "device.os == 'ios' || device.os == 'android'" },
+    { "name": "whales", "expression": "app.userProperty['spend'] > 100" },
+    { "name": "audience", "expression": "app.audiences.inAtLeastOne(['Purchasers'])" },
+    { "name": "one_install", "expression": "app.firebaseInstallationId in ['abc']" }
+  ],
+  "parameters": {
+    "welcome_banner_enabled": {
+      "defaultValue": { "value": "false" },
+      "conditionalValues": {
+        "ios_users": { "value": "true" },
+        "whales": { "value": "true" }
+      },
+      "description": "Show the welcome banner",
+      "valueType": "BOOLEAN"
+    },
+    "max_upload_mb": {
+      "defaultValue": { "value": "50" },
+      "conditionalValues": {
+        "modern_android": { "value": "200" },
+        "old_builds": { "useInAppDefault": true }
+      },
+      "valueType": "NUMBER"
+    },
+    "hero_copy": {
+      "defaultValue": { "useInAppDefault": true },
+      "conditionalValues": { "black_friday": { "value": "Black Friday — 40% off" } },
+      "valueType": "STRING"
+    }
+  },
+  "parameterGroups": {
+    "checkout": {
+      "description": "Checkout flow",
+      "parameters": {
+        "checkout_copy": {
+          "defaultValue": { "value": "Proceed to checkout" },
+          "conditionalValues": {
+            "gb_in": { "value": "Continue" },
+            "english": { "value": "Check out" },
+            "pro_tier": { "value": "Pay with team card" },
+            "new_installs": { "value": "Start your first order" },
+            "rollout_10": { "value": "Try one-tap checkout" },
+            "rollout_band": { "value": "Quarter rollout" },
+            "rollout_middle": { "value": "Middle band" },
+            "either": { "value": "Mobile" }
+          },
+          "valueType": "STRING"
+        },
+        "checkout_layout": {
+          "defaultValue": { "value": "{\"columns\":1,\"express\":false}" },
+          "valueType": "JSON"
+        }
+      }
+    }
+  },
+  "version": { "versionNumber": "42", "updateOrigin": "CONSOLE" }
+}

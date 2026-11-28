@@ -3,6 +3,8 @@ import { SidebarNav, type NavItem } from "@/components/SidebarNav"
 import { ActiveSectionCrumb } from "@/components/ActiveSectionCrumb"
 import { UnpublishedPill } from "@/components/UnpublishedPill"
 import { AppSwitcher, type SwitchableApp } from "@/components/AppSwitcher"
+import { EnvironmentSwitcher } from "@/components/EnvironmentSwitcher"
+import type { Environment } from "@/lib/environment"
 
 /**
  * ONE shell for both scopes — the org matrix and the per-app control plane.
@@ -38,21 +40,24 @@ export function Shell({
   userEmail,
   apps,
   app,
+  environment,
   children,
 }: {
   userEmail: string | null
   apps: SwitchableApp[]
   /** Present on `/apps/{id}/…` routes; absent at org level. */
   app?: AppContext
+  /** The edited environment on `/apps/{id}/…` routes (034); org-level pages have none. */
+  environment?: Environment
   children: React.ReactNode
 }) {
   const workspace: NavItem[] = [
     { href: "/dashboard", icon: "grid_view", label: "Dashboard" },
     { href: "/apps", icon: "apps", label: "Apps", badge: apps.length },
-    { href: "/community", icon: "deployed_code", label: "Community templates" },
+    { href: "/community", icon: "deployed_code", label: "Template library" },
   ]
 
-  // Only built pages are listed. The audit log and billing are specified but do not exist, and
+  // Only built pages are listed. Billing is specified but does not exist, and
   // a sidebar entry that 404s is worse than an absent one — it reads as a broken product rather
   // than an unfinished one.
   //
@@ -66,7 +71,12 @@ export function Shell({
 
   return (
     <div className="flex h-screen overflow-hidden bg-surface_variant">
-      <aside className="flex w-64 flex-shrink-0 select-none flex-col border-r border-outline_variant bg-surface">
+      {/* Below md the sidebar is an off-canvas drawer, toggled by this checkbox (no JS needed to
+          open it; SidebarNav unchecks it on navigation). */}
+      <input id="nav-toggle" type="checkbox" className="peer hidden" aria-hidden />
+      <label htmlFor="nav-toggle" aria-hidden
+        className="fixed inset-0 z-30 hidden bg-black/30 peer-checked:block md:!hidden" />
+      <aside className="fixed inset-y-0 left-0 z-40 flex w-64 flex-shrink-0 -translate-x-full select-none flex-col border-r border-outline_variant bg-surface transition-transform peer-checked:translate-x-0 md:static md:translate-x-0">
         <div className="flex h-16 items-center gap-2.5 border-b border-outline_variant px-5">
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary font-mono text-sm font-bold tracking-tight text-on_primary shadow-sm">
             rc
@@ -95,6 +105,10 @@ export function Shell({
               app
                 ? [
                     {
+                      title: "MONITOR",
+                      items: [{ href: `/apps/${app.id}/analytics`, icon: "monitoring", label: "Analytics" }],
+                    },
+                    {
                       title: "CONFIGURE",
                       items: [
                         { href: `/apps/${app.id}/parameters`, icon: "tune", label: "Parameters" },
@@ -108,6 +122,7 @@ export function Shell({
                       items: [
                         { href: `/apps/${app.id}/preview`, icon: "preview", label: "Preview" },
                         { href: `/apps/${app.id}/history`, icon: "history", label: "Activity" },
+                        { href: `/apps/${app.id}/audit`, icon: "manage_search", label: "Audit log" },
                       ],
                     },
                     {
@@ -120,13 +135,18 @@ export function Shell({
                           badge: app.stagedCount || null,
                         },
                         { href: `/apps/${app.id}/keys`, icon: "key", label: "Keys" },
+                        { href: `/apps/${app.id}/platforms`, icon: "devices", label: "Platforms" },
+                        { href: `/apps/${app.id}/webhooks`, icon: "webhook", label: "Webhooks" },
+                        { href: `/apps/${app.id}/environments`, icon: "account_tree", label: "Environments" },
+                        { href: `/apps/${app.id}/experiments`, icon: "science", label: "Experiments" },
+                        { href: `/apps/${app.id}/settings`, icon: "settings", label: "SDK settings" },
                       ],
                     },
                     {
                       title: "WORKSPACE",
                       items: [
                         { href: "/dashboard", icon: "grid_view", label: "Dashboard" },
-                        { href: "/community", icon: "deployed_code", label: "Community templates" },
+                        { href: "/community", icon: "deployed_code", label: "Template library" },
                       ],
                     },
                   ]
@@ -143,18 +163,22 @@ export function Shell({
         </div>
 
         {userEmail && (
-          <div className="flex items-center gap-2.5 border-t border-outline_variant px-5 py-3">
+          <Link href="/account" data-testid="account-link" className="flex items-center gap-2.5 border-t border-outline_variant px-5 py-3 hover:bg-surface_variant">
             <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-secondary_container text-xs font-semibold text-on_secondary_container">
               {userEmail.slice(0, 1).toUpperCase()}
             </span>
-            <span className="min-w-0 truncate text-xs text-secondary">{userEmail}</span>
-          </div>
+            <span className="min-w-0 flex-1 truncate text-xs text-secondary">{userEmail}</span>
+            <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden>settings</span>
+          </Link>
         )}
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 flex-shrink-0 items-center justify-between gap-4 border-b border-outline_variant bg-surface px-6">
+        <header className="flex h-16 flex-shrink-0 items-center justify-between gap-4 border-b border-outline_variant bg-surface px-4 md:px-6">
           <div className="flex min-w-0 items-center gap-2 text-sm">
+            <label htmlFor="nav-toggle" className="-ml-1 flex-shrink-0 cursor-pointer rounded p-1 text-secondary md:hidden" aria-label="Open navigation">
+              <Icon name="menu" className="text-[22px]" />
+            </label>
             {app ? (
               <>
                 <Link href="/dashboard" className="flex-shrink-0 text-secondary hover:text-on_surface">
@@ -179,12 +203,7 @@ export function Shell({
           </div>
 
           <div className="flex flex-shrink-0 items-center gap-3">
-            {/* Not a switcher — there is one environment. A dropdown that cannot switch promises
-                a capability the product does not have. */}
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-tertiary_container bg-tertiary_container px-2.5 py-1 text-xs font-medium text-on_tertiary_container">
-              <span className="h-1.5 w-1.5 rounded-full bg-tertiary" />
-              Production
-            </span>
+            {app && environment && <EnvironmentSwitcher current={environment} />}
             {app && <UnpublishedPill appId={app.id} count={app.stagedCount} />}
           </div>
         </header>

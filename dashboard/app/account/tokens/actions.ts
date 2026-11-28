@@ -1,6 +1,5 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { requireUser } from "@/lib/require-user"
 
 export type MintResult =
@@ -68,6 +67,5 @@ export async function revokeToken(id: string): Promise<{ ok: boolean; error?: st
   const { user, supabase } = await requireUser()
   const { error } = await supabase.rpc("access_token_revoke", { p_id: id, p_user_id: user.id })
   if (error) return { ok: false, error: error.message }
-  revalidatePath("/account/tokens")
   return { ok: true }
 }

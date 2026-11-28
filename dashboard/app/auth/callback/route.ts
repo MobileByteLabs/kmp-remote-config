@@ -75,7 +75,8 @@ export async function GET(request: NextRequest) {
   // lands on the next login instead of this one.
   try {
     await supabase.rpc("profile_sync")
-    await supabase.rpc("invitation_accept_pending")
+    // Invitations are no longer accepted silently here: `/` sends an invitee to /invitations,
+    // where they accept or decline each one (043).
   } catch {
     // Swallowed on purpose; see above.
   }

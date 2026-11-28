@@ -1,0 +1,39 @@
+Project: android · java · DI none · UI views (app/build.gradle applies com.android.application)
+
+*** modify app/build.gradle
++     implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.0")
++     implementation("io.ktor:ktor-client-okhttp:3.2.1")
+
++++ create app/src/main/java/rconfig/RConfigSetup.java
++ // Added by `rconfig init`. `welcome_message` exists in your product; edit it in the dashboard and publish.
++ package rconfig;
++ 
++ import com.mobilebytelabs.remoteconfig.RConfigOptions;
++ import com.mobilebytelabs.remoteconfig.java.RConfig;
++ import java.util.Map;
++ 
++ public final class RConfigSetup {
++     private RConfigSetup() {}
++ 
++     public static final String WELCOME_MESSAGE = "welcome_message";
++ 
++     /** Creates the app's single instance; later calls return it. Callbacks arrive on the main thread. */
++     public static RConfig start() {
++         // A publishable key is not a secret: the server binds it to your registered package.
++         RConfigOptions options = new RConfigOptions("rck_test_FIXTUREKEY", "com.example.notes", "1.0.0");
++         options.setPlatform("android");
++         options.setDefaults(Map.of(WELCOME_MESSAGE, "Hello from rconfig"));
++         RConfig rc = RConfig.initialize(options);
++         rc.fetchAndActivate((changed, error) -> { });
++         rc.addOnConfigUpdateListener(update -> rc.activate());
++         return rc;
++     }
++ }
++ 
+
+Next:
+- Call RConfigSetup.start() in Application.onCreate.
+- Read with rc.getString(…) after fetchAndActivate's callback (on the main thread); listen with rc.addOnConfigUpdateListener(…) and call rc.activate() in it.
+- Add RConfigViews.templateHost(context, rc) over your root layout for server-driven dialogs and banners.
+- The SDK is Java 21 bytecode — compile with a Java 21 toolchain.
+- Register com.example.notes under Platforms in the dashboard (Android: add your signing fingerprints).
