@@ -4,6 +4,7 @@ import com.mobilebytelabs.remoteconfig.RemoteConfigEvaluator
 import com.mobilebytelabs.remoteconfig.local.DeviceIdProvider
 import com.mobilebytelabs.remoteconfig.local.RemoteConfigLocalStore
 import com.mobilebytelabs.remoteconfig.model.RemoteConfigTemplate
+import com.mobilebytelabs.remoteconfig.model.SdkSettings
 import com.mobilebytelabs.remoteconfig.network.RemoteConfigService
 import com.russhwolf.settings.MapSettings
 import io.ktor.client.HttpClient
@@ -13,14 +14,13 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import com.mobilebytelabs.remoteconfig.model.SdkSettings
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -320,7 +320,7 @@ class ScopedHostTest {
     fun a_narrower_scope_does_not_refetch() = runBlocking {
         val seen = mutableListOf<String>()
         val v = vm(item("a", "announcement"), capture = seen)
-        v.reg(emptySet())                    // asks for everything
+        v.reg(emptySet()) // asks for everything
         withTimeout(10_000) { v.state.first { !it.isLoading } }
         v.reg(scope(RemoteConfigTemplate.Announcement))
         // What we hold is a superset; re-asking would spend a round trip to receive less.

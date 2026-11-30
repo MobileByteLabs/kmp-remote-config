@@ -22,10 +22,17 @@ import kotlin.test.assertTrue
  */
 class RemoteConfigFacadeTest {
 
-    private fun body(params: String, settings: String = """{"enabled":true,"fetch_interval_seconds":60}""", groups: String = "{}") =
-        """{"schema_version":1,"configs":[],"parameters":$params,"settings":$settings,"parameter_groups":$groups}"""
+    private fun body(
+        params: String,
+        settings: String = """{"enabled":true,"fetch_interval_seconds":60}""",
+        groups: String = "{}",
+    ) = """{"schema_version":1,"configs":[],"parameters":$params,"settings":$settings,"parameter_groups":$groups}"""
 
-    private class Server(var status: HttpStatusCode = HttpStatusCode.OK, var body: String = "", var fail: Boolean = false) {
+    private class Server(
+        var status: HttpStatusCode = HttpStatusCode.OK,
+        var body: String = "",
+        var fail: Boolean = false,
+    ) {
         var calls = 0
     }
 
@@ -34,7 +41,9 @@ class RemoteConfigFacadeTest {
         settings: MapSettings = MapSettings(),
         clock: () -> Long = { 1_000_000L },
         defaults: kotlinx.serialization.json.JsonObject = remoteConfigDefaults {
-            string("theme", "light"); long("max_upload", 5); boolean("only_default", true)
+            string("theme", "light")
+            long("max_upload", 5)
+            boolean("only_default", true)
         },
     ): RemoteConfig {
         val engine = MockEngine {
@@ -43,8 +52,12 @@ class RemoteConfigFacadeTest {
             respond(server.body, server.status, headersOf(HttpHeaders.ContentType, "application/json"))
         }
         val service = RemoteConfigService(
-            baseUrl = "https://example.test", publishableKey = "rck_test_x", packageName = "a.b",
-            platform = "android", appVersion = "1.0.0", httpClient = HttpClient(engine),
+            baseUrl = "https://example.test",
+            publishableKey = "rck_test_x",
+            packageName = "a.b",
+            platform = "android",
+            appVersion = "1.0.0",
+            httpClient = HttpClient(engine),
         )
         return RemoteConfig(service, RemoteConfigLocalStore(settings), defaults, clock)
     }
@@ -125,7 +138,8 @@ class RemoteConfigFacadeTest {
 
     @Test
     fun a_minimum_interval_override_shortens_the_wait_but_never_below_the_floor() = runTest {
-        val server = Server(body = body("""{"theme":"dark"}""", settings = """{"enabled":true,"fetch_interval_seconds":3600}"""))
+        val server =
+            Server(body = body("""{"theme":"dark"}""", settings = """{"enabled":true,"fetch_interval_seconds":3600}"""))
         var now = 1_000_000L
         val rc = remoteConfig(server, clock = { now })
         rc.fetch()
@@ -181,7 +195,8 @@ class RemoteConfigFacadeTest {
 
     @Test
     fun getAll_by_group_returns_only_that_group() = runTest {
-        val rc = remoteConfig(Server(body = body("""{"theme":"dark","max_upload":9}""", groups = """{"ui":["theme"]}""")))
+        val rc =
+            remoteConfig(Server(body = body("""{"theme":"dark","max_upload":9}""", groups = """{"ui":["theme"]}""")))
         rc.fetchAndActivate()
         assertEquals(setOf("theme"), rc.getAll("ui").keys)
         assertTrue(rc.getAll().keys.containsAll(setOf("theme", "max_upload", "only_default")))

@@ -13,7 +13,7 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-/**
+/*
  * The Kotlin twin of the TypeScript evaluator a backend runs over a published snapshot:
  * `_shared/condition.ts` (conditions), `_shared/resolve.ts` (overrides) and
  * `v1-configs/experiment.ts` (experiments). Every rule is a line-for-line port, and the jvmTest
@@ -44,7 +44,11 @@ data class ServerAudience(
 )
 
 @Serializable
-data class SnapshotCondition(val id: String? = null, val name: String? = null, val predicate: JsonObject = JsonObject(emptyMap()))
+data class SnapshotCondition(
+    val id: String? = null,
+    val name: String? = null,
+    val predicate: JsonObject = JsonObject(emptyMap()),
+)
 
 @Serializable
 data class SnapshotOverride(val priority: Int, val value: JsonElement, val condition: SnapshotCondition)
@@ -123,24 +127,33 @@ object ServerEvaluator {
     /** `condition.ts#text`: a string by content, anything else by its JSON (whole numbers without ".0"). */
     private fun text(v: JsonElement): String = when {
         v is JsonPrimitive && v.isString -> v.content
+
         v is JsonPrimitive && v !is JsonNull && v.booleanOrNull == null -> {
             val d = v.doubleOrNull
-            if (d != null && d.isFinite() && d == kotlin.math.floor(d) && kotlin.math.abs(d) < 1e21) d.toLong().toString() else v.content
+            if (d != null && d.isFinite() && d == kotlin.math.floor(d) &&
+                kotlin.math.abs(d) < 1e21
+            ) {
+                d.toLong().toString()
+            } else {
+                v.content
+            }
         }
+
         else -> v.toString()
     }
 
     private fun normLocale(l: String) = l.trim().lowercase().replace('_', '-')
 
     @OptIn(ExperimentalTime::class)
-    private fun parseMs(s: String): Long? =
-        runCatching { Instant.parse(s).toEpochMilliseconds() }.getOrNull()
-            ?: runCatching { Instant.parse("${s}T00:00:00Z").toEpochMilliseconds() }.getOrNull()
+    private fun parseMs(s: String): Long? = runCatching { Instant.parse(s).toEpochMilliseconds() }.getOrNull()
+        ?: runCatching { Instant.parse("${s}T00:00:00Z").toEpochMilliseconds() }.getOrNull()
 
     private fun strings(p: JsonObject, key: String): List<String> =
         (p[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
 
-    private fun str(p: JsonObject, key: String): String? = (p[key] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content?.takeIf { it.isNotEmpty() }
+    private fun str(p: JsonObject, key: String): String? = (p[key] as? JsonPrimitive)?.takeIf {
+        it !is JsonNull
+    }?.content?.takeIf { it.isNotEmpty() }
 
     private fun signalHolds(s: JsonObject, signals: Map<String, JsonElement>): Boolean {
         val key = str(s, "key") ?: return false
@@ -148,22 +161,46 @@ object ServerEvaluator {
         val want = s["value"] ?: JsonNull
         return when (str(s, "op")) {
             "eq" -> text(got) == text(want)
+
             "ne" -> text(got) != text(want)
+
             "in" -> want is JsonArray && want.any { text(it) == text(got) }
-            "contains" -> got is JsonPrimitive && got.isString && want is JsonPrimitive && want.isString && got.content.contains(want.content)
+
+            "contains" ->
+                got is JsonPrimitive && got.isString && want is JsonPrimitive && want.isString &&
+                    got.content.contains(want.content)
+
             "gt", "gte", "lt", "lte" -> {
                 val a = num(got) ?: return false
                 val b = num(want) ?: return false
-                when (str(s, "op")) { "gt" -> a > b; "gte" -> a >= b; "lt" -> a < b; else -> a <= b }
+                when (str(s, "op")) {
+                    "gt" -> a > b
+                    "gte" -> a >= b
+                    "lt" -> a < b
+                    else -> a <= b
+                }
             }
+
             else -> false
         }
     }
 
     /** `condition.ts#conditionMatches`. [bucketSeed] is `<app_id>:<parameter key>`, set by the resolver. */
     fun conditionMatches(p: JsonObject, a: ServerAudience, nowMs: Long, bucketSeed: String? = null): Boolean {
-        strings(p, "platforms").takeIf { it.isNotEmpty() }?.let { if (a.platform.isNullOrEmpty() || a.platform !in it) return false }
-        strings(p, "screens").takeIf { it.isNotEmpty() }?.let { if (a.screen.isNullOrEmpty() || a.screen !in it) return false }
+        strings(p, "platforms").takeIf { it.isNotEmpty() }?.let {
+            if (a.platform.isNullOrEmpty() ||
+                a.platform !in it
+            ) {
+                return false
+            }
+        }
+        strings(p, "screens").takeIf { it.isNotEmpty() }?.let {
+            if (a.screen.isNullOrEmpty() ||
+                a.screen !in it
+            ) {
+                return false
+            }
+        }
 
         val minV = str(p, "min_app_version")
         val maxV = str(p, "max_app_version")
@@ -201,7 +238,13 @@ object ServerEvaluator {
             val loc = normLocale(locale)
             val primary = loc.split('-')[0]
             // "en" matches any English locale; "pt-BR" matches only Brazilian Portuguese.
-            if (ls.none { val want = normLocale(it); if ('-' in want) want == loc else want == primary }) return false
+            if (ls.none {
+                    val want = normLocale(it)
+                    if ('-' in want) want == loc else want == primary
+                }
+            ) {
+                return false
+            }
         }
 
         (p["signals"] as? JsonArray)?.takeIf { it.isNotEmpty() }?.let { sigs ->
@@ -229,12 +272,16 @@ object ServerEvaluator {
     }
 
     /** `resolve.ts#resolveSnapshot`: per parameter the matching override with the LOWEST priority, else the default. */
-    fun resolve(appId: String, parameters: List<SnapshotParameter>, audience: ServerAudience, nowMs: Long): Map<String, JsonElement> =
-        parameters.associate { p ->
-            val win = p.overrides.sortedBy { it.priority }
-                .firstOrNull { conditionMatches(it.condition.predicate, audience, nowMs, "$appId:${p.key}") }
-            p.key to (win?.value ?: p.defaultValue)
-        }
+    fun resolve(
+        appId: String,
+        parameters: List<SnapshotParameter>,
+        audience: ServerAudience,
+        nowMs: Long,
+    ): Map<String, JsonElement> = parameters.associate { p ->
+        val win = p.overrides.sortedBy { it.priority }
+            .firstOrNull { conditionMatches(it.condition.predicate, audience, nowMs, "$appId:${p.key}") }
+        p.key to (win?.value ?: p.defaultValue)
+    }
 
     /** `experiment.ts#assign`: deterministic per (experiment, device); enrollment and variant hash independently. */
     fun assign(exp: SnapshotExperiment, device: String?, allocation: Map<String, Double>? = null): SnapshotVariant? {
@@ -267,7 +314,10 @@ object ServerEvaluator {
             val v = assign(e, audience.device, if (e.mode == "bandit") allocations[e.id] else null) ?: continue
             val set = v.values.keys.filter { it in out && it !in claimed }
             if (set.isEmpty()) continue
-            for (k in set) { out[k] = v.values.getValue(k); claimed += k }
+            for (k in set) {
+                out[k] = v.values.getValue(k)
+                claimed += k
+            }
             keys += ExperimentKey(e.id, v.id, set)
         }
         return out to keys

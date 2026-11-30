@@ -65,13 +65,17 @@ class RemoteConfigDefaultsTest {
         // An operator deletes a parameter. The next fetch simply omits it. The SDK must land
         // on the bundled default, not keep serving a value the dashboard no longer has.
         val c = RemoteConfigClient(defaults = bundled)
-        c.accept(json.decodeFromString<RemoteConfigEnvelope>(
-            """{"schema_version":1,"configs":[],"parameters":{"theme":"dark"}}""",
-        ))
+        c.accept(
+            json.decodeFromString<RemoteConfigEnvelope>(
+                """{"schema_version":1,"configs":[],"parameters":{"theme":"dark"}}""",
+            ),
+        )
         assertEquals("dark", c.getString("theme"))
-        c.accept(json.decodeFromString<RemoteConfigEnvelope>(
-            """{"schema_version":1,"configs":[],"parameters":{}}""",
-        ))
+        c.accept(
+            json.decodeFromString<RemoteConfigEnvelope>(
+                """{"schema_version":1,"configs":[],"parameters":{}}""",
+            ),
+        )
         assertEquals("light", c.getString("theme"))
     }
 }

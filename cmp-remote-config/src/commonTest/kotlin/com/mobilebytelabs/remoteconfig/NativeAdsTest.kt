@@ -12,14 +12,33 @@ class NativeAdsTest {
     private val store = RemoteConfigLocalStore(MapSettings())
     private val evaluator = RemoteConfigEvaluator(store)
 
-    private fun ad(id: String, priority: Int = 0, display: String = INLINE_DISPLAY, template: String = NATIVE_AD_TEMPLATE, cooldown: Int = 0) =
-        RemoteConfigItem(id = id, template = template, display = display, priority = priority, maxImpressions = 0, cooldownHours = cooldown)
+    private fun ad(
+        id: String,
+        priority: Int = 0,
+        display: String = INLINE_DISPLAY,
+        template: String = NATIVE_AD_TEMPLATE,
+        cooldown: Int = 0,
+    ) = RemoteConfigItem(
+        id = id,
+        template = template,
+        display = display,
+        priority = priority,
+        maxImpressions = 0,
+        cooldownHours = cooldown,
+    )
 
     @Test
     fun only_inline_native_ads_are_candidates_and_priority_wins() {
         val picked = pickNativeAd(
-            listOf(ad("dialog", priority = 9, display = "dialog"), ad("promo", priority = 8, template = "promo_offer"), ad("low", 1), ad("high", 5)),
-            emptySet(), null, evaluator,
+            listOf(
+                ad("dialog", priority = 9, display = "dialog"),
+                ad("promo", priority = 8, template = "promo_offer"),
+                ad("low", 1),
+                ad("high", 5),
+            ),
+            emptySet(),
+            null,
+            evaluator,
         )
         assertEquals("high", picked?.id)
     }
@@ -33,7 +52,7 @@ class NativeAdsTest {
     @Test
     fun the_ad_on_screen_stays_while_delivered_even_after_its_cooldown_starts() {
         val shown = ad("a", cooldown = 24)
-        store.incrementImpressions("a", 1_000L)          // its first impression starts the cooldown
+        store.incrementImpressions("a", 1_000L) // its first impression starts the cooldown
         assertEquals("a", pickNativeAd(listOf(shown, ad("b", priority = 9)), emptySet(), shown, evaluator)?.id)
         // Unpublished: the slot moves on.
         assertEquals("b", pickNativeAd(listOf(ad("b", priority = 9)), emptySet(), shown, evaluator)?.id)

@@ -2,8 +2,8 @@ package com.mobilebytelabs.remoteconfig.java
 
 import com.mobilebytelabs.remoteconfig.RConfigCore
 import com.mobilebytelabs.remoteconfig.RConfigOptions
-import com.russhwolf.settings.MapSettings
 import com.mobilebytelabs.remoteconfig.ValueSource
+import com.russhwolf.settings.MapSettings
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -69,7 +69,8 @@ class RConfigJavaApiTest {
         try {
             assertNull(b.getStringOrNull("k"), "two packages must not share a store on the JVM")
         } finally {
-            a.clear(); b.clear()
+            a.clear()
+            b.clear()
         }
     }
 
@@ -93,7 +94,10 @@ class RConfigJavaApiTest {
 
         val done = CountDownLatch(1)
         var error: Throwable? = Throwable("not called")
-        rc.fetchAndActivate { _, e -> error = e; done.countDown() }
+        rc.fetchAndActivate { _, e ->
+            error = e
+            done.countDown()
+        }
         assertTrue(done.await(10, TimeUnit.SECONDS))
         assertNull(error)
         assertEquals("Remote", rc.getString("title"))

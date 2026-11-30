@@ -35,7 +35,11 @@ class ContractFixtureTest {
 
     private val fixture = InlinedContractFixture.JSON
 
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+        coerceInputValues = true
+    }
 
     private fun envelope(): RemoteConfigEnvelope = json.decodeFromString(fixture)
 

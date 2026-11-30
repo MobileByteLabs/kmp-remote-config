@@ -75,7 +75,9 @@ class HeadlessConfig(
             client.accept(result.envelope)
             null
         }
+
         is ConfigFetchResult.Rejected -> result.code
+
         is ConfigFetchResult.Unavailable -> result.cause
     }
 

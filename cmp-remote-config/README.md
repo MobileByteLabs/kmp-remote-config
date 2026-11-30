@@ -36,7 +36,7 @@ Compose rendering (`RemoteConfigHost`, `DynamicUiRenderer`) lives in
 
 ## Observability
 
-This module reports its own lifecycle through [cmp-observe](../cmp-observe/). Events carry operation
+This module reports its own lifecycle through [cmp-observe](https://github.com/MobileByteLabs/KmpToolkit/tree/dev/cmp-observe). Events carry operation
 *shape*, never content. See `## §9 Observability Surface` in [DEVELOPMENT.md](DEVELOPMENT.md) for the
 exact event list.
 

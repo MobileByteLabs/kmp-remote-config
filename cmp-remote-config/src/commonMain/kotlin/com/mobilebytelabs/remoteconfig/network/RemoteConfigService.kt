@@ -5,7 +5,7 @@ import com.mobilebytelabs.remoteconfig.cmpMetadata
 import com.mobilebytelabs.remoteconfig.model.RemoteConfigEnvelope
 import com.mobilebytelabs.remoteconfig.platform.PlatformIdentity
 import io.ktor.client.HttpClient
-import kotlin.coroutines.cancellation.CancellationException
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
@@ -13,13 +13,13 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
-import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlin.coroutines.cancellation.CancellationException
 
 private const val TAG = "RemoteConfigService"
 
@@ -85,7 +85,11 @@ class RemoteConfigService(
     /** App-defined custom signals; read on every request, so a change applies at the next fetch. */
     private val signals: CustomSignals = CustomSignals(),
 ) {
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+        coerceInputValues = true
+    }
 
     /**
      * The value for `X-RC-SDK-Version`.
@@ -110,17 +114,13 @@ class RemoteConfigService(
      *
      * `screen` scopes the request; null means "untargeted configs only", which is what the
      * server returns when the parameter is absent.
-     */
-    /**
+     *
      * @param templates bound the request to these template ids. EMPTY means "everything this
      *   caller is eligible for" — the historical behaviour, and what an unscoped host asks for.
      *   A screen hosting two templates has no use for the other thirteen, and shipping them
      *   anyway costs payload and hands the client content it can only discard.
      */
-    suspend fun fetchConfigs(
-        screen: String?,
-        templates: Set<String> = emptySet(),
-    ): ConfigFetchResult = try {
+    suspend fun fetchConfigs(screen: String?, templates: Set<String> = emptySet()): ConfigFetchResult = try {
         val response: HttpResponse = httpClient.get("$baseUrl/v1-configs") {
             identityHeaders()
             if (screen != null) parameter("screen", screen)

@@ -53,6 +53,12 @@ TESTS=(
   server_only_parameters_test.sql
   # 049: a backend records exposures and goal events (events permission).
   server_events_test.sql
+  # 051: security audit — resolve_parameters membership gate, token revoke caller check.
+  security_hardening_test.sql
+  # 052: advisor hardening — pinned search_path, once-per-statement auth.uid() in policies.
+  advisor_hardening_test.sql
+  # 053: plans — free owns at most 5 apps, by every creation path.
+  plan_limits_test.sql
   rls_test.sql
 )
 

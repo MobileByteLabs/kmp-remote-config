@@ -7,11 +7,11 @@ import com.mobilebytelabs.remoteconfig.local.appSettings
 import com.mobilebytelabs.remoteconfig.model.RemoteConfigItem
 import com.mobilebytelabs.remoteconfig.network.ConfigFetchResult
 import com.mobilebytelabs.remoteconfig.network.CustomSignals
-import io.ktor.util.date.GMTDate
 import com.mobilebytelabs.remoteconfig.network.RemoteConfigService
 import com.mobilebytelabs.remoteconfig.platform.PlatformIdentity
 import com.mobilebytelabs.remoteconfig.remoteConfigDefaults
 import io.ktor.client.HttpClient
+import io.ktor.util.date.GMTDate
 
 /**
  * The integration the dashboard's onboarding step tells an operator to write — compiled, so
@@ -140,23 +140,21 @@ class SampleRemoteConfig internal constructor(
      * indistinguishable — the precise defect this product exists to remove, so the sample
      * must not reintroduce it by swallowing the result.
      */
-    suspend fun refresh(screen: String? = null): Boolean {
-        return when (val result = service.fetchConfigs(screen)) {
-            is ConfigFetchResult.Success -> {
-                deliveredConfigs = result.envelope.configs
-                activeConfig = evaluator.evaluate(result.envelope.configs)
-                lastRejection = null
-                true
-            }
-
-            is ConfigFetchResult.Rejected -> {
-                // key_invalid, package_mismatch, cert_mismatch, rate_limited…
-                lastRejection = result.code
-                false
-            }
-
-            // Transport failure: keep serving whatever the client already holds.
-            is ConfigFetchResult.Unavailable -> false
+    suspend fun refresh(screen: String? = null): Boolean = when (val result = service.fetchConfigs(screen)) {
+        is ConfigFetchResult.Success -> {
+            deliveredConfigs = result.envelope.configs
+            activeConfig = evaluator.evaluate(result.envelope.configs)
+            lastRejection = null
+            true
         }
+
+        is ConfigFetchResult.Rejected -> {
+            // key_invalid, package_mismatch, cert_mismatch, rate_limited…
+            lastRejection = result.code
+            false
+        }
+
+        // Transport failure: keep serving whatever the client already holds.
+        is ConfigFetchResult.Unavailable -> false
     }
 }

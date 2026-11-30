@@ -17,8 +17,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -64,9 +64,16 @@ class ServerEvaluation internal constructor(
 
     // A published value of the wrong type falls back to the default, as on devices.
     fun getString(key: String): String = value(key) { it is JsonPrimitive && it.isString }.asString()
-    fun getBoolean(key: String): Boolean = value(key) { it is JsonPrimitive && !it.isString && it.booleanOrNull != null }.asBoolean()
-    fun getLong(key: String): Long = value(key) { it is JsonPrimitive && !it.isString && it !is JsonNull && it.booleanOrNull == null }.asDouble().toLong()
-    fun getDouble(key: String): Double = value(key) { it is JsonPrimitive && !it.isString && it !is JsonNull && it.booleanOrNull == null }.asDouble()
+    fun getBoolean(key: String): Boolean =
+        value(key) { it is JsonPrimitive && !it.isString && it.booleanOrNull != null }.asBoolean()
+    fun getLong(key: String): Long = value(key) {
+        it is JsonPrimitive && !it.isString && it !is JsonNull &&
+            it.booleanOrNull == null
+    }.asDouble().toLong()
+    fun getDouble(key: String): Double = value(key) {
+        it is JsonPrimitive && !it.isString && it !is JsonNull &&
+            it.booleanOrNull == null
+    }.asDouble()
     fun getJson(key: String): JsonObject? = value(key) { it is JsonObject }.asJson()
 
     private fun value(key: String, fits: (JsonElement) -> Boolean): RemoteConfigValue {
@@ -103,7 +110,10 @@ class ServerRemoteConfig(
     defaults: Map<String, Any> = emptyMap(),
     private val baseUrl: String = RCONFIG_DEFAULT_BASE_URL,
 ) {
-    private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        explicitNulls = false
+    }
     private val defaults: Map<String, JsonElement> = defaults.mapValues { (_, v) ->
         when (v) {
             is JsonElement -> v
@@ -115,12 +125,21 @@ class ServerRemoteConfig(
     }
 
     /** Where snapshots come from and where events go. Replaced in tests. */
-    internal var fetchSnapshot: suspend () -> ServerSnapshot? = { adminCall("get_published_snapshot", buildJsonObject {}) ?.let { if (it is JsonNull) null else json.decodeFromJsonElement(ServerSnapshot.serializer(), it) } }
+    internal var fetchSnapshot: suspend () -> ServerSnapshot? = {
+        adminCall(
+            "get_published_snapshot",
+            buildJsonObject {
+            },
+        ) ?.let { if (it is JsonNull) null else json.decodeFromJsonElement(ServerSnapshot.serializer(), it) }
+    }
     internal var sendEvents: suspend (String, List<JsonObject>) -> Unit = { device, events ->
-        adminCall("record_events", buildJsonObject {
-            put("device_id", device)
-            put("events", buildJsonArray { events.forEach { add(it) } })
-        })
+        adminCall(
+            "record_events",
+            buildJsonObject {
+                put("device_id", device)
+                put("events", buildJsonArray { events.forEach { add(it) } })
+            },
+        )
     }
 
     private var loaded = false
@@ -149,13 +168,26 @@ class ServerRemoteConfig(
     }
 
     /** Called with the version whenever a new one is loaded (including the first). */
-    fun onUpdate(listener: (Int) -> Unit) { listeners += listener }
+    fun onUpdate(listener: (Int) -> Unit) {
+        listeners += listener
+    }
 
     /** Refresh every [refreshEvery] and send queued events every [flushEvery], until [scope] ends. */
-    fun start(scope: CoroutineScope, refreshEvery: Duration = 60.seconds, flushEvery: Duration = 10.seconds): Job = scope.launch {
-        launch { while (isActive) { delay(refreshEvery); runCatching { refresh() } } }
-        launch { while (isActive) { delay(flushEvery); runCatching { flush() } } }
-    }
+    fun start(scope: CoroutineScope, refreshEvery: Duration = 60.seconds, flushEvery: Duration = 10.seconds): Job =
+        scope.launch {
+            launch {
+                while (isActive) {
+                    delay(refreshEvery)
+                    runCatching { refresh() }
+                }
+            }
+            launch {
+                while (isActive) {
+                    delay(flushEvery)
+                    runCatching { flush() }
+                }
+            }
+        }
 
     /** Values this audience receives right now — overrides, then running experiments. No network. */
     fun evaluate(audience: ServerAudience): ServerEvaluation {
@@ -173,30 +205,43 @@ class ServerRemoteConfig(
     /** Report that [deviceId] was served the experiment values in [evaluation] — one exposure per experiment. */
     suspend fun reportExposure(evaluation: ServerEvaluation, deviceId: String) {
         for (k in evaluation.experimentKeys) {
-            enqueue(deviceId, buildJsonObject {
-                put("event_id", Uuid.random().toString())
-                put("type", "param_exposure")
-                put("param_key", k.keys.first())
-                put("experiment_id", k.experimentId)
-                put("variant_id", k.variantId)
-                put("at", Clock.System.now().toString())
-            })
+            enqueue(
+                deviceId,
+                buildJsonObject {
+                    put("event_id", Uuid.random().toString())
+                    put("type", "param_exposure")
+                    put("param_key", k.keys.first())
+                    put("experiment_id", k.experimentId)
+                    put("variant_id", k.variantId)
+                    put("at", Clock.System.now().toString())
+                },
+            )
         }
     }
 
     /** Report a goal event; it converts [deviceId] in every running experiment whose goal it is. */
     suspend fun track(deviceId: String, name: String, params: Map<String, Any> = emptyMap()) {
-        enqueue(deviceId, buildJsonObject {
-            put("event_id", Uuid.random().toString())
-            put("type", "custom")
-            put("name", name)
-            put("params", buildJsonObject {
-                params.forEach { (k, v) ->
-                    when (v) { is String -> put(k, v); is Number -> put(k, v); is Boolean -> put(k, v) }
-                }
-            })
-            put("at", Clock.System.now().toString())
-        })
+        enqueue(
+            deviceId,
+            buildJsonObject {
+                put("event_id", Uuid.random().toString())
+                put("type", "custom")
+                put("name", name)
+                put(
+                    "params",
+                    buildJsonObject {
+                        params.forEach { (k, v) ->
+                            when (v) {
+                                is String -> put(k, v)
+                                is Number -> put(k, v)
+                                is Boolean -> put(k, v)
+                            }
+                        }
+                    },
+                )
+                put("at", Clock.System.now().toString())
+            },
+        )
     }
 
     /** Send everything queued, at most 100 events a call. A failed send stays queued for the next flush. */
@@ -225,7 +270,12 @@ class ServerRemoteConfig(
     private suspend fun adminCall(op: String, args: JsonObject): JsonElement? {
         val body = buildJsonObject {
             put("op", op)
-            put("args", JsonObject(args + mapOf("app_id" to JsonPrimitive(appId), "target_environment" to JsonPrimitive(environment))))
+            put(
+                "args",
+                JsonObject(
+                    args + mapOf("app_id" to JsonPrimitive(appId), "target_environment" to JsonPrimitive(environment)),
+                ),
+            )
         }
         val text = httpClient.post("$baseUrl/v1-admin") {
             header("Authorization", "Bearer $token")

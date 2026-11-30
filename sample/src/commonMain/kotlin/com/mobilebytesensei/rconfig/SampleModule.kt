@@ -13,12 +13,7 @@ import org.koin.dsl.module
  * ViewModel, and `RemoteConfigHost` resolves it from Koin — so an app that only READS values
  * can skip all of this, which is why the two samples exist.
  */
-internal fun sampleModule(
-    publishableKey: String,
-    platform: String,
-    appVersion: String,
-    http: HttpClient,
-) = module {
+internal fun sampleModule(publishableKey: String, platform: String, appVersion: String, http: HttpClient) = module {
     remoteConfig {
         this.publishableKey = publishableKey
         this.packageName = SampleConfig.APPLICATION_ID

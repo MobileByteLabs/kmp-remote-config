@@ -52,7 +52,10 @@ enum class NativeAdSize(val value: String) {
 /** How a native ad is laid out; chosen per ad in the dashboard (`format` in the payload). */
 enum class NativeAdFormat(val value: String, val sizes: List<NativeAdSize>) {
     /** A strip: icon, headline, call to action — between sections or above a bottom bar. */
-    BANNER("banner", listOf(NativeAdSize.STANDARD, NativeAdSize.LARGE, NativeAdSize.FULL_WIDTH, NativeAdSize.LEADERBOARD)),
+    BANNER(
+        "banner",
+        listOf(NativeAdSize.STANDARD, NativeAdSize.LARGE, NativeAdSize.FULL_WIDTH, NativeAdSize.LEADERBOARD),
+    ),
 
     /** A list row: icon, headline and body — sits among feed or settings rows. */
     COMPACT("compact", listOf(NativeAdSize.MEDIUM, NativeAdSize.SMALL, NativeAdSize.LARGE)),

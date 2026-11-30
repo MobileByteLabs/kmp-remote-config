@@ -7,12 +7,21 @@ plugins {
 
 android {
     namespace = "com.mobilebytesensei.rconfig.views"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk =
+        libs.versions.android.compileSdk
+            .get()
+            .toInt()
 
     defaultConfig {
         applicationId = "com.mobilebytesensei.rconfig.views"
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        targetSdk = libs.versions.android.compileSdk.get().toInt()
+        minSdk =
+            libs.versions.android.minSdk
+                .get()
+                .toInt()
+        targetSdk =
+            libs.versions.android.compileSdk
+                .get()
+                .toInt()
         versionCode = 1
         versionName = "1.0.0"
     }

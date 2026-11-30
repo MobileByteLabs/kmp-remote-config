@@ -106,20 +106,9 @@ jobs:
           # installed APK, and this lane exists to prove a FRESH install starts.
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
-          script: |
-            set -euo pipefail
-            adb install -r sampleAndroidApp/build/outputs/apk/debug/sampleAndroidApp-debug.apk
-
-            # Output is PINNED to the canonical captures directory (RULE-TEST-OUTPUT-LAYOUT-001).
-            # A bare `maestro test` scatters screenshots and device logs into ~/.maestro/tests and
-            # the working directory, which on a runner means they vanish with the VM — exactly
-            # when a failure most needs its evidence.
-            RUN_ID="ci-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}"
-            OUT="idea-layer/testers/captures/${RUN_ID}"
-            mkdir -p "$OUT"
-            maestro test \
-              --test-output-dir "$OUT" \
-              idea-layer/testers/flows/sample/android-launch-regression.yaml
+          # One line on purpose: the runner executes EACH `script:` line in its own shell, so the
+          # multi-line version lost its variables between lines and failed every run.
+          script: bash scripts/launch-regression.sh
 
       # on: failure() only. A green run's screenshots are noise; a red run's are the whole reason
       # anyone opens the job.

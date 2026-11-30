@@ -23,15 +23,20 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalEncodingApi::class)
 class TargetingHeadersTest {
 
-    private fun decodeSignals(h: Map<String, String>): JsonObject =
-        Json.parseToJsonElement(Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
-            .decode(h.getValue("X-RC-Signals")).decodeToString()).jsonObject
+    private fun decodeSignals(h: Map<String, String>): JsonObject = Json.parseToJsonElement(
+        Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
+            .decode(h.getValue("X-RC-Signals")).decodeToString(),
+    ).jsonObject
 
     @Test
     fun every_known_signal_becomes_a_header() {
         val h = targetingHeaders(
-            buildNumber = "142", osVersion = "17.2", locale = "en-IN", region = "in",
-            firstOpenMs = 1_780_000_000_000, signals = mapOf("tier" to "pro", "level" to 3),
+            buildNumber = "142",
+            osVersion = "17.2",
+            locale = "en-IN",
+            region = "in",
+            firstOpenMs = 1_780_000_000_000,
+            signals = mapOf("tier" to "pro", "level" to 3),
         )
         assertEquals("142", h["X-RC-Build"])
         assertEquals("17.2", h["X-RC-OS-Version"])

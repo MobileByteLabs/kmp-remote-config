@@ -1,6 +1,5 @@
 package com.mobilebytesensei.rconfig
 
-import com.mobilebytelabs.remoteconfig.ui.RConfigNativeAd
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,28 +18,29 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import io.ktor.util.date.GMTDate
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mobilebytelabs.remoteconfig.ConfigUpdate
 import com.mobilebytelabs.remoteconfig.ConfigUpdateListener
 import com.mobilebytelabs.remoteconfig.FetchStatus
-import com.mobilebytelabs.remoteconfig.model.RemoteConfigTemplate
-import androidx.compose.ui.platform.testTag
-import com.mobilebytelabs.remoteconfig.ui.RemoteConfigHost
-import com.mobilebytelabs.remoteconfig.ui.RemoteConfigSurface
 import com.mobilebytelabs.remoteconfig.model.DisplayType
 import com.mobilebytelabs.remoteconfig.model.RemoteConfigItem
+import com.mobilebytelabs.remoteconfig.model.RemoteConfigTemplate
+import com.mobilebytelabs.remoteconfig.ui.RConfigNativeAd
+import com.mobilebytelabs.remoteconfig.ui.RemoteConfigHost
+import com.mobilebytelabs.remoteconfig.ui.RemoteConfigSurface
+import io.ktor.util.date.GMTDate
 import kotlinx.coroutines.launch
 
-/**
+/*
  * The sample screen, demonstrating BOTH halves of the SDK in one place:
  *
  *  - **values** — typed reads through `RemoteConfigClient`. Pure Kotlin, no Compose involved;
@@ -99,10 +99,13 @@ fun SampleScreen(config: SampleRemoteConfig) {
         val registration = params.addOnConfigUpdateListener(object : ConfigUpdateListener {
             override fun onUpdate(update: ConfigUpdate) {
                 params.activate()
-                realtimeNote = "realtime: updated ${update.updatedKeys.sorted().joinToString().ifEmpty { "(no value changed)" }}"
+                realtimeNote =
+                    "realtime: updated ${update.updatedKeys.sorted().joinToString().ifEmpty { "(no value changed)" }}"
                 paramsVersion++
             }
-            override fun onError(status: FetchStatus) { realtimeNote = "realtime: refetch $status" }
+            override fun onError(status: FetchStatus) {
+                realtimeNote = "realtime: refetch $status"
+            }
         })
         onDispose { registration.remove() }
     }
@@ -134,19 +137,36 @@ fun SampleScreen(config: SampleRemoteConfig) {
                 )
 
                 key(paramsVersion) {
-                    for (k in listOf("welcome_banner_enabled", "max_upload_mb", "checkout_copy", "targeting_probe", "realtime_probe", "cta_copy")) {
+                    for (k in listOf(
+                        "welcome_banner_enabled",
+                        "max_upload_mb",
+                        "checkout_copy",
+                        "targeting_probe",
+                        "realtime_probe",
+                        "cta_copy",
+                    )) {
                         val v = params.getValue(k)
                         ValueRow(k, "${v.asString()} · ${v.source}")
                     }
                     Text(
                         "last fetch: ${params.lastFetchStatus}" +
-                            (params.lastFetchTimeMs?.let { " at ${GMTDate(it).let { d -> "${d.hours.pad()}:${d.minutes.pad()}:${d.seconds.pad()} UTC" }}" } ?: ""),
+                            (
+                                params.lastFetchTimeMs?.let {
+                                    " at ${GMTDate(it).let { d ->
+                                        "${d.hours.pad()}:${d.minutes.pad()}:${d.seconds.pad()} UTC"
+                                    }}"
+                                }
+                                    ?: ""
+                                ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     Button(
                         enabled = !refreshing,
                         onClick = {
@@ -163,7 +183,9 @@ fun SampleScreen(config: SampleRemoteConfig) {
                         paramsNote = if (params.activate()) "activated" else "nothing new to activate"
                         paramsVersion++
                     }) { Text("Activate") }
-                    paramsNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+                    paramsNote?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
                 }
                 // Server-delivered SDK settings (dashboard → SDK settings), applied without a publish.
                 val sdk = remember(paramsVersion) { params.settings }
@@ -173,7 +195,12 @@ fun SampleScreen(config: SampleRemoteConfig) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(realtimeNote, Modifier.testTag("realtime-note"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    realtimeNote,
+                    Modifier.testTag("realtime-note"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
 
                 // A/B demo: the button reads `cta_copy` (an experiment may set it — reading it reports the
                 // exposure) and tapping it logs the experiment's goal event.
@@ -193,7 +220,13 @@ fun SampleScreen(config: SampleRemoteConfig) {
                     Text(
                         "surfaces: $it",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (it == "fetched") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                        color = if (it ==
+                            "fetched"
+                        ) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
                     )
                 }
 
@@ -336,10 +369,15 @@ private fun ValueRow(key: String, value: String?) {
             value ?: "—",
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
-            color = if (value == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            color = if (value ==
+                null
+            ) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
         )
     }
 }
-
 
 private fun Int.pad(): String = toString().padStart(2, '0')

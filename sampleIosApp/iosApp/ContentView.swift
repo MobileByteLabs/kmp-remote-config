@@ -10,7 +10,7 @@ import sample
 /// So the key lives once, in `sample/src/commonMain/.../SampleKey.kt`, and the framework exposes
 /// it here. That is the point worth seeing in a sample — a second copy would still be *correct*
 /// while quietly teaching the thing that was just fixed.
-private let publishableKey = SampleKeyKt.sampleKey
+private let publishableKey = SampleKeyKt.SAMPLE_KEY
 
 /// Hosts the Kotlin `ComposeUIViewController`.
 ///

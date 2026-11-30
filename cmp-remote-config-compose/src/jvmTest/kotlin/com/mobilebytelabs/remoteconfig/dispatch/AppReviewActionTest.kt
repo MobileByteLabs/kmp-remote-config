@@ -69,7 +69,8 @@ class AppReviewActionTest {
 
         assertEquals(1, review.requestCount, "the native review sheet was never requested")
         assertEquals(
-            0, launcher.opened.size,
+            0,
+            launcher.opened.size,
             "the listing was opened as well — the user would be thrown out of the app by the " +
                 "very action meant to keep them in it",
         )

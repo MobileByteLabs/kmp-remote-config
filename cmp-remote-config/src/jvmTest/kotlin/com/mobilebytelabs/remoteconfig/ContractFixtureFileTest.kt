@@ -39,7 +39,10 @@ class ContractFixtureFileTest {
         fail("contract/configs-response.json not found walking up from ${File("").absolutePath}")
     }
 
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+    }
 
     @Test
     fun fixture_file_exists_and_is_the_shape_the_sdk_expects() {
@@ -87,7 +90,9 @@ class ContractFixtureFileTest {
     private fun canonical(e: kotlinx.serialization.json.JsonElement): String = when (e) {
         is JsonObject -> e.entries.sortedBy { it.key }
             .joinToString(",", "{", "}") { "\"${it.key}\":${canonical(it.value)}" }
+
         is kotlinx.serialization.json.JsonArray -> e.joinToString(",", "[", "]") { canonical(it) }
+
         else -> e.toString()
     }
 }

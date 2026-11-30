@@ -23,30 +23,46 @@ import kotlin.test.assertTrue
 /** Firebase-shaped real-time updates on the facade (sub-plan 04 T3/T4). */
 class RemoteConfigRealtimeTest {
 
-    private val realtime = """"realtime":{"url":"wss://x/realtime/v1/websocket","apikey":"anon","topic":"rc:abc:prod"}"""
+    private val realtime =
+        """"realtime":{"url":"wss://x/realtime/v1/websocket","apikey":"anon","topic":"rc:abc:prod"}"""
 
     private fun body(params: String, enabled: Boolean = true, withRealtime: Boolean = true) =
-        """{"schema_version":1,"configs":[],"parameters":$params,"settings":{"enabled":$enabled,"fetch_interval_seconds":3600}""" +
+        """{"schema_version":1,"configs":[],"parameters":$params,""" +
+            """"settings":{"enabled":$enabled,"fetch_interval_seconds":3600}""" +
             (if (withRealtime) ",$realtime" else "") + "}"
 
-    private class Server(var body: String, var status: HttpStatusCode = HttpStatusCode.OK) { var fetches = 0 }
+    private class Server(var body: String, var status: HttpStatusCode = HttpStatusCode.OK) {
+        var fetches = 0
+    }
 
     private class Socket {
         var opens = 0
         var incoming = Channel<String>(Channel.UNLIMITED)
         fun broadcast(version: Int, vararg keys: String) {
-            incoming.trySend("""{"topic":"realtime:rc:abc:prod","event":"broadcast","payload":{"event":"update","payload":{"version":$version,"changed_keys":[${keys.joinToString(",") { "\"$it\"" }}]}}}""")
+            val changed = keys.joinToString(",") { "\"$it\"" }
+            incoming.trySend(
+                """{"topic":"realtime:rc:abc:prod","event":"broadcast",""" +
+                    """"payload":{"event":"update","payload":{"version":$version,"changed_keys":[$changed]}}}""",
+            )
         }
     }
 
     private class Recorder : ConfigUpdateListener {
         val updates = mutableListOf<Set<String>>()
         val errors = mutableListOf<FetchStatus>()
-        override fun onUpdate(update: ConfigUpdate) { updates += update.updatedKeys }
-        override fun onError(status: FetchStatus) { errors += status }
+        override fun onUpdate(update: ConfigUpdate) {
+            updates += update.updatedKeys
+        }
+        override fun onError(status: FetchStatus) {
+            errors += status
+        }
     }
 
-    private fun TestScope.remoteConfig(server: Server, socket: Socket, settings: MapSettings = MapSettings()): RemoteConfig {
+    private fun TestScope.remoteConfig(
+        server: Server,
+        socket: Socket,
+        settings: MapSettings = MapSettings(),
+    ): RemoteConfig {
         // The engine runs on the test scheduler, so virtual time also covers the refetch a broadcast
         // launches in the background (the default engine dispatcher is a real IO thread).
         val http = HttpClient(MockEngine) {
@@ -59,14 +75,22 @@ class RemoteConfigRealtimeTest {
             }
         }
         val service = RemoteConfigService(
-            baseUrl = "https://example.test", publishableKey = "rck_test_x", packageName = "a.b",
-            platform = "android", appVersion = "1.0.0", httpClient = http,
+            baseUrl = "https://example.test",
+            publishableKey = "rck_test_x",
+            packageName = "a.b",
+            platform = "android",
+            appVersion = "1.0.0",
+            httpClient = http,
         )
         return RemoteConfig(
-            service, RemoteConfigLocalStore(settings),
+            service,
+            RemoteConfigLocalStore(settings),
             clock = { testScheduler.currentTime + 1_000_000 },
             eventScope = backgroundScope,
-            realtimeConnector = { _, session -> socket.opens++; session(socket.incoming) {} },
+            realtimeConnector = { _, session ->
+                socket.opens++
+                session(socket.incoming) {}
+            },
         )
     }
 
@@ -182,7 +206,9 @@ class RemoteConfigRealtimeTest {
     @Test
     fun a_relaunch_remembers_the_function_region() = runTest {
         val settings = MapSettings()
-        remoteConfig(Server(body("{}").removeSuffix("}") + ""","function_region":"ap-northeast-2"}"""), Socket(), settings).fetchAndActivate()
-        assertEquals("ap-northeast-2", com.mobilebytelabs.remoteconfig.local.RemoteConfigLocalStore(settings).loadFunctionRegion())
+        val withRegion = body("{}").removeSuffix("}") + ""","function_region":"ap-northeast-2"}"""
+        remoteConfig(Server(withRegion), Socket(), settings).fetchAndActivate()
+        val stored = com.mobilebytelabs.remoteconfig.local.RemoteConfigLocalStore(settings).loadFunctionRegion()
+        assertEquals("ap-northeast-2", stored)
     }
 }

@@ -33,7 +33,9 @@ class ServerEvaluatorVectorsTest {
         screen = a.str("screen"),
         appVersion = a.str("app_version"),
         // TS num(): a number, or a numeric string.
-        build = (a["build"] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.let { if (it.isString) it.content.trim().takeIf(String::isNotEmpty)?.toDoubleOrNull() else it.doubleOrNull },
+        build = (a["build"] as? JsonPrimitive)?.takeIf {
+            it !is JsonNull
+        }?.let { if (it.isString) it.content.trim().takeIf(String::isNotEmpty)?.toDoubleOrNull() else it.doubleOrNull },
         osVersion = a.str("os_version"),
         country = a.str("country"),
         locale = a.str("locale"),
@@ -46,8 +48,16 @@ class ServerEvaluatorVectorsTest {
     // Whole numbers compare equal whether JSON wrote 50 or 50.0.
     private fun norm(e: JsonElement): JsonElement = when (e) {
         is JsonObject -> JsonObject(e.mapValues { norm(it.value) })
+
         is kotlinx.serialization.json.JsonArray -> kotlinx.serialization.json.JsonArray(e.map(::norm))
-        is JsonPrimitive -> if (!e.isString && e !is JsonNull && e.booleanOrNull == null) JsonPrimitive(e.content.toDouble()) else e
+
+        is JsonPrimitive -> if (!e.isString && e !is JsonNull &&
+            e.booleanOrNull == null
+        ) {
+            JsonPrimitive(e.content.toDouble())
+        } else {
+            e
+        }
     }
 
     @Test
@@ -55,7 +65,12 @@ class ServerEvaluatorVectorsTest {
         val vectors = contract("condition-vectors.json")["vectors"]!!.jsonArray
         val wrong = vectors.map { it.jsonObject }.filter { v ->
             val a = v["audience"]!!.jsonObject
-            ServerEvaluator.conditionMatches(v["predicate"]!!.jsonObject, audience(a), System.currentTimeMillis(), a.str("bucket_seed")) !=
+            ServerEvaluator.conditionMatches(
+                v["predicate"]!!.jsonObject,
+                audience(a),
+                System.currentTimeMillis(),
+                a.str("bucket_seed"),
+            ) !=
                 v["expect"]!!.jsonPrimitive.booleanOrNull
         }.map { it.str("name") }
         assertEquals(emptyList(), wrong)
@@ -67,7 +82,12 @@ class ServerEvaluatorVectorsTest {
         val t = contract("resolve-vectors.json")
         val params = json.decodeFromJsonElement(ListSerializer(SnapshotParameter.serializer()), t["parameters"]!!)
         for (c in t["cases"]!!.jsonArray.map { it.jsonObject }) {
-            val got = ServerEvaluator.resolve(t.str("app_id")!!, params, audience(c["audience"]!!.jsonObject), System.currentTimeMillis())
+            val got = ServerEvaluator.resolve(
+                t.str("app_id")!!,
+                params,
+                audience(c["audience"]!!.jsonObject),
+                System.currentTimeMillis(),
+            )
             assertEquals(norm(c["expect"]!!), norm(JsonObject(got)), c.str("name"))
         }
     }
@@ -78,17 +98,31 @@ class ServerEvaluatorVectorsTest {
         val appId = t.str("app_id")!!
         val params = json.decodeFromJsonElement(ListSerializer(SnapshotParameter.serializer()), t["parameters"]!!)
         val exps = json.decodeFromJsonElement(ListSerializer(SnapshotExperiment.serializer()), t["experiments"]!!)
-        val alloc = t["allocations"]!!.jsonObject.mapValues { (_, v) -> v.jsonObject.mapValues { it.value.jsonPrimitive.doubleOrNull!! } }
+        val alloc = t["allocations"]!!.jsonObject.mapValues { (_, v) ->
+            v.jsonObject.mapValues { it.value.jsonPrimitive.doubleOrNull!! }
+        }
         val cases = t["cases"]!!.jsonArray.map { it.jsonObject }
         for (c in cases) {
             val a = audience(c["audience"]!!.jsonObject)
             val now = System.currentTimeMillis()
-            val (values, keys) = ServerEvaluator.applyExperiments(ServerEvaluator.resolve(appId, params, a, now), exps, a, alloc, now)
+            val (values, keys) = ServerEvaluator.applyExperiments(
+                ServerEvaluator.resolve(appId, params, a, now),
+                exps,
+                a,
+                alloc,
+                now,
+            )
             val expect = c["expect"]!!.jsonObject
             assertEquals(norm(expect["parameters"]!!), norm(JsonObject(values)), a.toString())
             val expectKeys = expect["experiment_keys"]!!.jsonArray.map {
                 val o = it.jsonObject
-                ExperimentKey(o.str("experiment_id")!!, o.str("variant_id")!!, o["keys"]!!.jsonArray.map { k -> k.jsonPrimitive.content })
+                ExperimentKey(
+                    o.str("experiment_id")!!,
+                    o.str("variant_id")!!,
+                    o["keys"]!!.jsonArray.map { k ->
+                        k.jsonPrimitive.content
+                    },
+                )
             }
             assertEquals(expectKeys, keys, a.toString())
         }
@@ -99,7 +133,11 @@ class ServerEvaluatorVectorsTest {
     fun fnv1a_matches_the_typescript_buckets() {
         val buckets = contract("condition-vectors.json")["buckets"]!!.jsonArray.map { it.jsonObject }
         for (b in buckets) {
-            assertEquals(b["bucket"]!!.jsonPrimitive.longOrNull, ServerEvaluator.fnv1a("${b.str("seed")}:${b.str("device")}") % 100, b.toString())
+            assertEquals(
+                b["bucket"]!!.jsonPrimitive.longOrNull,
+                ServerEvaluator.fnv1a("${b.str("seed")}:${b.str("device")}") % 100,
+                b.toString(),
+            )
         }
     }
 }

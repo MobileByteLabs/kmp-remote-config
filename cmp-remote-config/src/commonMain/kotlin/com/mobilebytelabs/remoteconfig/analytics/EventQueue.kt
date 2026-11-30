@@ -2,12 +2,12 @@ package com.mobilebytelabs.remoteconfig.analytics
 
 import com.mobilebytelabs.remoteconfig.network.ConfigEvent
 import com.russhwolf.settings.Settings
-import kotlin.concurrent.atomics.AtomicReference
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * Persisted outbox for analytics events: one POST per batch instead of one per event.
@@ -78,10 +78,14 @@ class EventQueue(
     }
 
     /** Kill switch: send nothing new from now on. Whatever is already queued may still be flushed once. */
-    fun stop() { stopped = true }
+    fun stop() {
+        stopped = true
+    }
 
     /** The kill switch was lifted. */
-    fun resume() { stopped = false }
+    fun resume() {
+        stopped = false
+    }
 
     private fun load(): List<ConfigEvent> = settings.getStringOrNull(key)
         ?.let { runCatching { json.decodeFromString(LIST, it) }.getOrNull() } ?: emptyList()
@@ -104,6 +108,9 @@ class EventQueue(
         const val CAP = 500
         const val KEY = "rc_event_queue"
         private val LIST = ListSerializer(ConfigEvent.serializer())
-        private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
+        private val json = Json {
+            ignoreUnknownKeys = true
+            explicitNulls = false
+        }
     }
 }

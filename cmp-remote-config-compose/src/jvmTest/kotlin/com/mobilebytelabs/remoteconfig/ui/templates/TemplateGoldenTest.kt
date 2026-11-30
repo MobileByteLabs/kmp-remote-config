@@ -7,19 +7,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.test.onRoot
-import io.github.takahirom.roborazzi.captureRoboImage
-import com.mobilebytelabs.remoteconfig.model.RemoteConfigItem
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import androidx.compose.runtime.CompositionLocalProvider
 import com.mobilebytelabs.remoteconfig.model.DisplayType
+import com.mobilebytelabs.remoteconfig.model.RemoteConfigItem
 import com.mobilebytelabs.remoteconfig.ui.LocalRemoteConfigDesign
 import com.mobilebytelabs.remoteconfig.ui.designFor
+import io.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 
 /**
@@ -62,15 +62,14 @@ class TemplateGoldenTest {
         display: String,
         dismissible: Boolean = true,
         ack: Boolean = false,
-    ) =
-        RemoteConfigItem(
-            id = "golden-$template",
-            template = template,
-            payload = json.decodeFromString<JsonObject>(payload),
-            display = display,
-            isDismissible = dismissible,
-            requiresAck = ack,
-        )
+    ) = RemoteConfigItem(
+        id = "golden-$template",
+        template = template,
+        payload = json.decodeFromString<JsonObject>(payload),
+        display = display,
+        isDismissible = dismissible,
+        requiresAck = ack,
+    )
 
     /** No-op actions: a golden captures layout, and a tap would only add nondeterminism. */
     private val actions = TemplateActions(
@@ -79,11 +78,12 @@ class TemplateGoldenTest {
         onDismiss = {},
     )
 
-    /**
+    /*
      * One fixed frame for every capture — a light scheme and a phone-ish width — so a diff
      * means the BODY changed. Letting each test pick its own width would make the goldens
      * incomparable and hide a regression behind a layout difference.
      */
+
     /**
      * Captures BOTH schemes from one call, so dark coverage cannot drift from light coverage.
      *
@@ -133,13 +133,21 @@ class TemplateGoldenTest {
     @Test
     fun announcement_dialog() = golden(
         "announcement",
-        item("announcement", """{"title":"Introducing saved searches","body":"Keep the filters you use most and jump straight back to them.","cta_label":"Show me"}""", display = "dialog"),
+        item(
+            "announcement",
+            """{"title":"Introducing saved searches","body":"Keep the filters you use most and jump straight back to them.","cta_label":"Show me"}""",
+            display = "dialog",
+        ),
     )
 
     @Test
     fun update_available_optional() = golden(
         "update_available_optional",
-        item("update_available", """{"store_url":"https://play.google.com/store/apps/details?id=com.lumen.photos","forced":false,"release_notes":"Faster library sync and raw export.","current_version":"5.1.0"}""", display = "dialog"),
+        item(
+            "update_available",
+            """{"store_url":"https://play.google.com/store/apps/details?id=com.lumen.photos","forced":false,"release_notes":"Faster library sync and raw export.","current_version":"5.1.0"}""",
+            display = "dialog",
+        ),
     )
 
     /** The same body, `forced` flipped — the decline must be absent, not merely disabled. */
@@ -169,31 +177,51 @@ class TemplateGoldenTest {
     @Test
     fun paywall_fullscreen() = golden(
         "paywall_upsell",
-        item("paywall_upsell", """{"headline":"Go further with Pro","benefits":["Unlimited original-quality backup","Raw export from any album","Shared albums with no member cap"],"price_text":"£4.99 / month","cta_label":"Start free trial"}""", display = "fullscreen"),
+        item(
+            "paywall_upsell",
+            """{"headline":"Go further with Pro","benefits":["Unlimited original-quality backup","Raw export from any album","Shared albums with no member cap"],"price_text":"£4.99 / month","cta_label":"Start free trial"}""",
+            display = "fullscreen",
+        ),
     )
 
     @Test
     fun incident_banner() = golden(
         "incident_outage",
-        item("incident_outage", """{"title":"Sync is delayed","body":"New photos may take up to an hour to appear on other devices. Uploads are safe.","severity":"warning","status_url":"https://status.example.test"}""", display = "banner"),
+        item(
+            "incident_outage",
+            """{"title":"Sync is delayed","body":"New photos may take up to an hour to appear on other devices. Uploads are safe.","severity":"warning","status_url":"https://status.example.test"}""",
+            display = "banner",
+        ),
     )
 
     @Test
     fun survey_nps_sheet() = golden(
         "survey_nps",
-        item("survey_nps", """{"question":"How likely are you to recommend Lumen Photos?","follow_up":"Helps us improve backup speeds, album ordering and gallery performance.","scale_min":0,"scale_max":10}""", display = "bottom_sheet"),
+        item(
+            "survey_nps",
+            """{"question":"How likely are you to recommend Lumen Photos?","follow_up":"Helps us improve backup speeds, album ordering and gallery performance.","scale_min":0,"scale_max":10}""",
+            display = "bottom_sheet",
+        ),
     )
 
     @Test
     fun whats_new_sheet() = golden(
         "whats_new",
-        item("whats_new", """{"version":"5.1.0","items":["Raw export from any album","Faster background sync","Shared albums load twice as fast"]}""", display = "bottom_sheet"),
+        item(
+            "whats_new",
+            """{"version":"5.1.0","items":["Raw export from any album","Faster background sync","Shared albums load twice as fast"]}""",
+            display = "bottom_sheet",
+        ),
     )
 
     @Test
     fun promo_sheet() = golden(
         "promo_offer",
-        item("promo_offer", """{"headline":"Three months of Pro, on us","body":"Back up every original and export raw files.","offer_code":"LUMEN3","expires_at":"2026-12-31","cta_label":"Claim offer"}""", display = "bottom_sheet"),
+        item(
+            "promo_offer",
+            """{"headline":"Three months of Pro, on us","body":"Back up every original and export raw files.","offer_code":"LUMEN3","expires_at":"2026-12-31","cta_label":"Claim offer"}""",
+            display = "bottom_sheet",
+        ),
     )
 
     /**
@@ -205,7 +233,11 @@ class TemplateGoldenTest {
     @Test
     fun rating_prompt_dialog() = golden(
         "rating_prompt",
-        item("rating_prompt", """{"title":"Enjoying Lumen Photos?","body":"A quick rating helps other people find the app.","store_url":"https://play.google.com/store/apps/details?id=test"}""", display = "dialog"),
+        item(
+            "rating_prompt",
+            """{"title":"Enjoying Lumen Photos?","body":"A quick rating helps other people find the app.","store_url":"https://play.google.com/store/apps/details?id=test"}""",
+            display = "dialog",
+        ),
     )
 
     /**
@@ -215,7 +247,11 @@ class TemplateGoldenTest {
     @Test
     fun maintenance_banner() = golden(
         "maintenance",
-        item("maintenance", """{"title":"Scheduled maintenance","body":"Backup is paused during the window. Nothing already uploaded is affected.","window_start":"2026-11-15T02:00:00Z","window_end":"2026-11-15T04:00:00Z"}""", display = "banner"),
+        item(
+            "maintenance",
+            """{"title":"Scheduled maintenance","body":"Backup is paused during the window. Nothing already uploaded is affected.","window_start":"2026-11-15T02:00:00Z","window_end":"2026-11-15T04:00:00Z"}""",
+            display = "banner",
+        ),
     )
 
     /**
@@ -227,7 +263,11 @@ class TemplateGoldenTest {
     @Test
     fun announcement_with_only_required_fields() = golden(
         "announcement_minimal",
-        item("announcement", """{"title":"Scheduled maintenance","body":"We will be back shortly."}""", display = "dialog"),
+        item(
+            "announcement",
+            """{"title":"Scheduled maintenance","body":"We will be back shortly."}""",
+            display = "dialog",
+        ),
     )
 
     /**
@@ -246,26 +286,42 @@ class TemplateGoldenTest {
     @Test
     fun information_dialog() = golden(
         "information",
-        item("information", """{"title":"Scheduled maintenance on Sunday","body":"Sync will pause between 02:00 and 04:00 UTC while we move storage. Nothing you have uploaded is affected.","severity":"info"}""", display = "banner"),
+        item(
+            "information",
+            """{"title":"Scheduled maintenance on Sunday","body":"Sync will pause between 02:00 and 04:00 UTC while we move storage. Nothing you have uploaded is affected.","severity":"info"}""",
+            display = "banner",
+        ),
     )
 
     /** The severity the information template CAN reach — proves it is not stuck on the neutral accent. */
     @Test
     fun information_warning() = golden(
         "information_warning",
-        item("information", """{"title":"Exports are slower than usual","body":"Large album exports may take a few extra minutes today.","severity":"warning"}""", display = "banner"),
+        item(
+            "information",
+            """{"title":"Exports are slower than usual","body":"Large album exports may take a few extra minutes today.","severity":"warning"}""",
+            display = "banner",
+        ),
     )
 
     @Test
     fun notification_banner() = golden(
         "notification",
-        item("notification", """{"title":"Backup finished","body":"1,284 photos from last weekend are now backed up and safe.","cta_label":"View","cta_action":"app://library/recent"}""", display = "dialog"),
+        item(
+            "notification",
+            """{"title":"Backup finished","body":"1,284 photos from last weekend are now backed up and safe.","cta_label":"View","cta_action":"app://library/recent"}""",
+            display = "dialog",
+        ),
     )
 
     @Test
     fun geo_notice_dialog() = golden(
         "geo_notice",
-        item("geo_notice", """{"title":"A note for users in the EU","body":"Your photos are stored on servers inside the EU, and we have updated how we describe cross-border transfers.","regions":["European Union"]}""", display = "dialog"),
+        item(
+            "geo_notice",
+            """{"title":"A note for users in the EU","body":"Your photos are stored on servers inside the EU, and we have updated how we describe cross-border transfers.","regions":["European Union"]}""",
+            display = "dialog",
+        ),
     )
 
     /**
@@ -277,13 +333,21 @@ class TemplateGoldenTest {
     @Test
     fun geo_notice_banner() = golden(
         "geo_notice_banner",
-        item("geo_notice", """{"title":"A note for users in the EU","body":"Your photos are stored on servers inside the EU.","regions":["European Union"]}""", display = "banner"),
+        item(
+            "geo_notice",
+            """{"title":"A note for users in the EU","body":"Your photos are stored on servers inside the EU.","regions":["European Union"]}""",
+            display = "banner",
+        ),
     )
 
     @Test
     fun onboarding_tip_banner() = golden(
         "onboarding_tip",
-        item("onboarding_tip", """{"title":"Pinch to see a whole year","body":"Pinch the grid to zoom out through months and years, then pinch back in to land on a day."}""", display = "banner"),
+        item(
+            "onboarding_tip",
+            """{"title":"Pinch to see a whole year","body":"Pinch the grid to zoom out through months and years, then pinch back in to land on a day."}""",
+            display = "banner",
+        ),
     )
 
     /**
@@ -295,6 +359,11 @@ class TemplateGoldenTest {
     @Test
     fun maintenance_fullscreen() = golden(
         "maintenance_fullscreen",
-        item("maintenance", """{"title":"Back in about an hour","body":"We are moving photo storage to make sync faster. Your library is safe and nothing is being deleted.","window_start":"2026-11-15T02:00:00Z","window_end":"2026-11-15T04:00:00Z"}""", display = "fullscreen", dismissible = false),
+        item(
+            "maintenance",
+            """{"title":"Back in about an hour","body":"We are moving photo storage to make sync faster. Your library is safe and nothing is being deleted.","window_start":"2026-11-15T02:00:00Z","window_end":"2026-11-15T04:00:00Z"}""",
+            display = "fullscreen",
+            dismissible = false,
+        ),
     )
 }

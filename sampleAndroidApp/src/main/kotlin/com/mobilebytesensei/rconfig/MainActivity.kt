@@ -4,9 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import kotlinx.coroutines.launch
 
 /**
  * The Android shell. Everything it does is start the SDK and call the shared `App()` — the
@@ -51,5 +51,5 @@ class MainActivity : ComponentActivity() {
 // The key now lives in commonMain (`SampleKey.kt`) and is shared by every host. Keeping a
 // per-host copy was only ever necessary because the control plane minted a key per platform.
 internal object BuildConfigKey {
-    const val VALUE: String = sampleKey
+    const val VALUE: String = SAMPLE_KEY
 }

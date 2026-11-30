@@ -89,7 +89,9 @@ BEGIN
          -- 042 chat webhooks
          'webhook_create_channel',
          -- 043 invitation inbox
-         'my_invitations','invitation_respond','leave_app'
+         'my_invitations','invitation_respond','leave_app',
+         -- 053: the caller's own plan, limit and usage.
+         'my_plan'
        )
   ) THEN
     RAISE EXCEPTION 'FAIL: authenticated can EXECUTE a routine outside the allowlist: %',
@@ -121,7 +123,9 @@ BEGIN
          -- 042 chat webhooks
          'webhook_create_channel',
          -- 043 invitation inbox
-         'my_invitations','invitation_respond','leave_app'
+         'my_invitations','invitation_respond','leave_app',
+         -- 053: the caller's own plan, limit and usage.
+         'my_plan'
        ));
   END IF;
 

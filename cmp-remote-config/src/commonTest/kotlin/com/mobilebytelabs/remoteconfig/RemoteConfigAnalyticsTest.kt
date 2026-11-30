@@ -31,7 +31,13 @@ class RemoteConfigAnalyticsTest {
     private fun body(enabled: Boolean = true, params: String = """{"theme":"dark"}""") =
         """{"schema_version":1,"configs":[],"parameters":$params,"settings":{"enabled":$enabled,"fetch_interval_seconds":60},"parameter_groups":{}}"""
 
-    private fun TestScope.remoteConfig(plane: Plane, deviceId: String? = "d1", clock: () -> Long = { 1_000_000L }): RemoteConfig {
+    private fun TestScope.remoteConfig(
+        plane: Plane,
+        deviceId: String? = "d1",
+        clock: () -> Long = {
+            1_000_000L
+        },
+    ): RemoteConfig {
         val engine = MockEngine { req ->
             if (req.url.encodedPath.endsWith("v1-events")) {
                 val batch = Json.parseToJsonElement((req.body as TextContent).text).jsonObject
@@ -41,14 +47,23 @@ class RemoteConfigAnalyticsTest {
                     val tag = o["status"]?.jsonPrimitive?.content ?: o["name"]?.jsonPrimitive?.content
                     plane.sent += if (tag != null) "$type:$tag" else type
                 }
-                respond("""{"accepted":1}""", HttpStatusCode.Accepted, headersOf(HttpHeaders.ContentType, "application/json"))
+                respond(
+                    """{"accepted":1}""",
+                    HttpStatusCode.Accepted,
+                    headersOf(HttpHeaders.ContentType, "application/json"),
+                )
             } else {
                 respond(plane.configBody, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
             }
         }
         val service = RemoteConfigService(
-            baseUrl = "https://example.test", publishableKey = "rck_test_x", packageName = "a.b",
-            platform = "android", appVersion = "1.0.0", httpClient = HttpClient(engine), deviceId = deviceId,
+            baseUrl = "https://example.test",
+            publishableKey = "rck_test_x",
+            packageName = "a.b",
+            platform = "android",
+            appVersion = "1.0.0",
+            httpClient = HttpClient(engine),
+            deviceId = deviceId,
         )
         return RemoteConfig(service, RemoteConfigLocalStore(MapSettings()), clock = clock, eventScope = backgroundScope)
     }
@@ -100,7 +115,9 @@ class RemoteConfigAnalyticsTest {
         val plane = Plane(withExperiment)
         val rc = remoteConfig(plane, clock = { now })
         rc.fetchAndActivate()
-        rc.getValue("theme"); rc.getValue("theme"); rc.getString("theme")
+        rc.getValue("theme")
+        rc.getValue("theme")
+        rc.getString("theme")
         rc.getValue("not_in_experiment")
         rc.flushEvents()
         assertEquals(1, plane.sent.count { it == "param_exposure" }, "deduped within one activation: ${plane.sent}")
@@ -128,14 +145,23 @@ class EventDeviceIdTest {
     private suspend fun sentDeviceId(serviceId: String?, fallback: String?): String? {
         var seen: String? = null
         val engine = MockEngine { req ->
-            seen = Json.parseToJsonElement((req.body as TextContent).text).jsonObject["device_id"]?.jsonPrimitive?.content
+            seen =
+                Json.parseToJsonElement((req.body as TextContent).text).jsonObject["device_id"]?.jsonPrimitive?.content
             respond("{}", HttpStatusCode.Accepted, headersOf(HttpHeaders.ContentType, "application/json"))
         }
         val service = RemoteConfigService(
-            baseUrl = "https://example.test", publishableKey = "rck_test_x", packageName = "a.b",
-            platform = "android", appVersion = "1.0.0", httpClient = HttpClient(engine), deviceId = serviceId,
+            baseUrl = "https://example.test",
+            publishableKey = "rck_test_x",
+            packageName = "a.b",
+            platform = "android",
+            appVersion = "1.0.0",
+            httpClient = HttpClient(engine),
+            deviceId = serviceId,
         )
-        service.sendEvents(listOf(com.mobilebytelabs.remoteconfig.network.ConfigEvent("e", "activate", "2026-11-28T00:00:00Z")), fallback)
+        service.sendEvents(
+            listOf(com.mobilebytelabs.remoteconfig.network.ConfigEvent("e", "activate", "2026-11-28T00:00:00Z")),
+            fallback,
+        )
         return seen
     }
 

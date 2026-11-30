@@ -13,7 +13,10 @@ class EventQueueTest {
 
     private class Sink(var ok: Boolean = true) {
         val batches = mutableListOf<List<ConfigEvent>>()
-        suspend fun post(events: List<ConfigEvent>): Boolean { batches += events; return ok }
+        suspend fun post(events: List<ConfigEvent>): Boolean {
+            batches += events
+            return ok
+        }
     }
 
     private fun ev(i: Int) = ConfigEvent(eventId = "e$i", type = "activate", at = "2026-11-28T00:00:00Z")
@@ -36,9 +39,11 @@ class EventQueueTest {
         val sink = Sink()
         val q = EventQueue(MapSettings(), clock = { now }, post = sink::post)
         q.add(ev(1))
-        now = 29_000; q.add(ev(2))
+        now = 29_000
+        q.add(ev(2))
         assertEquals(0, sink.batches.size)
-        now = 31_000; q.add(ev(3))
+        now = 31_000
+        q.add(ev(3))
         assertEquals(listOf(3), sink.batches.map { it.size })
     }
 
@@ -78,9 +83,11 @@ class EventQueueTest {
         val q = EventQueue(MapSettings(), clock = { now }, post = sink::post, backoffBaseSeconds = { 2 })
         repeat(20) { q.add(ev(it)) } // first attempt fails
         val attempts = sink.batches.size
-        now = 1_000; q.add(ev(100))
+        now = 1_000
+        q.add(ev(100))
         assertEquals(attempts, sink.batches.size, "retried inside the backoff window")
-        now = 60_000; q.add(ev(101))
+        now = 60_000
+        q.add(ev(101))
         assertTrue(sink.batches.size > attempts)
     }
 
@@ -106,7 +113,9 @@ class EventQueueIsolationTest {
         val a = EventQueue(settings, clock = { 0L }, post = down, key = "a")
         val b = EventQueue(settings, clock = { 0L }, post = down, key = "b")
         a.add(ConfigEvent("a1", "activate", "2026-11-28T00:00:00Z"))
-        b.add(ConfigEvent("b1", "impression", "2026-11-28T00:00:00Z", configId = "8afa967b-2e33-4774-89d1-46468d55c7d4"))
+        b.add(
+            ConfigEvent("b1", "impression", "2026-11-28T00:00:00Z", configId = "8afa967b-2e33-4774-89d1-46468d55c7d4"),
+        )
         a.add(ConfigEvent("a2", "activate", "2026-11-28T00:00:00Z"))
         assertEquals(1, EventQueue(settings, clock = { 0L }, post = down, key = "b").size)
         assertEquals(2, EventQueue(settings, clock = { 0L }, post = down, key = "a").size)

@@ -10,8 +10,7 @@ import javax.swing.JComponent
 /** Templates for a Swing app: add the returned component to any container (a ComposePanel inside). */
 object RConfigSwing {
     @JvmStatic
-    fun templatePanel(rc: RConfig): JComponent =
-        templatePanel(rc.core)
+    fun templatePanel(rc: RConfig): JComponent = templatePanel(rc.core)
 
     /** For a Kotlin app; renders from the shared instance unless given another core. */
     fun templatePanel(core: RConfigCore = RemoteConfig.core): JComponent =

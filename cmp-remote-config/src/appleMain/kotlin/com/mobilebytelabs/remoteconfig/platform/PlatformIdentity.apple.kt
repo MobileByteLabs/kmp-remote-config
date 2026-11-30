@@ -31,7 +31,6 @@ internal actual fun platformBuildNumber(): String? =
 internal actual fun platformAppVersion(): String? =
     platform.Foundation.NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String
 
-internal actual fun platformLocale(): String? =
-    NSLocale.currentLocale.localeIdentifier.replace('_', '-')
+internal actual fun platformLocale(): String? = NSLocale.currentLocale.localeIdentifier.replace('_', '-')
 
 internal actual fun platformRegion(): String? = regionOf(platformLocale())

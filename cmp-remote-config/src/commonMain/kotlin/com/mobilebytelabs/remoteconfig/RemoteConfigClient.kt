@@ -22,9 +22,7 @@ import kotlinx.serialization.json.longOrNull
  * host app over a config value is never the right trade, so a mismatch falls back exactly as
  * an absent key does.
  */
-class RemoteConfigClient(
-    private val defaults: JsonObject = JsonObject(emptyMap()),
-) {
+class RemoteConfigClient(private val defaults: JsonObject = JsonObject(emptyMap())) {
     private var served: JsonObject = JsonObject(emptyMap())
     private var cached: JsonObject = JsonObject(emptyMap())
     private var settings: SdkSettings = SdkSettings()
@@ -102,8 +100,11 @@ class RemoteConfigClient(
 
     /** Every known key, or only [group]'s keys when given. */
     fun getAll(group: String? = null): Map<String, RemoteConfigValue> {
-        val keys = if (group != null) groups[group].orEmpty().toSet()
-        else served.keys + cached.keys + defaults.keys
+        val keys = if (group != null) {
+            groups[group].orEmpty().toSet()
+        } else {
+            served.keys + cached.keys + defaults.keys
+        }
         return keys.associateWith(::valueOf)
     }
 
@@ -183,8 +184,7 @@ class RemoteConfigClient(
     fun getDouble(key: String): Double? = read(key) { it.doubleOrNull }
 
     /** Objects and arrays are returned whole — the caller knows their own shape. */
-    fun getJson(key: String): JsonObject? =
-        (served[key] as? JsonObject)
-            ?: (cached[key] as? JsonObject)
-            ?: (defaults[key] as? JsonObject)
+    fun getJson(key: String): JsonObject? = (served[key] as? JsonObject)
+        ?: (cached[key] as? JsonObject)
+        ?: (defaults[key] as? JsonObject)
 }

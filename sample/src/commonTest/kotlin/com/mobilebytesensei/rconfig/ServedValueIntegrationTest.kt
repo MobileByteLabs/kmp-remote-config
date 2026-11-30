@@ -52,7 +52,8 @@ class ServedValueIntegrationTest {
             // sample serve its bundled defaults while looking healthy.
             assertNotNull(digest, "android must resolve a signing digest from PackageManager")
             assertEquals(
-                95, digest.length,
+                95,
+                digest.length,
                 "the control plane stores SHA-256 as 32 uppercase hex pairs joined by colons " +
                     "(95 chars). A different shape is compared byte-for-byte by the edge " +
                     "function and silently never matches: got '$digest'",

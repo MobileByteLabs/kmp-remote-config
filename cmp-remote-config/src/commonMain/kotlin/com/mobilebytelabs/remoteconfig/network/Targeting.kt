@@ -35,7 +35,9 @@ public class CustomSignals {
         values = next
     }
 
-    public fun clear() { values = emptyMap() }
+    public fun clear() {
+        values = emptyMap()
+    }
 
     public fun snapshot(): Map<String, Any?> = values
 }

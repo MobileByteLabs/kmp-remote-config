@@ -1,30 +1,34 @@
 package com.mobilebytelabs.remoteconfig
 
-import kotlin.jvm.JvmStatic
+import co.touchlab.kermit.Logger
+import com.mobilebytelabs.remoteconfig.local.RemoteConfigLocalStore
+import com.mobilebytelabs.remoteconfig.local.appSettings
+import com.mobilebytelabs.remoteconfig.model.RealtimeInfo
+import com.mobilebytelabs.remoteconfig.model.SdkSettings
+import com.mobilebytelabs.remoteconfig.network.ConfigEvent
+import com.mobilebytelabs.remoteconfig.network.ConfigFetchResult
+import com.mobilebytelabs.remoteconfig.network.RemoteConfigService
+import com.mobilebytelabs.remoteconfig.realtime.RealtimeChannel
+import com.mobilebytelabs.remoteconfig.realtime.RealtimeConnector
+import com.russhwolf.settings.Settings
+import io.github.mobilebytelabs.kmptoolkit.observe.observeInit
 import io.ktor.client.HttpClient
+import io.ktor.util.date.GMTDate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import co.touchlab.kermit.Logger
-import com.mobilebytelabs.remoteconfig.local.RemoteConfigLocalStore
-import com.mobilebytelabs.remoteconfig.network.ConfigFetchResult
-import com.mobilebytelabs.remoteconfig.network.RemoteConfigService
-import com.mobilebytelabs.remoteconfig.model.RealtimeInfo
-import com.mobilebytelabs.remoteconfig.model.SdkSettings
-import com.mobilebytelabs.remoteconfig.network.ConfigEvent
-import com.mobilebytelabs.remoteconfig.realtime.RealtimeChannel
-import com.mobilebytelabs.remoteconfig.realtime.RealtimeConnector
-import kotlinx.coroutines.Job
-import kotlin.concurrent.atomics.AtomicReference
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import io.ktor.util.date.GMTDate
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.jvm.JvmOverloads
+import kotlin.jvm.JvmStatic
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
@@ -73,7 +77,9 @@ class RemoteConfig(
 
     /** Ticks each time [activate] applies new values — what the value flows re-read on. */
     val activations: StateFlow<Int> = activationCount.asStateFlow()
-    private val events = store.eventQueue(clock, { service.sendEvents(it) }, backoffBaseSeconds = { client.settings().backoffBaseSeconds })
+    private val events = store.eventQueue(clock, {
+        service.sendEvents(it)
+    }, backoffBaseSeconds = { client.settings().backoffBaseSeconds })
 
     /** Outcome of the most recent [fetch]; [FetchStatus.NO_FETCH_YET] on a fresh install. */
     var lastFetchStatus: FetchStatus = FetchStatus.NO_FETCH_YET
@@ -88,6 +94,7 @@ class RemoteConfig(
 
     private val listeners = AtomicReference(emptyList<ConfigUpdateListener>())
     private var realtimeInfo: RealtimeInfo? = store.loadRealtime()
+
     /** Broadcast versions → one worker; CONFLATED, so a burst during a refetch costs one more. */
     private val refetchSignals = kotlinx.coroutines.channels.Channel<Int>(kotlinx.coroutines.channels.Channel.CONFLATED)
     private var refetchWorker: Job? = null
@@ -124,7 +131,8 @@ class RemoteConfig(
      *   builds, as Firebase's `fetch(minimumFetchIntervalInSeconds)`. Never below the SDK's 60 s
      *   floor, and the kill switch still wins.
      */
-    suspend fun fetch(minimumIntervalSeconds: Long? = null): FetchStatus = fetch(minimumIntervalSeconds, bypassInterval = false)
+    suspend fun fetch(minimumIntervalSeconds: Long? = null): FetchStatus =
+        fetch(minimumIntervalSeconds, bypassInterval = false)
 
     private suspend fun fetch(minimumIntervalSeconds: Long?, bypassInterval: Boolean): FetchStatus {
         val now = clock()
@@ -134,7 +142,13 @@ class RemoteConfig(
             // Disabled: no request inside the server's interval (nor for a realtime nudge), but one
             // check-in per interval — otherwise re-enabling could never reach this install.
             !wasEnabled && !client.intervalElapsed(lastFetchTimeMs, now) -> FetchStatus.DISABLED
-            wasEnabled && !bypassInterval && !client.shouldFetch(lastFetchTimeMs, now, minimumIntervalSeconds) -> FetchStatus.THROTTLED
+
+            wasEnabled && !bypassInterval && !client.shouldFetch(
+                lastFetchTimeMs,
+                now,
+                minimumIntervalSeconds,
+            ) -> FetchStatus.THROTTLED
+
             else -> when (val r = service.fetchConfigs(screen = null).also { requested = true }) {
                 is ConfigFetchResult.Success -> {
                     client.stage(r.envelope)
@@ -146,10 +160,12 @@ class RemoteConfig(
                     syncRealtime()
                     if (client.settings().enabled) FetchStatus.SUCCESS else FetchStatus.DISABLED
                 }
+
                 is ConfigFetchResult.Rejected -> {
                     Logger.w(TAG) { "fetch rejected: ${r.code} (${r.status})" }
                     FetchStatus.FAILURE
                 }
+
                 is ConfigFetchResult.Unavailable -> FetchStatus.FAILURE
             }
         }
@@ -237,8 +253,11 @@ class RemoteConfig(
 
     private fun syncRealtime() {
         val info = realtimeInfo
-        if (listeners.load().isEmpty() || info == null || !client.settings().enabled) channel.close()
-        else channel.connect(info)
+        if (listeners.load().isEmpty() || info == null || !client.settings().enabled) {
+            channel.close()
+        } else {
+            channel.connect(info)
+        }
     }
 
     /**
@@ -284,20 +303,24 @@ class RemoteConfig(
 
     @OptIn(ExperimentalUuidApi::class, ExperimentalTime::class)
     private fun event(
-        type: String, status: String? = null, name: String? = null, params: Map<String, JsonPrimitive>? = null,
-        paramKey: String? = null, experimentId: String? = null, variantId: String? = null,
-    ) =
-        ConfigEvent(
-            eventId = Uuid.random().toString(),
-            type = type,
-            at = Instant.fromEpochMilliseconds(clock()).toString(),
-            status = status,
-            name = name,
-            params = params,
-            paramKey = paramKey,
-            experimentId = experimentId,
-            variantId = variantId,
-        )
+        type: String,
+        status: String? = null,
+        name: String? = null,
+        params: Map<String, JsonPrimitive>? = null,
+        paramKey: String? = null,
+        experimentId: String? = null,
+        variantId: String? = null,
+    ) = ConfigEvent(
+        eventId = Uuid.random().toString(),
+        type = type,
+        at = Instant.fromEpochMilliseconds(clock()).toString(),
+        status = status,
+        name = name,
+        params = params,
+        paramKey = paramKey,
+        experimentId = experimentId,
+        variantId = variantId,
+    )
 
     /** Every known key, or one group's keys. */
     fun getAll(group: String? = null): Map<String, RemoteConfigValue> = client.getAll(group)
@@ -320,11 +343,19 @@ class RemoteConfig(
         private val SNAKE = Regex("^[a-z][a-z0-9_]{0,63}$")
         private val shared = AtomicReference<RConfigCore?>(null)
 
-        /** Creates the instance on the first call; later calls return that one and ignore their arguments. */
+        /**
+         * Creates the instance on the first call; later calls return that one and ignore their arguments.
+         * [settings] is where activated values, the device id and the outbox live — per app by default.
+         */
         @JvmStatic
-        fun initialize(options: RConfigOptions, httpClient: HttpClient): RemoteConfig {
+        @JvmOverloads
+        fun initialize(
+            options: RConfigOptions,
+            httpClient: HttpClient,
+            settings: Settings = appSettings(options.packageName),
+        ): RemoteConfig {
             shared.load()?.let { return it.remoteConfig }
-            val candidate = RConfigCore(options, httpClient)
+            val candidate = observedInit { RConfigCore(options, httpClient, settings) }
             return if (shared.compareAndSet(null, candidate)) candidate.remoteConfig else shared.load()!!.remoteConfig
         }
 
@@ -367,4 +398,14 @@ interface ConfigUpdateListener {
 /** Returned by [RemoteConfig.addOnConfigUpdateListener]; [remove] stops the listener. */
 fun interface ListenerRegistration {
     fun remove()
+}
+
+/**
+ * Reports the SDK's one initialisation through cmp-observe. Like the SDK-version lookup in
+ * RemoteConfigService, metadata comes from the external cmp-observe artifact, so a failure to
+ * resolve it initialises without telemetry rather than failing the app's startup.
+ */
+private inline fun <T> observedInit(crossinline create: () -> T): T {
+    val meta = runCatching { cmpMetadata() }.getOrNull() ?: return create()
+    return observeInit(meta) { create() }
 }

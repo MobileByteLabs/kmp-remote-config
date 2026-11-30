@@ -24,7 +24,10 @@ import kotlin.test.assertTrue
  */
 class RemoteConfigEnvelopeTest {
 
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+    }
 
     @Test
     fun deserializes_the_contract_fixture_into_the_shipped_model() {

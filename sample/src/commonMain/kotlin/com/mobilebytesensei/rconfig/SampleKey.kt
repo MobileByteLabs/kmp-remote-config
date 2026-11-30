@@ -15,7 +15,7 @@ package com.mobilebytesensei.rconfig
  * A Kotlin Multiplatform app is one application that happens to run on five targets. Its
  * credential should be one value in one file, and that is what this is — read by the Android,
  * desktop, web and headless hosts directly, and by the iOS host through the generated framework
- * (`SampleKeyKt.sampleKey` in Swift). Pointing the sample at a different app is now a one-line
+ * (`SampleKeyKt.SAMPLE_KEY` in Swift). Pointing the sample at a different app is now a one-line
  * change rather than five.
  *
  * ── live vs test is NOT the same axis ───────────────────────────────────────────────────────
@@ -30,4 +30,4 @@ package com.mobilebytesensei.rconfig
  * in committed source. The SECRET half of this product is the `rcp_` access token, which lives
  * in the vault and never appears here. Do not confuse the two.
  */
-public const val sampleKey: String = "rck_test_6ru6HtYkl9xYJLvdAawTxiyJGyUgoj1E"
+public const val SAMPLE_KEY: String = "rck_test_6ru6HtYkl9xYJLvdAawTxiyJGyUgoj1E"

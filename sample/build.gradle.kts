@@ -49,8 +49,14 @@ kotlin {
 
     android {
         namespace = "com.mobilebytesensei.rconfig"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
-        minSdk = libs.versions.android.minSdk.get().toInt()
+        compileSdk =
+            libs.versions.android.compileSdk
+                .get()
+                .toInt()
+        minSdk =
+            libs.versions.android.minSdk
+                .get()
+                .toInt()
         // Matches the library modules; see the note in cmp-remote-config/build.gradle.kts.
         compilerOptions { jvmTarget = JvmTarget.JVM_21 }
     }

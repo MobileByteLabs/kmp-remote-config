@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { createClient } from "@/lib/supabase-browser"
 import { startGoogleSignIn } from "@/lib/sign-in"
+import { GITHUB_URL, SiteFooter } from "@/components/SiteFooter"
 
 /**
  * Clear stale Supabase auth artifacts before starting a fresh OAuth flow.
@@ -98,15 +99,29 @@ export default function LoginPage() {
   }
 
   return (
+    <>
     <main className="flex min-h-screen flex-col lg:flex-row">
       {/* Brand half. Hidden below lg rather than stacked: on a phone it would push the one
           control anyone came here for below the fold. */}
       <section className="hidden flex-1 flex-col justify-between bg-primary p-12 text-on_primary lg:flex">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-on_primary/15 font-mono text-sm font-bold tracking-tight">
-            rc
+        <div className="flex items-center justify-between gap-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-on_primary/15 font-mono text-sm font-bold tracking-tight">
+              rc
+            </div>
+            <span className="font-headline text-xl font-bold tracking-tight">rconfig</span>
           </div>
-          <span className="font-headline text-xl font-bold tracking-tight">rconfig</span>
+          <nav aria-label="Product" className="flex items-center gap-5 text-sm font-medium text-on_primary/80">
+            <a href="/docs" className="hover:text-on_primary">Docs</a>
+            <a href="/pricing" className="hover:text-on_primary">Pricing</a>
+            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" data-testid="login-github"
+              className="inline-flex items-center gap-1.5 rounded-md border border-on_primary/25 px-2.5 py-1 hover:border-on_primary/60 hover:text-on_primary">
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
+                <path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.29-1.69-1.29-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.7 5.38-5.27 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" />
+              </svg>
+              GitHub
+            </a>
+          </nav>
         </div>
 
         <div className="max-w-md">
@@ -134,8 +149,11 @@ export default function LoginPage() {
           </ul>
         </div>
 
-        <p className="font-mono text-xs text-on_primary/50">
-          io.github.mobilebytelabs:cmp-remote-config
+        <p className="text-xs text-on_primary/60">
+          Open source under Apache 2.0 ·{" "}
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="font-mono underline decoration-on_primary/30 underline-offset-2 hover:text-on_primary">
+            github.com/MobileByteLabs/kmp-remote-config
+          </a>
         </p>
       </section>
 
@@ -179,8 +197,19 @@ export default function LoginPage() {
             Google is currently the only sign-in method. Your account is created on first sign-in,
             and you will only see apps you own or have been added to.
           </p>
+
+          <p className="mt-4 text-xs text-secondary">
+            Free for up to 5 apps, with every feature.{" "}
+            <a href="/pricing" className="font-medium text-primary hover:underline">See pricing</a>
+            <span className="lg:hidden">
+              {" · "}
+              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">GitHub</a>
+            </span>
+          </p>
         </div>
       </section>
     </main>
+    <SiteFooter />
+    </>
   )
 }

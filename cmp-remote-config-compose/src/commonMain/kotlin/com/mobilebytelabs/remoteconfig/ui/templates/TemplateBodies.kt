@@ -1,19 +1,16 @@
 package com.mobilebytelabs.remoteconfig.ui.templates
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
@@ -21,21 +18,24 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
-import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import com.mobilebytelabs.remoteconfig.ui.LocalDesign
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mobilebytelabs.remoteconfig.model.ActionType
 import com.mobilebytelabs.remoteconfig.model.DisplayType
 import com.mobilebytelabs.remoteconfig.model.RemoteConfigItem
+import com.mobilebytelabs.remoteconfig.ui.LocalDesign
 
 /**
  * The designed bodies for the builtin templates, one per `config-templates` mockup.
@@ -190,6 +190,7 @@ internal fun PaywallBody(item: RemoteConfigItem, p: TemplatePayload, a: Template
 // ── incident_outage / information / maintenance / geo_notice / onboarding_tip ─
 // Mockup 06. An inline strip, severity-toned, with a status link. Shares one body because the
 // five schemas differ only in which optional field they add.
+
 /**
  * Caution. Fixed rather than themed — see the severity mapping in [IncidentBody] for why.
  *
@@ -204,6 +205,7 @@ internal fun IncidentBody(item: RemoteConfigItem, p: TemplatePayload, a: Templat
     val tone = when (severity) {
         // `error` is the one severity Material gives a semantic role for, so it is themed.
         "critical", "major", "error" -> MaterialTheme.colorScheme.error
+
         // CAUTION AMBER, fixed — not `tertiary`.
         //
         // Material has no warning role, so this used to borrow `tertiary`. But tertiary carries
@@ -215,6 +217,7 @@ internal fun IncidentBody(item: RemoteConfigItem, p: TemplatePayload, a: Templat
         // wrong in any other colour. The surrounding chrome stays themed; only the severity
         // indicator is pinned, because only it carries meaning the host must not redefine.
         "warning", "degraded" -> WarningAmber
+
         else -> MaterialTheme.colorScheme.primary
     }
 
@@ -299,8 +302,9 @@ internal fun SurveyNpsBody(item: RemoteConfigItem, p: TemplatePayload, a: Templa
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("Not likely", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Extremely likely", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val hint = MaterialTheme.colorScheme.onSurfaceVariant
+            Text("Not likely", style = MaterialTheme.typography.bodySmall, color = hint)
+            Text("Extremely likely", style = MaterialTheme.typography.bodySmall, color = hint)
         }
 
         Row(
@@ -319,7 +323,11 @@ internal fun SurveyNpsBody(item: RemoteConfigItem, p: TemplatePayload, a: Templa
                         .clickable { selected = n },
                     shape = RoundedCornerShape(6.dp),
                     color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    contentColor = if (on) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(

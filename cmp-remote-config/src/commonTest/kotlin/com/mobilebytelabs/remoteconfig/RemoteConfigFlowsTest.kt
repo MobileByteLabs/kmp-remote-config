@@ -27,12 +27,13 @@ class RemoteConfigFlowsTest {
     private val socket = Channel<String>(Channel.UNLIMITED)
     private var opens = 0
 
-    private fun params(p: String) =
-        """{"schema_version":1,"configs":[],"parameters":$p,"settings":{"enabled":true,"fetch_interval_seconds":3600},""" +
-            """"realtime":{"url":"wss://x/realtime/v1/websocket","apikey":"anon","topic":"rc:abc:prod"}}"""
+    private fun params(p: String) = """{"schema_version":1,"configs":[],"parameters":$p,""" +
+        """"settings":{"enabled":true,"fetch_interval_seconds":3600},""" +
+        """"realtime":{"url":"wss://x/realtime/v1/websocket","apikey":"anon","topic":"rc:abc:prod"}}"""
 
     private fun broadcast(version: Int) = socket.trySend(
-        """{"topic":"realtime:rc:abc:prod","event":"broadcast","payload":{"event":"update","payload":{"version":$version,"changed_keys":["title"]}}}""",
+        """{"topic":"realtime:rc:abc:prod","event":"broadcast",""" +
+            """"payload":{"event":"update","payload":{"version":$version,"changed_keys":["title"]}}}""",
     )
 
     private fun TestScope.remoteConfig(): RemoteConfig {
@@ -43,14 +44,23 @@ class RemoteConfigFlowsTest {
             }
         }
         val service = RemoteConfigService(
-            baseUrl = "https://example.test", publishableKey = "rck_test_x", packageName = "a.b",
-            platform = "android", appVersion = "1.0.0", httpClient = http,
+            baseUrl = "https://example.test",
+            publishableKey = "rck_test_x",
+            packageName = "a.b",
+            platform = "android",
+            appVersion = "1.0.0",
+            httpClient = http,
         )
         return RemoteConfig(
-            service, RemoteConfigLocalStore(MapSettings()), JsonObject(mapOf("title" to JsonPrimitive("default"))),
+            service,
+            RemoteConfigLocalStore(MapSettings()),
+            JsonObject(mapOf("title" to JsonPrimitive("default"))),
             clock = { testScheduler.currentTime + 1_000_000 },
             eventScope = backgroundScope,
-            realtimeConnector = { _, session -> opens++; session(socket) {} },
+            realtimeConnector = { _, session ->
+                opens++
+                session(socket) {}
+            },
         )
     }
 
@@ -84,8 +94,9 @@ class RemoteConfigFlowsTest {
     fun initialize_creates_one_instance_and_later_calls_return_it() {
         RemoteConfig.resetForTesting()
         val http = HttpClient(MockEngine { respond(body) })
-        val first = RemoteConfig.initialize(RConfigOptions("rck_test_a", "a.b", "1.0.0"), http)
-        val second = RemoteConfig.initialize(RConfigOptions("rck_test_other", "x.y", "9.9.9"), http)
+        // In-memory settings: a host test has no Android Context for the default per-app store.
+        val first = RemoteConfig.initialize(RConfigOptions("rck_test_a", "a.b", "1.0.0"), http, MapSettings())
+        val second = RemoteConfig.initialize(RConfigOptions("rck_test_other", "x.y", "9.9.9"), http, MapSettings())
         kotlin.test.assertSame(first, second)
         kotlin.test.assertSame(first, RemoteConfig.instance)
         kotlin.test.assertSame(first, RemoteConfig.core.remoteConfig)

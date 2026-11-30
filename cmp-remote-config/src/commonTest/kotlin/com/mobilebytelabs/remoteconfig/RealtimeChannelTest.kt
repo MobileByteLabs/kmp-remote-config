@@ -31,7 +31,10 @@ class RealtimeChannelTest {
         val ch = RealtimeChannel(
             scope = backgroundScope,
             onUpdate = { v, keys -> updates += v to keys },
-            connector = { url, session -> urls += url; session(socket.incoming) { socket.sent += it } },
+            connector = { url, session ->
+                urls += url
+                session(socket.incoming) { socket.sent += it }
+            },
         )
         ch.connect(info)
         runCurrent()
@@ -39,8 +42,12 @@ class RealtimeChannelTest {
         assertTrue(socket.sent.first().contains("\"topic\":\"realtime:rc:abc:prod\""))
         assertTrue(socket.sent.first().contains("\"event\":\"phx_join\""))
 
-        socket.incoming.send("""{"topic":"realtime:rc:abc:prod","event":"phx_reply","payload":{"status":"ok"},"ref":"1"}""")
-        socket.incoming.send("""{"topic":"realtime:rc:abc:prod","event":"broadcast","payload":{"event":"update","type":"broadcast","payload":{"version":7,"changed_keys":["theme","limit"]}},"ref":null}""")
+        socket.incoming.send(
+            """{"topic":"realtime:rc:abc:prod","event":"phx_reply","payload":{"status":"ok"},"ref":"1"}""",
+        )
+        socket.incoming.send(
+            """{"topic":"realtime:rc:abc:prod","event":"broadcast","payload":{"event":"update","type":"broadcast","payload":{"version":7,"changed_keys":["theme","limit"]}},"ref":null}""",
+        )
         runCurrent()
         assertEquals(listOf(7 to setOf("theme", "limit")), updates)
     }
@@ -48,7 +55,12 @@ class RealtimeChannelTest {
     @Test
     fun heartbeats_every_25_seconds() = runTest {
         val socket = FakeSocket()
-        val ch = RealtimeChannel(backgroundScope, { _, _ -> }, connector = { _, s -> s(socket.incoming) { socket.sent += it } })
+        val ch = RealtimeChannel(backgroundScope, { _, _ -> }, connector = { _, s ->
+            s(socket.incoming) {
+                socket.sent +=
+                    it
+            }
+        })
         ch.connect(info)
         runCurrent()
         advanceTimeBy(50_001)
@@ -59,8 +71,12 @@ class RealtimeChannelTest {
     fun a_dropped_socket_reconnects_after_a_backoff() = runTest {
         var attempts = 0
         val ch = RealtimeChannel(
-            backgroundScope, { _, _ -> },
-            connector = { _, _ -> attempts++; throw IllegalStateException("refused") },
+            backgroundScope,
+            { _, _ -> },
+            connector = { _, _ ->
+                attempts++
+                throw IllegalStateException("refused")
+            },
             random = Random(1),
         )
         ch.connect(info)
@@ -77,7 +93,11 @@ class RealtimeChannelTest {
     @Test
     fun close_stops_reconnecting() = runTest {
         var attempts = 0
-        val ch = RealtimeChannel(backgroundScope, { _, _ -> }, connector = { _, _ -> attempts++; throw IllegalStateException() })
+        val ch =
+            RealtimeChannel(backgroundScope, { _, _ -> }, connector = { _, _ ->
+                attempts++
+                throw IllegalStateException()
+            })
         ch.connect(info)
         runCurrent()
         ch.close()

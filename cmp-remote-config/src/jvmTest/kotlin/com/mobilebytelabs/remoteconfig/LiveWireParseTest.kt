@@ -34,7 +34,10 @@ class LiveWireParseTest {
      * function grows a field the committed model has never seen. Tolerating it here would make
      * the test incapable of reporting the only drift it was written to find.
      */
-    private val strict = Json { ignoreUnknownKeys = false; isLenient = false }
+    private val strict = Json {
+        ignoreUnknownKeys = false
+        isLenient = false
+    }
 
     @Test
     fun the_deployed_response_parses_into_the_shipped_model() {

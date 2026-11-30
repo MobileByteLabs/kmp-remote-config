@@ -1,6 +1,5 @@
 package com.mobilebytelabs.remoteconfig
 
-import kotlin.jvm.JvmOverloads
 import com.mobilebytelabs.remoteconfig.local.DeviceIdProvider
 import com.mobilebytelabs.remoteconfig.local.RemoteConfigLocalStore
 import com.mobilebytelabs.remoteconfig.local.appSettings
@@ -14,6 +13,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.jvm.JvmOverloads
 
 /** The control plane every key talks to unless [RConfigOptions.baseUrl] says otherwise. */
 const val RCONFIG_DEFAULT_BASE_URL: String = "https://gohifhjcvsawcdhcpbkw.supabase.co/functions/v1"
@@ -95,11 +95,18 @@ fun defaultsToJson(defaults: Map<String, Any?>): JsonObject = JsonObject(
     defaults.mapValues { (key, v) ->
         when (v) {
             null -> JsonNull
+
             is String -> JsonPrimitive(v)
+
             is Boolean -> JsonPrimitive(v)
+
             is Number -> JsonPrimitive(v)
+
             is JsonElement -> v
-            else -> throw IllegalArgumentException("default '$key' must be a String, Boolean or number, was ${v::class.simpleName}")
+
+            else -> throw IllegalArgumentException(
+                "default '$key' must be a String, Boolean or number, was ${v::class.simpleName}",
+            )
         }
     },
 )

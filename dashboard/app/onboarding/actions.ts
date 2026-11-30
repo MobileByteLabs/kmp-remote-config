@@ -1,5 +1,6 @@
 "use server"
 
+import { planLimitMessage } from "@/lib/plan"
 import { requireUser } from "@/lib/require-user"
 import { slugify } from "@/lib/slug"
 import { normalizeCertDigest, validateBundleId, validateCertDigest } from "@/lib/onboarding-validate"
@@ -58,6 +59,8 @@ export async function onboardApp(input: {
     if (appError?.code === "23505") {
       return { ok: false, error: `You already have an app whose slug is "${slug}". Pick a different name.` }
     }
+    const limit = planLimitMessage(appError)
+    if (limit) return { ok: false, error: limit }
     return { ok: false, error: "Could not create the app." }
   }
 

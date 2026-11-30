@@ -29,12 +29,14 @@ class RemoteConfigClientTest {
     private fun client(serverJson: String?, defaults: Map<String, Any> = emptyMap()): RemoteConfigClient {
         val c = RemoteConfigClient(
             defaults = buildJsonObject {
-                for ((k, v) in defaults) when (v) {
-                    is Boolean -> put(k, v)
-                    is Int -> put(k, v)
-                    is Long -> put(k, v)
-                    is String -> put(k, v)
-                    else -> error("unsupported default in test: $v")
+                for ((k, v) in defaults) {
+                    when (v) {
+                        is Boolean -> put(k, v)
+                        is Int -> put(k, v)
+                        is Long -> put(k, v)
+                        is String -> put(k, v)
+                        else -> error("unsupported default in test: $v")
+                    }
                 }
             },
         )

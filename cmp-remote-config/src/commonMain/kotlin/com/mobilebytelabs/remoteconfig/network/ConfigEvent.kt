@@ -34,7 +34,4 @@ data class ConfigEvent(
 )
 
 @Serializable
-internal data class EventBatch(
-    @SerialName("device_id") val deviceId: String,
-    val events: List<ConfigEvent>,
-)
+internal data class EventBatch(@SerialName("device_id") val deviceId: String, val events: List<ConfigEvent>)

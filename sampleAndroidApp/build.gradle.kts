@@ -10,12 +10,21 @@ plugins {
 // module that depends on the shared module and owns nothing but the Activity.
 android {
     namespace = "com.mobilebytesensei.rconfig.android"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk =
+        libs.versions.android.compileSdk
+            .get()
+            .toInt()
 
     defaultConfig {
         applicationId = "com.mobilebytesensei.rconfig"
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        targetSdk = libs.versions.android.compileSdk.get().toInt()
+        minSdk =
+            libs.versions.android.minSdk
+                .get()
+                .toInt()
+        targetSdk =
+            libs.versions.android.compileSdk
+                .get()
+                .toInt()
         versionCode = 1
         versionName = "1.0.0"
     }

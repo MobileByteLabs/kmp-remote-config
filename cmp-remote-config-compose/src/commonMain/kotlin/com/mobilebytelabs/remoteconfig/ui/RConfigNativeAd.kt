@@ -1,25 +1,23 @@
 package com.mobilebytelabs.remoteconfig.ui
 
-import com.mobilebytelabs.remoteconfig.NativeAdSize
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -37,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -47,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.mobilebytelabs.remoteconfig.NATIVE_AD_TEMPLATE
 import com.mobilebytelabs.remoteconfig.NativeAdFormat
+import com.mobilebytelabs.remoteconfig.NativeAdSize
 import com.mobilebytelabs.remoteconfig.RConfigCore
 import com.mobilebytelabs.remoteconfig.RemoteConfig
 import com.mobilebytelabs.remoteconfig.dispatch.ActionDispatcher
@@ -119,7 +119,9 @@ fun RConfigNativeAd(
 }
 
 /** Not Compose state: remembering the pick must not trigger another composition. */
-private class ShownAd { var item: RemoteConfigItem? = null }
+private class ShownAd {
+    var item: RemoteConfigItem? = null
+}
 
 /** Renders one native ad as authored — also what a preview or a gallery uses. */
 @Composable
@@ -165,7 +167,15 @@ private fun NativeAdContent(
     // Fixed-size units keep their size on wide screens and centre themselves, like the ad units they mirror.
     val bounds = when (size) {
         NativeAdSize.LEADERBOARD -> Modifier.widthIn(max = 728.dp).height(90.dp)
-        NativeAdSize.MEDIUM -> if (ad.format == NativeAdFormat.CARD) Modifier.widthIn(max = 300.dp).height(250.dp) else Modifier
+
+        NativeAdSize.MEDIUM -> if (ad.format ==
+            NativeAdFormat.CARD
+        ) {
+            Modifier.widthIn(max = 300.dp).height(250.dp)
+        } else {
+            Modifier
+        }
+
         else -> Modifier
     }
 
@@ -217,16 +227,38 @@ private fun BannerAd(ad: AdFields, size: NativeAdSize, onClick: () -> Unit, onCl
                 maxLines = if (size == NativeAdSize.STANDARD || size == NativeAdSize.FULL_WIDTH) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (roomy) ad.body?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (ctaBelow) 2 else 1, overflow = TextOverflow.Ellipsis) }
+            if (roomy) {
+                ad.body?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = if (ctaBelow) 2 else 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
             if (ctaBelow && ad.cta != null) {
-                Button(onClick = onClick, colors = ButtonDefaults.buttonColors(containerColor = ad.accent), contentPadding = PaddingValues(horizontal = 16.dp), modifier = Modifier.padding(top = 8.dp).height(36.dp)) {
+                Button(
+                    onClick = onClick,
+                    colors = ButtonDefaults.buttonColors(containerColor = ad.accent),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    modifier = Modifier.padding(top = 8.dp).height(36.dp),
+                ) {
                     Text(ad.cta, maxLines = 1)
                 }
             }
         }
         if (ad.cta != null && !ctaBelow) {
-            if (roomy) Button(onClick = onClick, colors = ButtonDefaults.buttonColors(containerColor = ad.accent)) { Text(ad.cta, maxLines = 1) }
-            else FilledTonalButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 14.dp)) { Text(ad.cta, maxLines = 1) }
+            if (roomy) {
+                Button(onClick = onClick, colors = ButtonDefaults.buttonColors(containerColor = ad.accent)) {
+                    Text(ad.cta, maxLines = 1)
+                }
+            } else {
+                FilledTonalButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 14.dp)) {
+                    Text(ad.cta, maxLines = 1)
+                }
+            }
         }
         if (onClose != null) CloseButton(onClose)
     }
@@ -239,18 +271,61 @@ private fun CompactAd(ad: AdFields, size: NativeAdSize, onClick: () -> Unit) {
         verticalAlignment = if (size == NativeAdSize.LARGE) Alignment.Top else Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        AdIcon(ad.icon, when (size) { NativeAdSize.SMALL -> 40; NativeAdSize.LARGE -> 72; else -> 56 })
+        AdIcon(
+            ad.icon,
+            when (size) {
+                NativeAdSize.SMALL -> 40
+                NativeAdSize.LARGE -> 72
+                else -> 56
+            },
+        )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             AdLabel(ad.label)
-            Text(ad.headline, style = MaterialTheme.typography.titleMedium, maxLines = if (size == NativeAdSize.LARGE) 2 else 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                ad.headline,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = if (size ==
+                    NativeAdSize.LARGE
+                ) {
+                    2
+                } else {
+                    1
+                },
+                overflow = TextOverflow.Ellipsis,
+            )
             if (size != NativeAdSize.SMALL) {
-                ad.body?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (size == NativeAdSize.LARGE) 3 else 2, overflow = TextOverflow.Ellipsis) }
+                ad.body?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = if (size ==
+                            NativeAdSize.LARGE
+                        ) {
+                            3
+                        } else {
+                            2
+                        },
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             if (ad.cta != null) {
                 if (size == NativeAdSize.LARGE) {
-                    Button(onClick = onClick, colors = ButtonDefaults.buttonColors(containerColor = ad.accent), modifier = Modifier.padding(top = 6.dp)) { Text(ad.cta) }
+                    Button(
+                        onClick = onClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = ad.accent),
+                        modifier = Modifier.padding(top = 6.dp),
+                    ) {
+                        Text(ad.cta)
+                    }
                 } else {
-                    Text(ad.cta, style = MaterialTheme.typography.labelLarge, color = ad.accent, modifier = Modifier.padding(top = 2.dp))
+                    Text(
+                        ad.cta,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = ad.accent,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
                 }
             }
         }
@@ -263,10 +338,27 @@ private fun CardAd(ad: AdFields, size: NativeAdSize, onClick: () -> Unit) {
         // Thumbnail beside the text: a card that fits where a list row would.
         NativeAdSize.SMALL -> Row(Modifier.height(IntrinsicSize.Min)) {
             AdImage(ad.image, Modifier.width(112.dp).fillMaxHeight().heightIn(min = 112.dp))
-            Column(Modifier.weight(1f).padding(12.dp).padding(end = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                Modifier.weight(1f).padding(12.dp).padding(end = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 AdLabel(ad.label)
-                Text(ad.headline, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                ad.body?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                Text(
+                    ad.headline,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                ad.body?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 ad.cta?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = ad.accent) }
             }
         }
@@ -274,11 +366,25 @@ private fun CardAd(ad: AdFields, size: NativeAdSize, onClick: () -> Unit) {
         // The 300×250 medium rectangle: image fills what the text leaves.
         NativeAdSize.MEDIUM -> Column(Modifier.fillMaxSize()) {
             AdImage(ad.image, Modifier.fillMaxWidth().weight(1f))
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 AdLabel(ad.label)
-                Text(ad.headline, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    ad.headline,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (ad.cta != null) {
-                    Button(onClick = onClick, colors = ButtonDefaults.buttonColors(containerColor = ad.accent), contentPadding = PaddingValues(vertical = 4.dp), modifier = Modifier.fillMaxWidth().height(36.dp)) {
+                    Button(
+                        onClick = onClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = ad.accent),
+                        contentPadding = PaddingValues(vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth().height(36.dp),
+                    ) {
                         Text(ad.cta, style = MaterialTheme.typography.labelLarge)
                     }
                 }
@@ -290,9 +396,19 @@ private fun CardAd(ad: AdFields, size: NativeAdSize, onClick: () -> Unit) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 AdLabel(ad.label)
                 Text(ad.headline, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                ad.body?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                ad.body?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (ad.cta != null) {
-                    Button(onClick = onClick, colors = ButtonDefaults.buttonColors(containerColor = ad.accent), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                    Button(
+                        onClick = onClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = ad.accent),
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    ) {
                         Text(ad.cta)
                     }
                 }
@@ -312,20 +428,40 @@ private fun MediaAd(ad: AdFields, size: NativeAdSize, onClick: () -> Unit) {
     val tall = size == NativeAdSize.PORTRAIT || size == NativeAdSize.SQUARE
     Box(Modifier.fillMaxWidth().aspectRatio(ratio)) {
         AdImage(ad.image, Modifier.matchParentSize())
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)))))
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))),
+            ),
+        )
         Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(ad.label, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f))
             Text(
                 ad.headline,
                 style = if (tall) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
-                color = Color.White, fontWeight = FontWeight.SemiBold,
-                maxLines = if (size == NativeAdSize.WIDE) 1 else 2, overflow = TextOverflow.Ellipsis,
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = if (size == NativeAdSize.WIDE) 1 else 2,
+                overflow = TextOverflow.Ellipsis,
             )
             if (size != NativeAdSize.WIDE) {
-                ad.body?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f), maxLines = if (tall) 3 else 2, overflow = TextOverflow.Ellipsis) }
+                ad.body?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.9f),
+                        maxLines = if (tall) 3 else 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             if (ad.cta != null) {
-                Button(onClick = onClick, colors = ButtonDefaults.buttonColors(containerColor = ad.accent), modifier = if (tall) Modifier.fillMaxWidth() else Modifier) { Text(ad.cta) }
+                Button(
+                    onClick = onClick,
+                    colors = ButtonDefaults.buttonColors(containerColor = ad.accent),
+                    modifier = if (tall) Modifier.fillMaxWidth() else Modifier,
+                ) {
+                    Text(ad.cta)
+                }
             }
         }
     }
@@ -333,13 +469,25 @@ private fun MediaAd(ad: AdFields, size: NativeAdSize, onClick: () -> Unit) {
 
 @Composable
 private fun AdLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @Composable
 private fun AdImage(url: String?, modifier: Modifier) {
     val m = modifier.background(MaterialTheme.colorScheme.surfaceVariant)
-    if (url != null) AsyncImage(url, contentDescription = null, contentScale = ContentScale.Crop, modifier = m) else Box(m)
+    if (url !=
+        null
+    ) {
+        AsyncImage(url, contentDescription = null, contentScale = ContentScale.Crop, modifier = m)
+    } else {
+        Box(m)
+    }
 }
 
 @Composable

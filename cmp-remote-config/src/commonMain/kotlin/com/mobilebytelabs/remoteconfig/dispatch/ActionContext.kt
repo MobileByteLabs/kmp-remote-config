@@ -22,6 +22,4 @@ import com.mobilebytelabs.remoteconfig.model.RemoteConfigItem
  * cmp-remote-config-compose, where `internal` is not visible. Additive (a constructor is added, none
  * removed), and it lets a consumer construct one to unit-test their own handler.
  */
-class ActionContext public constructor(
-    public val config: RemoteConfigItem? = null,
-)
+class ActionContext public constructor(public val config: RemoteConfigItem? = null)

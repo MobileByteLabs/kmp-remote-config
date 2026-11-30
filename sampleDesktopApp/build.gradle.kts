@@ -28,8 +28,11 @@ compose.desktop {
     application {
         mainClass = "com.mobilebytesensei.rconfig.MainKt"
         // `run` otherwise launches with Gradle's own JDK (17) and dies on the Java 21 classes.
-        javaHome = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) }
-            .get().metadata.installationPath.asFile.absolutePath
+        javaHome =
+            javaToolchains
+                .launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) }
+                .get()
+                .metadata.installationPath.asFile.absolutePath
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "rconfig-sample"

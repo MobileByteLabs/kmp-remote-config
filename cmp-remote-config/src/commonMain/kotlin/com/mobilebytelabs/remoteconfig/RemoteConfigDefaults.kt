@@ -32,13 +32,23 @@ fun remoteConfigDefaults(build: RemoteConfigDefaultsBuilder.() -> Unit): JsonObj
 class RemoteConfigDefaultsBuilder internal constructor() {
     private val values = mutableMapOf<String, JsonElement>()
 
-    fun string(key: String, value: String) { values[key] = JsonPrimitive(value) }
-    fun boolean(key: String, value: Boolean) { values[key] = JsonPrimitive(value) }
-    fun long(key: String, value: Long) { values[key] = JsonPrimitive(value) }
-    fun double(key: String, value: Double) { values[key] = JsonPrimitive(value) }
+    fun string(key: String, value: String) {
+        values[key] = JsonPrimitive(value)
+    }
+    fun boolean(key: String, value: Boolean) {
+        values[key] = JsonPrimitive(value)
+    }
+    fun long(key: String, value: Long) {
+        values[key] = JsonPrimitive(value)
+    }
+    fun double(key: String, value: Double) {
+        values[key] = JsonPrimitive(value)
+    }
 
     /** For a `json`-typed parameter, whose shape only the consumer knows. */
-    fun json(key: String, value: JsonObject) { values[key] = value }
+    fun json(key: String, value: JsonObject) {
+        values[key] = value
+    }
 
     internal fun build(): JsonObject = JsonObject(values.toMap())
 }
@@ -54,7 +64,9 @@ class RemoteConfigDefaultsBuilder internal constructor() {
  */
 fun remoteConfigDefaultsFromJson(text: String): JsonObject =
     runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
-        ?: JsonObject(emptyMap()).also { Logger.w("RemoteConfigDefaults") { "defaults file is not a JSON object; ignored" } }
+        ?: JsonObject(emptyMap()).also {
+            Logger.w("RemoteConfigDefaults") { "defaults file is not a JSON object; ignored" }
+        }
 
 /**
  * Bundled defaults served from a URL — for web apps, which have no app bundle to read from.

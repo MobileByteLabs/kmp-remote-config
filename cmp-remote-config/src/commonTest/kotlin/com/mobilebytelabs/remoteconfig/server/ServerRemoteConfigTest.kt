@@ -25,7 +25,8 @@ class ServerRemoteConfigTest {
     private fun param(key: String, value: String, serverOnly: Boolean = false) =
         SnapshotParameter(key = key, type = "string", defaultValue = JsonPrimitive(value), serverOnly = serverOnly)
     private val experiment = SnapshotExperiment(
-        id = "e1", trafficPercent = 100.0,
+        id = "e1",
+        trafficPercent = 100.0,
         variants = listOf(
             SnapshotVariant("v-a", weight = 5000.0, values = JsonObject(mapOf("greeting" to JsonPrimitive("Hi")))),
             SnapshotVariant("v-b", weight = 5000.0, values = JsonObject(mapOf("greeting" to JsonPrimitive("Yo")))),
@@ -35,7 +36,8 @@ class ServerRemoteConfigTest {
     private fun rc(vararg answers: Any?): ServerRemoteConfig {
         val noNetwork = HttpClient(MockEngine { error("no network in this test") })
         var calls = 0
-        return ServerRemoteConfig(app, "rcp_test", noNetwork, defaults = mapOf("greeting" to "Hello", "limit" to 7)).apply {
+        val defaults = mapOf("greeting" to "Hello", "limit" to 7)
+        return ServerRemoteConfig(app, "rcp_test", noNetwork, defaults = defaults).apply {
             fetchSnapshot = {
                 when (val a = answers[minOf(calls++, answers.size - 1)]) {
                     is Exception -> throw a
@@ -47,7 +49,8 @@ class ServerRemoteConfigTest {
 
     @Test
     fun evaluates_server_only_values_and_falls_back_to_defaults_by_type() = runTest {
-        val rc = rc(ServerSnapshot(version = 3, parameters = listOf(param("llm_prompt", "terse", serverOnly = true), param("limit", "not a number"))))
+        val params = listOf(param("llm_prompt", "terse", serverOnly = true), param("limit", "not a number"))
+        val rc = rc(ServerSnapshot(version = 3, parameters = params))
         assertFailsWith<IllegalStateException> { rc.evaluate(ServerAudience()) }
         rc.init()
         val e = rc.evaluate(ServerAudience(platform = "web"))
@@ -74,10 +77,22 @@ class ServerRemoteConfigTest {
 
     @Test
     fun experiments_apply_and_exposures_and_goals_are_reported_per_device_with_retry() = runTest {
-        val rc = rc(ServerSnapshot(version = 1, parameters = listOf(param("greeting", "Hello")), experiments = listOf(experiment)))
+        val rc = rc(
+            ServerSnapshot(
+                version = 1,
+                parameters = listOf(param("greeting", "Hello")),
+                experiments = listOf(experiment),
+            ),
+        )
         val sent = mutableListOf<Pair<String, List<JsonObject>>>()
         var fail = true
-        rc.sendEvents = { d, events -> if (fail) { fail = false; error("offline") }; sent += d to events }
+        rc.sendEvents = { d, events ->
+            if (fail) {
+                fail = false
+                error("offline")
+            }
+            sent += d to events
+        }
         rc.init()
         val e = rc.evaluate(ServerAudience(device = "user-1"))
         assertEquals("e1", e.experimentKeys.single().experimentId)
@@ -100,11 +115,13 @@ class ServerRemoteConfigTest {
         val bodies = mutableListOf<JsonObject>()
         val auths = mutableListOf<String?>()
         var reply = """{"data":{"version":9,"environment":"dev","parameters":[],"experiments":[],"allocations":{}}}"""
-        val http = HttpClient(MockEngine { req ->
-            auths += req.headers[HttpHeaders.Authorization]
-            bodies += Json.parseToJsonElement((req.body as TextContent).text).jsonObject
-            respond(reply, headers = headersOf(HttpHeaders.ContentType, "application/json"))
-        })
+        val http = HttpClient(
+            MockEngine { req ->
+                auths += req.headers[HttpHeaders.Authorization]
+                bodies += Json.parseToJsonElement((req.body as TextContent).text).jsonObject
+                respond(reply, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            },
+        )
         val rc = ServerRemoteConfig(app, "rcp_abc", http, environment = "dev")
         rc.init()
         assertEquals(9, rc.evaluate(ServerAudience()).version)

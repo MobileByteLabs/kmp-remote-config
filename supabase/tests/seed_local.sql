@@ -36,6 +36,13 @@ INSERT INTO public.config (id, app_id, template_id, payload, display, is_enabled
 VALUES ('cccccccc-0000-0000-0000-0000000000e1','d0000000-0000-0000-0000-0000000000aa',
         'announcement','{"title":"Over","body":"expired"}','dialog',true, now() - interval '30 days', now() - interval '1 day')
   ON CONFLICT (id) DO NOTHING;
+-- Serve them: since the publish gate (026) /v1-configs reads only the latest PUBLISHED version,
+-- so seeded drafts alone reach nothing and every e2e config check sees an empty list.
+-- Once only, so a re-seed stays idempotent like every insert above.
+SELECT set_config('request.jwt.claims', '{"role":"service_role"}', false);
+SELECT public.publish('d0000000-0000-0000-0000-0000000000aa', 'seed', 'prod')
+ WHERE NOT EXISTS (SELECT 1 FROM public.config_version
+                    WHERE app_id = 'd0000000-0000-0000-0000-0000000000aa' AND environment = 'prod');
 -- 07: 90 days of analytics rollups for App A and a second product with none, so the dashboard's
 -- side-by-side view, range switch and "no events yet" state all have something to render.
 INSERT INTO public.app (id, owner_id, slug, display_name, platforms)

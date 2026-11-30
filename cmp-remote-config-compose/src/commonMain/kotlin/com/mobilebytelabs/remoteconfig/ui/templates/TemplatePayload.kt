@@ -22,16 +22,13 @@ internal class TemplatePayload(private val json: JsonObject) {
 
     fun string(key: String, fallback: String): String = string(key) ?: fallback
 
-    fun bool(key: String, fallback: Boolean = false): Boolean =
-        (json[key] as? JsonPrimitive)?.booleanOrNull ?: fallback
+    fun bool(key: String, fallback: Boolean = false): Boolean = (json[key] as? JsonPrimitive)?.booleanOrNull ?: fallback
 
-    fun int(key: String, fallback: Int): Int =
-        (json[key] as? JsonPrimitive)?.intOrNull ?: fallback
+    fun int(key: String, fallback: Int): Int = (json[key] as? JsonPrimitive)?.intOrNull ?: fallback
 
     /** String arrays — `benefits`, `items`, `regions`. Non-string entries are skipped, not fatal. */
-    fun strings(key: String): List<String> =
-        (json[key] as? JsonArray)
-            ?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
-            ?.filter { it.isNotBlank() }
-            ?: emptyList()
+    fun strings(key: String): List<String> = (json[key] as? JsonArray)
+        ?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+        ?.filter { it.isNotBlank() }
+        ?: emptyList()
 }

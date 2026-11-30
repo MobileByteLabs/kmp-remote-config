@@ -1,5 +1,6 @@
 "use server"
 
+import { planLimitMessage } from "@/lib/plan"
 import { redirect } from "next/navigation"
 import { requireUser } from "@/lib/require-user"
 import { slugify } from "@/lib/slug"
@@ -32,6 +33,8 @@ export async function createApp(formData: FormData) {
     if (error.code === "23505") {
       return { error: `You already have an app whose slug is "${slug}". Pick a different name.` }
     }
+    const limit = planLimitMessage(error)
+    if (limit) return { error: limit }
     return { error: "Could not create the app." }
   }
 

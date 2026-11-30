@@ -1,9 +1,8 @@
 package com.mobilebytesensei.rconfig
 
+import androidx.compose.runtime.Composable
 import com.mobilebytelabs.remoteconfig.local.DeviceIdProvider
 import com.mobilebytelabs.remoteconfig.local.appSettings
-
-import androidx.compose.runtime.Composable
 import io.ktor.client.HttpClient
 
 /**
@@ -52,12 +51,7 @@ internal fun requireConfig(): SampleRemoteConfig =
  * caller who forgets the digest gets a silent serve-your-own-defaults failure rather than an
  * error — which is exactly what happened to this sample before the SDK took the job over.
  */
-fun initRemoteConfig(
-    publishableKey: String,
-    platform: String,
-    appVersion: String,
-    httpClient: HttpClient,
-) {
+fun initRemoteConfig(publishableKey: String, platform: String, appVersion: String, httpClient: HttpClient) {
     // Once per PROCESS. An Activity's onCreate runs again whenever it is re-created while the process
     // lives — Back then reopen, a notification tap — and a second startKoin threw
     // KoinApplicationAlreadyStartedException: "keeps stopping" (found on device, sub-plan 04).

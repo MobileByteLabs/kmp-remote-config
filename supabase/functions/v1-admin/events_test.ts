@@ -26,3 +26,10 @@ Deno.test("UI kinds, malformed events, empty and oversized batches are refused",
   assertEquals(normaliseServerEvents({ device_id: "d", events: many }), null);
   assertEquals(normaliseServerEvents(null), null);
 });
+
+Deno.test("only the plan-limit check_violation is passed through as a refusal", async () => {
+  const { isPlanLimit } = await import("./events.ts");
+  assertEquals(isPlanLimit({ code: "23514", message: "plan limit: your plan includes 5 app(s) and you own 5." }), true);
+  assertEquals(isPlanLimit({ code: "23514", message: "new row violates check constraint" }), false);
+  assertEquals(isPlanLimit({ code: "57014", message: "plan limit: timeout" }), false);
+});

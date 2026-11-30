@@ -8,12 +8,12 @@ import com.mobilebytelabs.kmptoolkit.appreview.AppReview
 import com.mobilebytelabs.kmptoolkit.appreview.AppReviewCapabilities
 import com.mobilebytelabs.kmptoolkit.appreview.testing.FakeAppReviewManager
 import com.mobilebytelabs.kmptoolkit.openurl.testing.FakeUrlLauncher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import com.mobilebytelabs.remoteconfig.dispatch.ActionDispatcher
 import com.mobilebytelabs.remoteconfig.dispatch.ActionHandler
 import com.mobilebytelabs.remoteconfig.model.ActionType
 import com.mobilebytelabs.remoteconfig.model.RemoteConfigItem
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlin.test.AfterTest
@@ -52,15 +52,14 @@ class CtaWiringTest {
         ActionDispatcher.resetLauncher()
     }
 
-    private fun item(template: String, payload: String, display: String = "dialog") =
-        RemoteConfigItem(
-            id = "wiring-$template",
-            template = template,
-            payload = json.decodeFromString<JsonObject>(payload),
-            display = display,
-            isDismissible = true,
-            requiresAck = false,
-        )
+    private fun item(template: String, payload: String, display: String = "dialog") = RemoteConfigItem(
+        id = "wiring-$template",
+        template = template,
+        payload = json.decodeFromString<JsonObject>(payload),
+        display = display,
+        isDismissible = true,
+        requiresAck = false,
+    )
 
     @Test
     fun an_announcement_cta_opens_the_url_the_operator_typed() {

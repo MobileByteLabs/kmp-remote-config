@@ -30,8 +30,10 @@ import kotlin.test.assertTrue
  */
 class HeadlessContractTest {
 
-    private fun engine(body: String = """{"schema_version":1,"configs":[],"parameters":{}}""", status: HttpStatusCode = HttpStatusCode.OK) =
-        MockEngine { respond(body, status, headersOf(HttpHeaders.ContentType, "application/json")) }
+    private fun engine(
+        body: String = """{"schema_version":1,"configs":[],"parameters":{}}""",
+        status: HttpStatusCode = HttpStatusCode.OK,
+    ) = MockEngine { respond(body, status, headersOf(HttpHeaders.ContentType, "application/json")) }
 
     private fun config(client: HttpClient = HttpClient(engine())) = HeadlessConfig(
         publishableKey = "rck_test_headless",
@@ -79,7 +81,14 @@ class HeadlessContractTest {
 
     @Test
     fun a_successful_fetch_replaces_the_defaults() = runTest {
-        val c = config(HttpClient(engine("""{"schema_version":1,"configs":[],"parameters":{"maintenance_mode":true,"rate_limit_per_minute":5,"feature_tier":"pro"}}""")))
+        val c =
+            config(
+                HttpClient(
+                    engine(
+                        """{"schema_version":1,"configs":[],"parameters":{"maintenance_mode":true,"rate_limit_per_minute":5,"feature_tier":"pro"}}""",
+                    ),
+                ),
+            )
         assertNull(c.refresh(), "a 200 should report no failure")
         assertTrue(c.maintenanceMode)
         assertEquals(5L, c.rateLimitPerMinute)

@@ -17,7 +17,7 @@ fun main() {
     //
     // The env var still wins, so pointing the sample at another app needs no edit.
     val publishableKey = System.getenv("RCONFIG_PUBLISHABLE_KEY")
-        ?: sampleKey
+        ?: SAMPLE_KEY
 
     initRemoteConfig(
         publishableKey = publishableKey,
@@ -37,7 +37,11 @@ fun main() {
             System.getenv("RCONFIG_CAPTURE")?.let { path ->
                 androidx.compose.runtime.LaunchedEffect(Unit) {
                     kotlinx.coroutines.delay(12_000)
-                    javax.imageio.ImageIO.write(java.awt.Robot().createScreenCapture(window.bounds), "png", java.io.File(path))
+                    javax.imageio.ImageIO.write(
+                        java.awt.Robot().createScreenCapture(window.bounds),
+                        "png",
+                        java.io.File(path),
+                    )
                     println("captured $path")
                 }
             }

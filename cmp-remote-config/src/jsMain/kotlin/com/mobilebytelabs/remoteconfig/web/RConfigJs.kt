@@ -2,11 +2,11 @@
 
 package com.mobilebytelabs.remoteconfig.web
 
-import com.mobilebytelabs.remoteconfig.isInline
 import com.mobilebytelabs.remoteconfig.ConfigUpdate
 import com.mobilebytelabs.remoteconfig.ConfigUpdateListener
 import com.mobilebytelabs.remoteconfig.RConfigCore
 import com.mobilebytelabs.remoteconfig.RConfigOptions
+import com.mobilebytelabs.remoteconfig.isInline
 import com.mobilebytelabs.remoteconfig.model.RemoteConfigItem
 import com.mobilebytelabs.remoteconfig.network.ConfigEvent
 import com.mobilebytelabs.remoteconfig.network.ConfigFetchResult
@@ -74,7 +74,10 @@ class RConfig(publishableKey: String, packageName: String, appVersion: String, o
     }
 
     /** Send queued analytics now — call on `visibilitychange` → hidden. */
-    fun flushEvents(): Promise<Boolean> = GlobalScope.promise { rc.flushEvents(); true }
+    fun flushEvents(): Promise<Boolean> = GlobalScope.promise {
+        rc.flushEvents()
+        true
+    }
 
     fun setCustomSignals(signals: dynamic) = core.signals.set(objectToMap(signals))
 
@@ -87,11 +90,14 @@ class RConfig(publishableKey: String, packageName: String, appVersion: String, o
         key = "rc_web_ui_event_queue",
     )
 
-    internal suspend fun fetchTemplates(screen: String?): Boolean =
-        when (val r = core.service.fetchConfigs(screen)) {
-            is ConfigFetchResult.Success -> { delivered = r.envelope.configs; true }
-            else -> false
+    internal suspend fun fetchTemplates(screen: String?): Boolean = when (val r = core.service.fetchConfigs(screen)) {
+        is ConfigFetchResult.Success -> {
+            delivered = r.envelope.configs
+            true
         }
+
+        else -> false
+    }
 
     /** The template the device-side rules (caps, dismissals, cooldown) let through, highest priority first. */
     internal fun winner(): RemoteConfigItem? =
@@ -105,7 +111,9 @@ class RConfig(publishableKey: String, packageName: String, appVersion: String, o
             "dismiss" -> core.store.markDismissed(item.id)
         }
         GlobalScope.launch {
-            uiEvents.enqueue(ConfigEvent(eventId = "${item.id}-$type-$now", configId = item.id, type = type, at = isoNow()))
+            uiEvents.enqueue(
+                ConfigEvent(eventId = "${item.id}-$type-$now", configId = item.id, type = type, at = isoNow()),
+            )
             uiEvents.flush(force = true)
         }
     }

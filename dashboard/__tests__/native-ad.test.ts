@@ -15,8 +15,8 @@ describe("native ad sizes", () => {
   it("match the SDK's NativeAdFormat (order included — the first is the default)", () => {
     const kt = readFileSync(join(ROOT, "cmp-remote-config/src/commonMain/kotlin/com/mobilebytelabs/remoteconfig/NativeAds.kt"), "utf8")
     const enumValue = Object.fromEntries([...kt.matchAll(/^\s+([A-Z_]+)\("([a-z_]+)"\),?$/gm)].map((m) => [m[1], m[2]]))
-    const fromKt = Object.fromEntries([...kt.matchAll(/([A-Z]+)\("(\w+)", listOf\(([^)]*)\)\)/g)].map((m) =>
-      [m[2], m[3].split(",").map((s) => enumValue[s.trim().replace("NativeAdSize.", "")])]))
+    const fromKt = Object.fromEntries([...kt.matchAll(/([A-Z]+)\(\s*"(\w+)",\s*listOf\(([^)]*)\),?\s*\)/g)].map((m) =>
+      [m[2], m[3].split(",").map((s) => s.trim()).filter(Boolean).map((s) => enumValue[s.replace("NativeAdSize.", "")])]))
     expect(fromKt).toEqual(NATIVE_AD_SIZES)
   })
 

@@ -20,10 +20,13 @@ enum class FetchStatus {
     /** This install has never attempted a fetch. */
     NO_FETCH_YET,
     SUCCESS,
+
     /** The server refused (bad key, package mismatch…) or the network failed. Active values are kept. */
     FAILURE,
+
     /** Skipped: the server's minimum fetch interval has not elapsed. No request was made. */
     THROTTLED,
+
     /** Skipped: the app's kill switch is off. No request was made. */
     DISABLED,
 }

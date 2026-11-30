@@ -93,13 +93,18 @@ class RealtimeChannel(
         send: suspend (String) -> Unit,
         onJoined: () -> Unit,
     ) = coroutineScope {
-        send(frame("realtime:$topic", "phx_join", "1") {
-            putJsonObject("config") {
-                putJsonObject("broadcast") { put("self", false); put("ack", false) }
-                putJsonObject("presence") { put("key", "") }
-                put("private", false)
-            }
-        })
+        send(
+            frame("realtime:$topic", "phx_join", "1") {
+                putJsonObject("config") {
+                    putJsonObject("broadcast") {
+                        put("self", false)
+                        put("ack", false)
+                    }
+                    putJsonObject("presence") { put("key", "") }
+                    put("private", false)
+                }
+            },
+        )
         val heartbeat = launch {
             var ref = 2
             while (isActive) {
@@ -116,25 +121,31 @@ class RealtimeChannel(
                     isConnected = true
                     onJoined()
                 }
+
                 "broadcast" -> {
                     val body = msg["payload"]?.jsonObject?.get("payload")?.jsonObject ?: continue
                     val version = runCatching { body["version"]!!.jsonPrimitive.int }.getOrNull() ?: continue
                     val keys = body["changed_keys"]?.jsonArray?.map { it.jsonPrimitive.content }?.toSet().orEmpty()
                     onUpdate(version, keys)
                 }
+
                 "phx_error", "phx_close" -> break
             }
         }
         heartbeat.cancel()
     }
 
-    private fun frame(topic: String, event: String, ref: String, payload: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit) =
-        buildJsonObject {
-            put("topic", topic)
-            put("event", event)
-            putJsonObject("payload", payload)
-            put("ref", ref)
-        }.toString()
+    private fun frame(
+        topic: String,
+        event: String,
+        ref: String,
+        payload: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit,
+    ) = buildJsonObject {
+        put("topic", topic)
+        put("event", event)
+        putJsonObject("payload", payload)
+        put("ref", ref)
+    }.toString()
 
     private companion object {
         const val TAG = "RealtimeChannel"
@@ -152,11 +163,13 @@ internal fun reconnectDelayMs(failures: Int, random: Random): Long {
 /** Production wiring: a WebSockets-enabled copy of the app's client, sharing its engine. */
 internal fun ktorConnector(httpClient: HttpClient): RealtimeConnector {
     val client = httpClient.config { install(WebSockets) }
-    return { url, session -> client.webSocket(url) {
-        val incoming = this@webSocket.incoming
-        val texts = produce {
-            for (f in incoming) if (f is Frame.Text) send(f.readText())
+    return { url, session ->
+        client.webSocket(url) {
+            val incoming = this@webSocket.incoming
+            val texts = produce {
+                for (f in incoming) if (f is Frame.Text) send(f.readText())
+            }
+            session(texts) { outgoing.send(Frame.Text(it)) }
         }
-        session(texts) { outgoing.send(Frame.Text(it)) }
-    } }
+    }
 }

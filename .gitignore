@@ -91,9 +91,9 @@ temp/
 *.tmp
 *.bak
 
-# npm (if using Kotlin/JS)
+# npm. Lockfiles are COMMITTED: CI and scripts/npm-release.sh install with `npm ci`, which refuses
+# to run without one.
 node_modules/
-package-lock.json
 
 # Documentation build
 docs/_build/

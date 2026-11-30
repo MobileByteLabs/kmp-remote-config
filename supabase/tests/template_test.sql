@@ -2,7 +2,8 @@ DO $$
 DECLARE n int;
 BEGIN
   SELECT count(*) INTO n FROM public.template WHERE is_builtin;
-  IF n <> 15 THEN RAISE EXCEPTION 'FAIL: expected 15 builtin templates, found %', n; END IF;
+  -- 16 since 045 added native_ad.
+  IF n <> 16 THEN RAISE EXCEPTION 'FAIL: expected 16 builtin templates, found %', n; END IF;
 
   -- feature_flag renders nothing: the model must not assume every config has a surface.
   IF (SELECT renders_ui FROM public.template WHERE id = 'feature_flag') THEN
@@ -40,10 +41,15 @@ END $$;
 -- The SDK's DisplayType knows dialog/fullscreen/banner/bottom_sheet and falls back to
 -- DIALOG for anything else, so a template declaring an unrenderable display would draw the
 -- wrong thing on device with nothing reporting it. Two builtins shipped `inline`.
+-- Since 045/050: SDK 5.0.0+ renders `inline` only in RConfigNativeAd slots, so `inline` is legal
+-- exactly on templates whose min_sdk_version is 5 or later — and refused on any other.
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM public.template WHERE 'inline' = ANY(allowed_displays)) THEN
-    RAISE EXCEPTION 'FAIL: a template still declares inline, which the SDK renders as a DIALOG';
+  IF EXISTS (SELECT 1 FROM public.template WHERE 'inline' = ANY(allowed_displays) AND min_sdk_version !~ '^([5-9]|[1-9][0-9]+)\.') THEN
+    RAISE EXCEPTION 'FAIL: a template below SDK 5 declares inline, which those apps render as a DIALOG';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.template WHERE id = 'native_ad' AND allowed_displays = ARRAY['inline'] AND min_sdk_version = '5.0.0') THEN
+    RAISE EXCEPTION 'FAIL: native_ad is no longer inline-only at SDK 5.0.0';
   END IF;
 
   -- The constraint, not just the cleanup: a template created through the API must be
@@ -61,5 +67,5 @@ BEGIN
     RAISE EXCEPTION 'FAIL: feature_flag no longer declares {none}; the closure constraint has broken value-only templates';
   END IF;
 
-  RAISE NOTICE 'PASS: every declared display is one the SDK can render';
+  RAISE NOTICE 'PASS: every declared display is one the SDK can render (inline only from SDK 5.0.0)';
 END $$;

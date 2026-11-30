@@ -8,17 +8,17 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlin.test.assertFalse
 import kotlinx.coroutines.test.runTest
-import kotlin.test.assertNull
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -206,8 +206,12 @@ class RemoteConfigServiceTest {
             respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         }
         val svc = RemoteConfigService(
-            baseUrl = "https://example.supabase.co/functions/v1", publishableKey = "rck_test_abc",
-            packageName = "com.lumen.photos", platform = "android", appVersion = "4.3.0", httpClient = HttpClient(engine),
+            baseUrl = "https://example.supabase.co/functions/v1",
+            publishableKey = "rck_test_abc",
+            packageName = "com.lumen.photos",
+            platform = "android",
+            appVersion = "4.3.0",
+            httpClient = HttpClient(engine),
         )
         svc.fetchConfigs(screen = null)
         svc.fetchConfigs(screen = null)

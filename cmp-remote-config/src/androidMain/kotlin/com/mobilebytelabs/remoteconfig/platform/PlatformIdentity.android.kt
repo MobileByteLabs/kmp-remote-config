@@ -29,15 +29,23 @@ internal actual fun platformSigningDigestSha1(): String? = signingCertDigest("SH
 private fun signingCertDigest(algorithm: String): String? = runCatching {
     val ctx = RemoteConfigContext.get() ?: return@runCatching null
     val pm = ctx.packageManager
+
     @Suppress("DEPRECATION")
     val flags =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES
-        else PackageManager.GET_SIGNATURES
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            PackageManager.GET_SIGNATURES
+        }
     val info = pm.getPackageInfo(ctx.packageName, flags)
+
     @Suppress("DEPRECATION")
     val signature =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.signingInfo?.apkContentsSigners?.firstOrNull()
-        else info.signatures?.firstOrNull()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.apkContentsSigners?.firstOrNull()
+        } else {
+            info.signatures?.firstOrNull()
+        }
     val der = signature?.toByteArray() ?: return@runCatching null
     MessageDigest.getInstance(algorithm).digest(der).joinToString(":") { "%02X".format(it) }
 }.getOrNull()
@@ -56,7 +64,9 @@ private fun signingCertDigest(algorithm: String): String? = runCatching {
  */
 internal object RemoteConfigContext {
     @Volatile private var appContext: Context? = null
-    internal fun set(context: Context) { appContext = context.applicationContext }
+    internal fun set(context: Context) {
+        appContext = context.applicationContext
+    }
     internal fun get(): Context? = appContext
 }
 
@@ -87,6 +97,7 @@ internal actual fun platformAppVersion(): String? {
 internal actual fun platformBuildNumber(): String? {
     val ctx = RemoteConfigContext.get() ?: return null
     val info = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+
     @Suppress("DEPRECATION")
     val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
     return code.toString()

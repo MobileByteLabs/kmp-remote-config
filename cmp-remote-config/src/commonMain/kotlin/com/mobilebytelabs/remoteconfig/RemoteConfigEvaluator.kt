@@ -18,9 +18,7 @@ import io.ktor.util.date.GMTDate
  * What remains is what only the device knows: how many times this install has seen a config,
  * whether the user dismissed it, and whether its cooldown has elapsed.
  */
-class RemoteConfigEvaluator(
-    private val localStore: RemoteConfigLocalStore,
-) {
+class RemoteConfigEvaluator(private val localStore: RemoteConfigLocalStore) {
     fun evaluate(
         configs: List<RemoteConfigItem>,
         serverImpressions: Map<String, DeviceImpression> = emptyMap(),
@@ -53,15 +51,13 @@ class RemoteConfigEvaluator(
     }
 
     /** Dismissal is sticky across devices: either side having recorded it is enough. */
-    private fun isDismissed(
-        config: RemoteConfigItem,
-        serverImpressions: Map<String, DeviceImpression>,
-    ): Boolean = localStore.isDismissed(config.id) || (serverImpressions[config.id]?.dismissed == true)
+    private fun isDismissed(config: RemoteConfigItem, serverImpressions: Map<String, DeviceImpression>): Boolean =
+        localStore.isDismissed(config.id) || (serverImpressions[config.id]?.dismissed == true)
 
     private fun passesCooldown(config: RemoteConfigItem, currentTimeMs: Long): Boolean {
         if (config.cooldownHours <= 0) return true
         val last = localStore.getLastShownMs(config.id)
-        if (last <= 0L) return true  // never shown
+        if (last <= 0L) return true // never shown
         return currentTimeMs - last >= config.cooldownHours * MS_PER_HOUR
     }
 

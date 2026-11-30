@@ -60,10 +60,7 @@ internal val TEMPLATE_BODIES: Map<String, TemplateBody> = mapOf(
 internal fun hasDesignedBody(templateId: String): Boolean = TEMPLATE_BODIES.containsKey(templateId)
 
 @Composable
-internal fun DesignedTemplateBody(
-    item: RemoteConfigItem,
-    actions: TemplateActions,
-): Boolean {
+internal fun DesignedTemplateBody(item: RemoteConfigItem, actions: TemplateActions): Boolean {
     val body = TEMPLATE_BODIES[item.template] ?: return false
     body(item, TemplatePayload(item.payload), actions)
     return true

@@ -55,28 +55,98 @@ private fun spec(item: RemoteConfigItem): Spec {
     fun list(k: String) = (p[k] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
     fun window(a: String, b: String) = listOfNotNull(s(a), s(b)).takeIf { it.isNotEmpty() }?.joinToString(" → ")
     return when (item.template) {
-        "announcement" -> Spec(s("title", "Announcement"), s("body"), s("image_url"), primary = s("cta_label", "Got it") to (s("cta_action") ?: "dismiss"))
+        "announcement" -> Spec(
+            s("title", "Announcement"),
+            s("body"),
+            s("image_url"),
+            primary =
+            s("cta_label", "Got it") to (s("cta_action") ?: "dismiss"),
+        )
+
         "update_available" -> Spec(
             if ((p["forced"] as? JsonPrimitive)?.booleanOrNull == true) "Update required" else "Update available",
-            s("release_notes"), meta = s("current_version")?.let { "You have $it" }, primary = "Update" to s("store_url")?.let { "url:$it" },
+            s("release_notes"),
+            meta = s("current_version")?.let { "You have $it" },
+            primary =
+            "Update" to s("store_url")?.let { "url:$it" },
         )
-        "policy_update" -> Spec(s("title", "Our terms are changing"), s("summary"), meta = s("effective_at")?.let { "Effective $it" },
-            primary = "Read the policy" to s("policy_url")?.let { "url:$it" })
-        "paywall_upsell" -> Spec(s("headline", "Go further with Pro"), items = list("benefits"), meta = s("price_text"),
-            primary = s("cta_label", "Subscribe") to (s("cta_action") ?: "premium"))
-        "incident_outage" -> Spec(s("title", "Service notice"), s("body"), meta = window("window_start", "window_end"),
-            primary = s("status_url")?.let { "Status page" to "url:$it" }, tone = s("severity", "info"))
-        "survey_nps" -> Spec(s("question", "How likely are you to recommend us?"), s("follow_up"),
-            scale = ((p["scale_min"] as? JsonPrimitive)?.intOrNull ?: 0)..((p["scale_max"] as? JsonPrimitive)?.intOrNull ?: 10))
+
+        "policy_update" -> Spec(
+            s("title", "Our terms are changing"),
+            s("summary"),
+            meta = s("effective_at")?.let {
+                "Effective $it"
+            },
+            primary = "Read the policy" to s("policy_url")?.let { "url:$it" },
+        )
+
+        "paywall_upsell" -> Spec(
+            s("headline", "Go further with Pro"),
+            items = list("benefits"),
+            meta = s("price_text"),
+            primary = s("cta_label", "Subscribe") to (s("cta_action") ?: "premium"),
+        )
+
+        "incident_outage" -> Spec(
+            s("title", "Service notice"),
+            s("body"),
+            meta = window("window_start", "window_end"),
+            primary = s("status_url")?.let { "Status page" to "url:$it" },
+            tone = s("severity", "info"),
+        )
+
+        "survey_nps" -> Spec(
+            s("question", "How likely are you to recommend us?"),
+            s("follow_up"),
+            scale =
+            ((p["scale_min"] as? JsonPrimitive)?.intOrNull ?: 0)..((p["scale_max"] as? JsonPrimitive)?.intOrNull ?: 10),
+        )
+
         "whats_new" -> Spec(s("version")?.let { "Version $it" } ?: "What's new", items = list("items"))
-        "promo_offer" -> Spec(s("headline", "A limited-time offer"), s("body"), code = s("offer_code"), meta = s("expires_at")?.let { "Ends $it" },
-            primary = s("cta_label", "Claim offer") to (s("cta_action") ?: "url"))
+
+        "promo_offer" -> Spec(
+            s("headline", "A limited-time offer"),
+            s("body"),
+            code = s("offer_code"),
+            meta = s("expires_at")?.let {
+                "Ends $it"
+            },
+            primary = s("cta_label", "Claim offer") to (s("cta_action") ?: "url"),
+        )
+
         "information" -> Spec(s("title", "A quick heads-up"), s("body"), tone = s("severity", "info"))
-        "notification" -> Spec(s("title", "Update"), s("body"), primary = s("cta_label", "View") to (s("cta_action") ?: "deeplink"))
-        "maintenance" -> Spec(s("title", "Back shortly"), s("body"), meta = window("window_start", "window_end"), tone = "warning")
-        "geo_notice" -> Spec(s("title", "A note for your region"), s("body"), meta = list("regions").takeIf { it.isNotEmpty() }?.joinToString(", "))
+
+        "notification" -> Spec(
+            s("title", "Update"),
+            s("body"),
+            primary =
+            s("cta_label", "View") to (s("cta_action") ?: "deeplink"),
+        )
+
+        "maintenance" -> Spec(
+            s("title", "Back shortly"),
+            s("body"),
+            meta = window("window_start", "window_end"),
+            tone = "warning",
+        )
+
+        "geo_notice" -> Spec(
+            s("title", "A note for your region"),
+            s("body"),
+            meta = list("regions").takeIf {
+                it.isNotEmpty()
+            }?.joinToString(", "),
+        )
+
         "onboarding_tip" -> Spec(s("title", "Did you know?"), s("body"))
-        "rating_prompt" -> Spec(s("title", "Enjoying the app?"), s("body"), primary = "Rate" to s("store_url")?.let { "url:$it" })
+
+        "rating_prompt" -> Spec(
+            s("title", "Enjoying the app?"),
+            s("body"),
+            primary =
+            "Rate" to s("store_url")?.let { "url:$it" },
+        )
+
         else -> Spec(s("title", item.template), s("body"))
     }
 }
@@ -90,7 +160,9 @@ private fun show(container: HTMLElement, rc: RConfig, item: RemoteConfigItem) {
             setAttribute("role", "dialog")
             setAttribute("aria-modal", "true")
             setAttribute("aria-labelledby", "rc-title-${item.id}")
-        } else setAttribute("role", "status")
+        } else {
+            setAttribute("role", "status")
+        }
     }
     val root = if (overlay) el("div", "rc-backdrop").apply { appendChild(card) } else card
 
@@ -99,33 +171,54 @@ private fun show(container: HTMLElement, rc: RConfig, item: RemoteConfigItem) {
         root.remove()
     }
 
-    spec.image?.let { card.appendChild(el("img", "rc-image").apply { setAttribute("src", it); setAttribute("alt", "") }) }
+    spec.image?.let {
+        card.appendChild(
+            el("img", "rc-image").apply {
+                setAttribute("src", it)
+                setAttribute("alt", "")
+            },
+        )
+    }
     card.appendChild(el("h2", "rc-title", spec.title).apply { id = "rc-title-${item.id}" })
     spec.body?.let { card.appendChild(el("p", "rc-body", it)) }
-    if (spec.items.isNotEmpty()) card.appendChild(el("ul", "rc-list").apply { spec.items.forEach { appendChild(el("li", text = it)) } })
+    if (spec.items.isNotEmpty()) {
+        card.appendChild(
+            el("ul", "rc-list").apply {
+                spec.items.forEach { appendChild(el("li", text = it)) }
+            },
+        )
+    }
     spec.code?.let { card.appendChild(el("code", "rc-code", it)) }
     spec.meta?.let { card.appendChild(el("p", "rc-meta", it)) }
 
     val actions = el("div", "rc-actions")
     spec.scale?.let { range ->
-        val row = el("div", "rc-scale").apply { setAttribute("role", "group"); setAttribute("aria-label", spec.title) }
+        val row = el("div", "rc-scale").apply {
+            setAttribute("role", "group")
+            setAttribute("aria-label", spec.title)
+        }
         range.forEach { n ->
-            row.appendChild(button("$n", "rc-score") {
-                val params: dynamic = js("({})")
-                params.score = n
-                rc.logEvent("survey_nps_response", params)
-                rc.report(item, "action"); close(permanent = true)
-            })
+            row.appendChild(
+                button("$n", "rc-score") {
+                    val params: dynamic = js("({})")
+                    params.score = n
+                    rc.logEvent("survey_nps_response", params)
+                    rc.report(item, "action")
+                    close(permanent = true)
+                },
+            )
         }
         card.appendChild(row)
     }
     if (item.isDismissible) actions.appendChild(button("Not now", "rc-secondary") { close(permanent = true) })
     spec.primary?.let { (label, action) ->
-        actions.appendChild(button(label, "rc-primary") {
-            rc.report(item, "action")
-            perform(action)
-            close(permanent = true)
-        })
+        actions.appendChild(
+            button(label, "rc-primary") {
+                rc.report(item, "action")
+                perform(action)
+                close(permanent = true)
+            },
+        )
     }
     card.appendChild(actions)
 
@@ -157,14 +250,23 @@ private fun trapFocus(dialog: HTMLElement, onEscape: () -> Unit) {
     dialog.addEventListener("keydown", { e ->
         val k = e as KeyboardEvent
         when (k.key) {
-            "Escape" -> { onEscape(); previous?.focus() }
+            "Escape" -> {
+                onEscape()
+                previous?.focus()
+            }
+
             "Tab" -> {
                 val all = focusables()
                 if (all.length == 0) return@addEventListener
                 val first = all.item(0) as HTMLElement
                 val last = all.item(all.length - 1) as HTMLElement
-                if (k.shiftKey && document.activeElement == first) { last.focus(); k.preventDefault() }
-                else if (!k.shiftKey && document.activeElement == last) { first.focus(); k.preventDefault() }
+                if (k.shiftKey && document.activeElement == first) {
+                    last.focus()
+                    k.preventDefault()
+                } else if (!k.shiftKey && document.activeElement == last) {
+                    first.focus()
+                    k.preventDefault()
+                }
             }
         }
     })
@@ -188,7 +290,12 @@ private var stylesInjected = false
 private fun injectStyles() {
     if (stylesInjected) return
     stylesInjected = true
-    document.head?.appendChild(el("style").apply { setAttribute("data-rconfig", ""); textContent = RCONFIG_CSS })
+    document.head?.appendChild(
+        el("style").apply {
+            setAttribute("data-rconfig", "")
+            textContent = RCONFIG_CSS
+        },
+    )
 }
 
 private const val RCONFIG_CSS = """

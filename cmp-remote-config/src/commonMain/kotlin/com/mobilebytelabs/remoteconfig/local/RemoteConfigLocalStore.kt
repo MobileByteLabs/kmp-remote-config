@@ -2,17 +2,13 @@ package com.mobilebytelabs.remoteconfig.local
 
 import com.mobilebytelabs.remoteconfig.model.RemoteConfigItem
 import com.mobilebytelabs.remoteconfig.model.SdkSettings
-import kotlinx.serialization.json.JsonObject
 import com.russhwolf.settings.Settings
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
 class RemoteConfigLocalStore(private val settings: Settings = defaultSettings()) {
-    /**
-     * When this install first ran the SDK, recorded on the first call and returned unchanged ever
-     * after — the `first_open` targeting signal ("users who installed after the redesign").
-     */
     /** The persisted analytics outbox shares this store's [Settings]. */
     fun eventQueue(
         clock: () -> Long,
@@ -21,6 +17,10 @@ class RemoteConfigLocalStore(private val settings: Settings = defaultSettings())
         key: String = com.mobilebytelabs.remoteconfig.analytics.EventQueue.KEY,
     ) = com.mobilebytelabs.remoteconfig.analytics.EventQueue(settings, clock, post, backoffBaseSeconds, key)
 
+    /**
+     * When this install first ran the SDK, recorded on the first call and returned unchanged ever
+     * after — the `first_open` targeting signal ("users who installed after the redesign").
+     */
     fun firstOpenMs(nowMs: Long): Long =
         settings.getLongOrNull(KEY_FIRST_OPEN) ?: nowMs.also { settings.putLong(KEY_FIRST_OPEN, it) }
 
@@ -87,7 +87,9 @@ class RemoteConfigLocalStore(private val settings: Settings = defaultSettings())
     /** The experiment variants behind the active values, so exposures after a restart still count. */
     fun loadExperiments(): List<com.mobilebytelabs.remoteconfig.model.ExperimentKey> =
         settings.getStringOrNull(KEY_EXPERIMENTS)?.let { raw ->
-            runCatching { json.decodeFromString<List<com.mobilebytelabs.remoteconfig.model.ExperimentKey>>(raw) }.getOrNull()
+            runCatching {
+                json.decodeFromString<List<com.mobilebytelabs.remoteconfig.model.ExperimentKey>>(raw)
+            }.getOrNull()
         } ?: emptyList()
 
     fun loadActiveParameters(): JsonObject? = settings.getStringOrNull(KEY_ACTIVE_PARAMS)?.let { raw ->
@@ -101,13 +103,20 @@ class RemoteConfigLocalStore(private val settings: Settings = defaultSettings())
     /** The realtime channel from the last successful fetch; null clears it (kill switch / realtime off). */
     fun saveRealtime(value: com.mobilebytelabs.remoteconfig.model.RealtimeInfo?) {
         runCatching {
-            if (value == null) settings.remove(KEY_REALTIME) else settings.putString(KEY_REALTIME, json.encodeToString(value))
+            if (value ==
+                null
+            ) {
+                settings.remove(KEY_REALTIME)
+            } else {
+                settings.putString(KEY_REALTIME, json.encodeToString(value))
+            }
         }
     }
 
-    fun loadRealtime(): com.mobilebytelabs.remoteconfig.model.RealtimeInfo? = settings.getStringOrNull(KEY_REALTIME)?.let { raw ->
-        runCatching { json.decodeFromString<com.mobilebytelabs.remoteconfig.model.RealtimeInfo>(raw) }.getOrNull()
-    }
+    fun loadRealtime(): com.mobilebytelabs.remoteconfig.model.RealtimeInfo? =
+        settings.getStringOrNull(KEY_REALTIME)?.let { raw ->
+            runCatching { json.decodeFromString<com.mobilebytelabs.remoteconfig.model.RealtimeInfo>(raw) }.getOrNull()
+        }
 
     fun saveFunctionRegion(value: String?) {
         if (value == null) settings.remove(KEY_REGION) else settings.putString(KEY_REGION, value)

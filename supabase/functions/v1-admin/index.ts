@@ -1,5 +1,5 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { normaliseServerEvents } from "./events.ts";
+import { isPlanLimit, normaliseServerEvents } from "./events.ts";
 
 /**
  * v1-admin — the HTTP front door for access-token-bearing clients (the MCP server, CI, scripts).
@@ -80,6 +80,8 @@ Deno.serve(async (req) => {
     p_args: body.args ?? {},
   });
 
+  // A plan limit (053) IS a refusal, with a message written for the caller — pass it through.
+  if (error && isPlanLimit(error)) return json({ error: error.message }, 403);
   // A transport/database failure is NOT a refusal. Reporting it as one sends the caller off to
   // regenerate a token that was fine.
   if (error) return json({ error: `the control plane could not answer: ${error.message}` }, 502);

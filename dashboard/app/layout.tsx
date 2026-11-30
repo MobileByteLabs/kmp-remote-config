@@ -53,7 +53,9 @@ const ICON_NAMES = [
 
 export const metadata: Metadata = {
   title: "rconfig",
-  description: "Remote config for your apps.",
+  description: "Remote config, experiments and server-driven UI for Kotlin Multiplatform, Android, iOS, desktop, web and your backend.",
+  // A static file, not app/icon.svg: Cloudflare Pages treats the generated icon route as dynamic.
+  icons: { icon: "/icon.svg" },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

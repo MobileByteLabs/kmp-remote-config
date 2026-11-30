@@ -38,14 +38,18 @@ class TemplateDateTest {
 
     @Test
     fun a_same_day_window_states_the_date_once() {
-        assertEquals("15 Nov 2026, 02:00 – 04:00",
-            formatWindow("2026-11-15T02:00:00Z", "2026-11-15T04:00:00Z"))
+        assertEquals(
+            "15 Nov 2026, 02:00 – 04:00",
+            formatWindow("2026-11-15T02:00:00Z", "2026-11-15T04:00:00Z"),
+        )
     }
 
     @Test
     fun a_window_spanning_days_states_both_dates() {
-        assertEquals("31 Dec 2026, 22:00 – 1 Jan 2027, 03:00",
-            formatWindow("2026-12-31T22:00:00Z", "2027-01-01T03:00:00Z"))
+        assertEquals(
+            "31 Dec 2026, 22:00 – 1 Jan 2027, 03:00",
+            formatWindow("2026-12-31T22:00:00Z", "2027-01-01T03:00:00Z"),
+        )
     }
 
     @Test

@@ -101,7 +101,13 @@ class RConfig private constructor(val core: RConfigCore) {
         @JvmOverloads
         fun initialize(options: RConfigOptions, httpClient: HttpClient? = null): RConfig =
             instance ?: synchronized(this) {
-                instance ?: RemoteConfig.initialize(options, httpClient ?: HttpClient()).let { RConfig(RemoteConfig.core) }.also { instance = it }
+                instance
+                    ?: RemoteConfig.initialize(options, httpClient ?: HttpClient()).let {
+                        RConfig(RemoteConfig.core)
+                    }.also {
+                        instance =
+                            it
+                    }
             }
 
         /** Tests: an instance over a caller-built core (e.g. in-memory settings), not the singleton. */

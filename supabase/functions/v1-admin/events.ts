@@ -15,3 +15,8 @@ export function normaliseServerEvents(args: unknown): Record<string, unknown> | 
   if (!batch || batch.events.length === 0 || batch.events.some((e) => !SERVER_KINDS.has(e.type))) return null;
   return { ...a, device_id: batch.device_id, events: batch.events };
 }
+
+/** The database's plan-limit refusal (053): check_violation carrying the `plan limit:` message. */
+export function isPlanLimit(error: { code?: string; message?: string }): boolean {
+  return error.code === "23514" && (error.message ?? "").startsWith("plan limit:");
+}

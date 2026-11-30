@@ -1,25 +1,25 @@
 package com.mobilebytelabs.remoteconfig.ui
 
-import com.mobilebytelabs.remoteconfig.isInline
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import com.mobilebytelabs.remoteconfig.RemoteConfigEvaluator
+import com.mobilebytelabs.remoteconfig.isInline
 import com.mobilebytelabs.remoteconfig.local.DeviceIdProvider
 import com.mobilebytelabs.remoteconfig.local.RemoteConfigLocalStore
-import co.touchlab.kermit.Logger
 import com.mobilebytelabs.remoteconfig.model.RemoteConfigItem
 import com.mobilebytelabs.remoteconfig.model.SdkSettings
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.isActive
-import io.github.mobilebytelabs.kmptoolkit.networkmonitor.NetworkMonitorProvider
 import com.mobilebytelabs.remoteconfig.network.ConfigEvent
 import com.mobilebytelabs.remoteconfig.network.ConfigFetchResult
 import com.mobilebytelabs.remoteconfig.network.RemoteConfigService
+import io.github.mobilebytelabs.kmptoolkit.networkmonitor.NetworkMonitorProvider
 import io.ktor.util.date.GMTDate
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -251,16 +251,6 @@ class RemoteConfigViewModel(
     }
 
     /**
-     * The config to show for a call site that named a set of templates.
-     *
-     * Runs the SAME evaluator over a filtered list rather than filtering its answer: impression
-     * caps, dismissal and cooldown stay in one place, and "show once" keeps meaning what it
-     * means everywhere else. An empty set means "no scope" and behaves exactly as before.
-     *
-     * Pure with respect to the store — it reads, never writes — so a composable may call it
-     * inside `remember`.
-     */
-    /**
      * A host entered composition and wants these templates.
      *
      * Setup is one Koin block; nothing else should be a step an integrator has to remember. An
@@ -360,9 +350,15 @@ class RemoteConfigViewModel(
 
         val held = lastFetchedScope
         val covered = when {
-            held == null -> false              // nothing fetched yet
-            held.isEmpty() -> true             // we asked for everything; any subset is covered
-            wantsAll -> false                  // we hold a subset but someone wants everything
+            held == null -> false
+
+            // nothing fetched yet
+            held.isEmpty() -> true
+
+            // we asked for everything; any subset is covered
+            wantsAll -> false
+
+            // we hold a subset but someone wants everything
             else -> held.containsAll(union)
         }
         if (covered) return
@@ -371,6 +367,16 @@ class RemoteConfigViewModel(
         fetchAndEvaluate(templates = union)
     }
 
+    /**
+     * The config to show for a call site that named a set of templates.
+     *
+     * Runs the SAME evaluator over a filtered list rather than filtering its answer: impression
+     * caps, dismissal and cooldown stay in one place, and "show once" keeps meaning what it
+     * means everywhere else. An empty set means "no scope" and behaves exactly as before.
+     *
+     * Pure with respect to the store — it reads, never writes — so a composable may call it
+     * inside `remember`.
+     */
     fun activeFor(templateIds: Set<String>): RemoteConfigItem? {
         val s = _state.value
         val candidates = s.delivered
