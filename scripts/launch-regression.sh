@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# launch-regression.sh — install the sample APK on the running emulator and run the launch
-# regression flow. Called by .github/workflows/android-launch-regression.yml.
+# launch-regression.sh — install the sample APK on a connected Android device and run the launch
+# regression flow: the app starts, renders, and the server accepts its signing certificate.
 #
-# A file rather than the workflow's `script:` block: reactivecircus/android-emulator-runner runs
-# EACH LINE of `script:` in its own shell, so a variable set on one line is empty on the next —
-# OUT was "" and `mkdir -p ""` failed every run — and a `\` continuation splits mid-command.
+#   ./gradlew :sampleAndroidApp:assembleDebug && bash scripts/launch-regression.sh
+#
+# Run locally against a real device (or a local emulator), signed with the debug key whose
+# fingerprint is registered for the sample app. It used to run on a GitHub-hosted emulator; that
+# was removed — a runner signs with a fresh random debug key (so the server always answers
+# cert_mismatch), and the software-rendered emulator was slow and flaky.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
