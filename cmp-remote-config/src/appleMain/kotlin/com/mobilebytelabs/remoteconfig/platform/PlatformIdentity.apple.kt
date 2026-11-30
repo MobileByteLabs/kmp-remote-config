@@ -3,7 +3,6 @@
  */
 package com.mobilebytelabs.remoteconfig.platform
 
-import kotlinx.cinterop.useContents
 import platform.Foundation.NSLocale
 import platform.Foundation.currentLocale
 import platform.Foundation.localeIdentifier
@@ -19,11 +18,16 @@ internal actual fun platformSigningDigestSha1(): String? = null
 
 internal actual fun platformName(): String = "ios"
 
-@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+/**
+ * "Version 17.2.1 (Build 21C66)" → "17.2.1". Read from the version STRING, not the
+ * `operatingSystemVersion` struct: its fields are NSInteger, whose width differs between the 32-bit
+ * and 64-bit Apple targets, and shared appleMain code may not use such types (the commonized
+ * metadata compile — what `assemble` and publishing run — refuses them).
+ */
 internal actual fun platformOsVersion(): String? =
-    platform.Foundation.NSProcessInfo.processInfo.operatingSystemVersion.useContents {
-        "$majorVersion.$minorVersion.$patchVersion"
-    }
+    osVersionFrom(platform.Foundation.NSProcessInfo.processInfo.operatingSystemVersionString)
+
+internal fun osVersionFrom(versionString: String): String? = Regex("""\d+(\.\d+)+""").find(versionString)?.value
 
 internal actual fun platformBuildNumber(): String? =
     platform.Foundation.NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleVersion") as? String
