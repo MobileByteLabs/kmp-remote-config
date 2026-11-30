@@ -97,7 +97,8 @@ package-lock.json
 
 # Documentation build
 docs/_build/
-site/
+# MkDocs output at the root only — docs/site/ is the docsify source and is tracked.
+/site/
 .claude/settings.local.json
 
 # Secret material materialized for edge-function deploys — never tracked (RULE-SECRETS-VAULT-001).

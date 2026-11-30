@@ -204,3 +204,8 @@ export function parameterGroups(parameters: unknown): Record<string, string[]> {
   for (const g of Object.keys(out)) out[g].sort();
   return out;
 }
+
+/** The published parameters a device may see: everything except `server_only` ones (048). */
+export function deviceOnly(parameters: unknown): unknown[] {
+  return Array.isArray(parameters) ? parameters.filter((p) => p?.server_only !== true) : [];
+}

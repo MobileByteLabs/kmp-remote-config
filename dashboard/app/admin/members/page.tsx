@@ -4,8 +4,8 @@ import { requireUser } from "@/lib/require-user"
 import { loadAppList } from "@/lib/fleet"
 import { Shell } from "@/components/Shell"
 import { InviteMember } from "@/components/InviteMember"
-
-type MemberRow = { user_id: string; role: string; app_id: string }
+import { MemberRoleSelect } from "@/components/MemberRoleSelect"
+import { memberAccess, type Membership } from "@/lib/members"
 
 /**
  * Members, from mockup 08.
@@ -19,7 +19,7 @@ export default async function MembersPage() {
   const { user, supabase } = await requireUser()
   const fleet = await loadAppList(supabase)
 
-  const [{ data }, { data: profiles }, { data: invites }] = await Promise.all([
+  const [{ data }, { data: profiles }, { data: invites }, { data: creators }] = await Promise.all([
     supabase.from("app_member").select("user_id, role, app_id"),
     // Readable only for people you share an app with — see the profile_select policy. This is
     // what lets a colleague render as an address instead of a truncated uuid.
@@ -31,19 +31,14 @@ export default async function MembersPage() {
       .is("revoked_at", null)
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false }),
+    supabase.from("app").select("id, display_name, owner_id"),
   ])
-  const rows = (data ?? []) as MemberRow[]
+  const rows = (data ?? []) as Membership[]
   const emailOf = new Map<string, string>(
     ((profiles ?? []) as { user_id: string; email: string }[]).map((p) => [p.user_id, p.email]),
   )
 
-  const byUser = new Map<string, { roles: Set<string>; apps: Set<string> }>()
-  for (const r of rows) {
-    const e = byUser.get(r.user_id) ?? { roles: new Set<string>(), apps: new Set<string>() }
-    e.roles.add(r.role)
-    e.apps.add(r.app_id)
-    byUser.set(r.user_id, e)
-  }
+  const byUser = memberAccess(rows, user.id, (creators ?? []) as { id: string; display_name: string; owner_id: string | null }[])
 
   return (
     <Shell userEmail={user.email ?? null} apps={fleet}>
@@ -51,8 +46,9 @@ export default async function MembersPage() {
         <h1 className="font-display text-2xl font-bold tracking-tight">Members</h1>
         <p className="mt-1 max-w-2xl text-sm text-secondary">
           Access is granted per app, not per account. Someone can be an owner of one app and have
-          no access to another — which is why this page lists the apps each person can reach
-          rather than a single account-wide role.
+          no access to another — which is why each person is listed with their role in every app.
+          Owners change roles here; every app always keeps at least one owner, and only the person
+          who created an app can change their own role in it.
         </p>
 
         <section className="mt-6 overflow-hidden rounded-lg border border-outline_variant bg-surface">
@@ -60,12 +56,11 @@ export default async function MembersPage() {
             <thead className="border-b border-outline_variant bg-surface_variant/50 text-[11px] uppercase tracking-wide text-secondary">
               <tr>
                 <th className="px-5 py-2.5 font-semibold">Person</th>
-                <th className="px-5 py-2.5 font-semibold">Roles held</th>
-                <th className="px-5 py-2.5 font-semibold">Apps</th>
+                <th className="px-5 py-2.5 font-semibold">Access — role in each app</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline_variant">
-              {[...byUser.entries()].map(([userId, e]) => (
+              {[...byUser.entries()].map(([userId, access]) => (
                 <tr key={userId} data-testid="member-row">
                   <td className="px-5 py-3">
                     {/* Addresses come from `profile`, which the invite flow populates at
@@ -83,15 +78,15 @@ export default async function MembersPage() {
                     )}
                   </td>
                   <td className="px-5 py-3">
-                    <span className="flex flex-wrap gap-1">
-                      {[...e.roles].map((r) => (
-                        <span key={r} className="rounded bg-surface_variant px-1.5 py-0.5 font-mono text-[10px] text-on_surface_variant">
-                          {r}
-                        </span>
+                    <ul className="space-y-1.5">
+                      {access.map((a) => (
+                        <li key={a.appId} className="flex items-center gap-3">
+                          <span className="min-w-32 text-on_surface_variant">{a.appName}</span>
+                          <MemberRoleSelect userId={userId} access={a} />
+                        </li>
                       ))}
-                    </span>
+                    </ul>
                   </td>
-                  <td className="px-5 py-3 text-on_surface_variant">{e.apps.size}</td>
                 </tr>
               ))}
             </tbody>

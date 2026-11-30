@@ -12,7 +12,9 @@ describe("scenario library", () => {
   it("only uses rendering builtins and displays they allow", () => {
     for (const p of LIBRARY) {
       expect(Object.keys(TEMPLATE_SAMPLES)).toContain(p.template)
-      expect(["dialog", "bottom_sheet", "banner", "fullscreen"]).toContain(p.display)
+      // inline exists only as a native ad's slot (045); every other template is an overlay.
+      if (p.template === "native_ad") expect(p.display).toBe("inline")
+      else expect(["dialog", "bottom_sheet", "banner", "fullscreen"]).toContain(p.display)
     }
   })
 

@@ -3,7 +3,7 @@ export const runtime = "edge"
 import Link from "next/link"
 import { currentEnvironment } from "@/lib/current-environment"
 import { requireUser } from "@/lib/require-user"
-import { OverrideEditor, RemoveOverrideButton } from "@/components/ParameterControls"
+import { OverrideEditor, RemoveOverrideButton, ServerOnlyToggle } from "@/components/ParameterControls"
 import { LiveEvaluator } from "@/components/LiveEvaluator"
 import { describePredicate, type Predicate } from "@/lib/predicate"
 import { Code } from "@/components/Surface"
@@ -24,7 +24,7 @@ export default async function ParameterEditPage({
   const { supabase } = await requireUser()
 
   const [{ data: parameter }, { data: conditions }, { data: overrides }] = await Promise.all([
-    supabase.from("parameter").select("id, key, type, default_value, description, updated_at")
+    supabase.from("parameter").select("id, key, type, default_value, description, server_only, updated_at")
       .eq("id", params.pid).maybeSingle(),
     supabase.from("condition").select("id, name, predicate").eq("app_id", params.id).eq("environment", currentEnvironment()).order("priority"),
     supabase.from("parameter_value").select("id, condition_id, value, priority")
@@ -60,6 +60,7 @@ export default async function ParameterEditPage({
         <span className={`rounded border px-2 py-0.5 font-mono text-[11px] font-semibold ${TYPE_STYLE[parameter.type] ?? ""}`}>
           {parameter.type}
         </span>
+        <ServerOnlyToggle appId={params.id} parameterId={parameter.id} keyName={parameter.key} serverOnly={parameter.server_only} />
       </div>
       <p className="mt-1 text-sm text-secondary">
         {parameter.description ?? "No description."}

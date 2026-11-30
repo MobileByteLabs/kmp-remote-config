@@ -19,9 +19,12 @@
 # and `onboarding_tip` because DisplayType.from() cannot render it and silently fell back to
 # DIALOG). `none` is not an SDK presentation — it is how a value-only template says it draws
 # nothing, and only feature_flag (renders_ui: false) uses it.
+# 045 made `inline` renderable again, for native_ad ONLY: the SDK draws it in RConfigNativeAd(placement)
+# and every overlay host skips it, so it can no longer fall back to a dialog. Other templates still
+# refuse it through config_template_coherence.
 captured_from: gohifhjcvsawcdhcpbkw
-captured_at: '2026-10-18'
-renderable_displays: [dialog, fullscreen, banner, bottom_sheet]   # DisplayType enum, SDK-side
+captured_at: '2026-11-30'
+renderable_displays: [dialog, fullscreen, banner, bottom_sheet, inline]   # DisplayType enum + the RConfigNativeAd slot
 templates:
   announcement:
     allowed_displays: [dialog, bottom_sheet, banner]
@@ -40,6 +43,9 @@ templates:
     renders_ui: true
   maintenance:
     allowed_displays: [fullscreen, banner]
+    renders_ui: true
+  native_ad:
+    allowed_displays: [inline]
     renders_ui: true
   notification:
     allowed_displays: [dialog, bottom_sheet]

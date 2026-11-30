@@ -4,13 +4,6 @@ import co.touchlab.kermit.Logger
 import com.mobilebytelabs.kmptoolkit.appreview.AppReview
 import com.mobilebytelabs.kmptoolkit.appupdate.AppUpdate
 import com.mobilebytelabs.kmptoolkit.appupdate.UpdateType
-import com.mobilebytelabs.remoteconfig.model.RemoteConfigItem
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import com.mobilebytelabs.kmptoolkit.openurl.AppHint
 import com.mobilebytelabs.kmptoolkit.openurl.OpenUrlResult
 import com.mobilebytelabs.kmptoolkit.openurl.UrlLauncher
@@ -19,6 +12,13 @@ import com.mobilebytelabs.kmptoolkit.openurl.openInBrowser
 import com.mobilebytelabs.kmptoolkit.openurl.openUrl
 import com.mobilebytelabs.kmptoolkit.openurl.openWithApp
 import com.mobilebytelabs.remoteconfig.model.ActionType
+import com.mobilebytelabs.remoteconfig.model.RemoteConfigItem
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Routes a CTA to its destination.
@@ -55,8 +55,12 @@ internal object ActionDispatcher {
         override fun canOpen(url: String): Boolean = canOpen(url)
     }
 
-    internal fun setLauncherForTest(value: UrlLauncher) { launcher = value }
-    internal fun resetLauncher() { launcher = PlatformUrlLauncher }
+    internal fun setLauncherForTest(value: UrlLauncher) {
+        launcher = value
+    }
+    internal fun resetLauncher() {
+        launcher = PlatformUrlLauncher
+    }
 
     /**
      * Where a suspending built-in runs.
@@ -71,8 +75,12 @@ internal object ActionDispatcher {
      */
     private var scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    internal fun setScopeForTest(value: CoroutineScope) { scope = value }
-    internal fun resetScope() { scope = CoroutineScope(SupervisorJob() + Dispatchers.Main) }
+    internal fun setScopeForTest(value: CoroutineScope) {
+        scope = value
+    }
+    internal fun resetScope() {
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    }
 
     fun register(map: Map<ActionType, ActionHandler>) {
         handlers.clear()
@@ -110,8 +118,11 @@ internal object ActionDispatcher {
                         // Everywhere except Android, and whenever Play declines. The listing is
                         // the honest fallback: a dead Update button is worse than a detour.
                         val fallback = value?.trim()
-                        if (!fallback.isNullOrEmpty()) launcher.open(fallback)
-                        else AppUpdate.openStoreForUpdate()
+                        if (!fallback.isNullOrEmpty()) {
+                            launcher.open(fallback)
+                        } else {
+                            AppUpdate.openStoreForUpdate()
+                        }
                     }
                 }
             }
@@ -130,8 +141,11 @@ internal object ActionDispatcher {
                         .onFailure { log.w { "in-app review failed: ${it::class.simpleName}" } }
                     if (result.isFailure || !AppReview.capabilities.nativeInAppReview) {
                         val fallback = value?.trim()
-                        if (!fallback.isNullOrEmpty()) launcher.open(fallback)
-                        else AppReview.openStoreListing()
+                        if (!fallback.isNullOrEmpty()) {
+                            launcher.open(fallback)
+                        } else {
+                            AppReview.openStoreListing()
+                        }
                     }
                 }
             }
@@ -170,5 +184,4 @@ internal object ActionDispatcher {
     internal fun clear() {
         handlers.clear()
     }
-
 }

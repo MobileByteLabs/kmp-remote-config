@@ -147,6 +147,21 @@ class ScopedHostTest {
     private fun scope(vararg t: RemoteConfigTemplate) = t.mapTo(mutableSetOf()) { it.id }
 
     @Test
+    fun an_inline_native_ad_never_takes_the_overlay_even_when_it_outranks_everything() = runBlocking {
+        // An untargeted native ad reaches the overlay host too. Allowed to win, it would hold the
+        // single surface and draw nothing — every dialog and banner silently blocked.
+        val v = vm(
+            item("ad", "native_ad", display = "inline", priority = 100, maxImpressions = 0),
+            item("notice", "announcement", priority = 1),
+        )
+        v.fetchAndSettle()
+        assertEquals("notice", v.state.value.activeConfig?.id)
+        assertEquals("notice", v.activeFor(emptySet())?.id)
+        assertNull(v.activeFor(setOf("native_ad")))
+        assertEquals(2, v.state.value.delivered.size, "the ad is still delivered, for its slot")
+    }
+
+    @Test
     fun a_scoped_host_shows_a_config_the_app_wide_winner_outranks() = runBlocking {
         // THE case the naive implementation gets wrong. The paywall wins app-wide on priority,
         // so a host that read `activeConfig` and then checked its template would render nothing

@@ -24,5 +24,7 @@ export function authoringShape(template: TemplateShapeInput) {
     showPreview: rendersUi,
     showDisplayPicker: rendersUi && realDisplays.length > 1,
     showImpressionControls: rendersUi,
+    /** An inline template (native_ad) lives in app-placed slots: `screens` names the placements. */
+    placement: realDisplays.includes("inline"),
   }
 }

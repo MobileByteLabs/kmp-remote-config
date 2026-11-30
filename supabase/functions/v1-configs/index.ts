@@ -7,6 +7,7 @@ import { corsPreflight, failSoftConfigs, jsonForbidden, jsonOk, jsonRateLimited 
 import { consumeRateLimit, readSubject } from "../_shared/rate-limit.ts";
 import {
   type ConfigRow,
+  deviceOnly,
   matchesAudience,
   parameterGroups,
   parseTargeting,
@@ -115,6 +116,9 @@ Deno.serve(async (req) => {
     // — falling back to the drafts — would reinstate the exact gap this phase closes, and
     // would do it silently on precisely the apps nobody has reviewed yet.
     const snapshot = ((data?.content ?? []) as unknown as Row[]);
+    // Server-only parameters (048) are published for backends and never reach a device: not their
+    // values (resolve_parameters drops them), not their group names, not their effect on caching.
+    const deviceParameters = deviceOnly(data?.parameters);
 
     // A client may bound the request to the templates the screen it is rendering actually
     // hosts. Empty or absent means everything, which is what an unscoped host asks for and what
@@ -209,14 +213,14 @@ Deno.serve(async (req) => {
     // A parameter condition on percentile, custom signals or first-open time is device-specific in
     // the same way, and those inputs are not in `Vary`, so it drops caching too.
     const deviceSpecific = snapshot.some((r) => (r.rollout_percentage ?? 100) < 100) ||
-      usesDeviceSpecificTargeting(data?.parameters) || experiments.length > 0;
+      usesDeviceSpecificTargeting(deviceParameters) || experiments.length > 0;
 
     return jsonOk(
       {
         schema_version: 1,
         configs,
         parameters,
-        parameter_groups: parameterGroups(data?.parameters),
+        parameter_groups: parameterGroups(deviceParameters),
         // Which keys came from which experiment variant — the SDK reports one exposure per
         // activation for exactly these. Absent when the device is in no experiment.
         ...(experimentKeys.length ? { experiment_keys: experimentKeys } : {}),

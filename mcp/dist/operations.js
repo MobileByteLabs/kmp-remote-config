@@ -128,3 +128,4 @@ export async function importFirebaseTemplate(db, token, appId, firebase, o = {})
         return counts;
     return { counts: counts, report };
 }
+export const recordEvents = (db, token, appId, deviceId, events, e, dims) => call(db, token, "record_events", { app_id: appId, device_id: deviceId, events, ...env(e), ...(dims ? { dims } : {}) });

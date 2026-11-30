@@ -9,20 +9,40 @@ export type Preset = {
   title: string
   description: string
   template: string
-  display: "dialog" | "bottom_sheet" | "banner" | "fullscreen"
+  display: "dialog" | "bottom_sheet" | "banner" | "fullscreen" | "inline"
   payload: Record<string, unknown>
   priority?: number
   advanced?: boolean
 }
 
 export const CATEGORIES = [
-  "Onboarding", "Engagement", "Monetisation", "Retention", "Updates", "Incidents", "Compliance", "Feedback", "Commerce", "Seasonal",
+  "Onboarding", "Engagement", "Monetisation", "Retention", "Updates", "Incidents", "Compliance", "Feedback", "Commerce", "Seasonal", "Ads",
 ] as const
 export type Category = (typeof CATEGORIES)[number]
 
 const p = (x: Omit<Preset, "priority"> & { priority?: number }): Preset => ({ priority: 50, ...x })
 
 export const LIBRARY: Preset[] = [
+  // ── Ads (native_ad: shown in an RConfigNativeAd("placement") slot) ────────────────
+  p({ id: "ad-banner-upgrade", category: "Ads", title: "House ad — banner strip", description: "A one-line Pro upsell between feed sections; hide it for subscribers with a condition.", template: "native_ad", display: "inline",
+    payload: { format: "banner", size: "standard", headline: "Go ad-free with Pro", cta_label: "Upgrade", cta_action: "premium", sponsored_label: "Ad" } }),
+  p({ id: "ad-compact-crosspromo", category: "Ads", title: "Cross-promote your other app", description: "A list-row ad that blends into settings or feed rows.", template: "native_ad", display: "inline",
+    payload: { format: "compact", size: "medium", headline: "Try Acme Notes", body: "Our note-taking app — free, syncs with this one.", cta_label: "Install", cta_action: "store:https://play.google.com/store/apps/details?id=com.example.notes", sponsored_label: "From the makers of this app" } }),
+  p({ id: "ad-card-sponsor", category: "Ads", title: "Sponsored card", description: "An image card for a partner or sponsor, inside a feed.", template: "native_ad", display: "inline",
+    payload: { format: "card", size: "large", headline: "Learn to code in 10 minutes a day", body: "Bite-size lessons from our partner. First month free.", image_url: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800&q=70", cta_label: "Start learning", cta_action: "https://example.com/learn", advertiser: "CodeBite", accent_color: "#1E6B52" } }),
+  p({ id: "ad-media-seasonal", category: "Ads", title: "Seasonal hero", description: "A full-width image hero at the top of home during a sale.", template: "native_ad", display: "inline",
+    payload: { format: "media", size: "wide", headline: "The winter sale is on", body: "Up to 60% off — this week only.", image_url: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800&q=70", cta_label: "Shop now", cta_action: "deeplink:app://sale", sponsored_label: "Promoted" } }),
+  p({ id: "ad-mrec", category: "Ads", title: "Medium rectangle (300×250)", description: "The classic in-content unit — sits in a feed or an article, centred on wide screens.", template: "native_ad", display: "inline",
+    payload: { format: "card", size: "medium", headline: "Fresh picks for the weekend", image_url: "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=800&q=70", cta_label: "Shop now", cta_action: "deeplink:app://sale", sponsored_label: "Sponsored", advertiser: "Acme Store" } }),
+  p({ id: "ad-banner-large", category: "Ads", title: "Large banner (320×100)", description: "A taller strip with a line of body copy — more room to sell.", template: "native_ad", display: "inline",
+    payload: { format: "banner", size: "large", headline: "Back up every photo automatically", body: "Free 15 GB with our cloud app.", cta_label: "Get it", cta_action: "store:https://play.google.com/store/apps/details?id=com.example.cloud", sponsored_label: "Ad", accent_color: "#0B57D0" } }),
+  p({ id: "ad-leaderboard", category: "Ads", title: "Leaderboard (728×90)", description: "The wide tablet and desktop strip, centred on the page.", template: "native_ad", display: "inline",
+    payload: { format: "banner", size: "leaderboard", headline: "Your whole team, one workspace", body: "Plan, chat and ship together — free for teams of five.", cta_label: "Try free", cta_action: "https://example.com/teams", sponsored_label: "Sponsored", advertiser: "TeamFlow" } }),
+  p({ id: "ad-portrait-story", category: "Ads", title: "Portrait story (4:5)", description: "A tall, image-led unit between stories or reels.", template: "native_ad", display: "inline",
+    payload: { format: "media", size: "portrait", headline: "Summer looks, 30% off", body: "New season styles, delivered free.", image_url: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800&q=70", cta_label: "Shop the look", cta_action: "deeplink:app://summer", sponsored_label: "Promoted" } }),
+  p({ id: "ad-card-local", category: "Ads", title: "Local offer", description: "Target one country or city with a partner's offer.", template: "native_ad", display: "inline",
+    payload: { format: "card", size: "small", headline: "20% off your first order", body: "Fresh meals from local kitchens, delivered.", image_url: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=70", cta_label: "Order now", cta_action: "https://example.com/food", advertiser: "FoodHop" } }),
+
   // ── Onboarding ──────────────────────────────────────────────────────────────
   p({ id: "welcome-tour", category: "Onboarding", title: "Welcome screen", description: "First-launch welcome with one clear next step.", template: "announcement", display: "fullscreen",
     payload: { title: "Welcome to Acme", body: "Plan, track and share in one place. Let's set up your first project.", cta_label: "Get started", cta_action: "deeplink:app://onboarding" } }),

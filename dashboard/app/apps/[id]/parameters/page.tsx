@@ -3,7 +3,7 @@ export const runtime = "edge"
 import Link from "next/link"
 import { currentEnvironment } from "@/lib/current-environment"
 import { requireUser } from "@/lib/require-user"
-import { DeleteParameterButton, NewParameterForm, ParameterGroupInput } from "@/components/ParameterControls"
+import { DeleteParameterButton, NewParameterForm, ParameterGroupInput, ServerOnlyToggle } from "@/components/ParameterControls"
 import { Code, Empty, Hero, Panel, StatCards, Th } from "@/components/Surface"
 
 type Row = {
@@ -13,6 +13,7 @@ type Row = {
   default_value: unknown
   description: string | null
   group_name: string | null
+  server_only: boolean
   parameter_value: { count: number }[]
 }
 
@@ -28,7 +29,7 @@ export default async function ParametersPage({ params }: { params: { id: string 
 
   const { data } = await supabase
     .from("parameter")
-    .select("id, key, type, default_value, description, group_name, parameter_value(count)")
+    .select("id, key, type, default_value, description, group_name, server_only, parameter_value(count)")
     .eq("app_id", params.id)
     .eq("environment", currentEnvironment())
     .order("key")
@@ -97,6 +98,7 @@ export default async function ParametersPage({ params }: { params: { id: string 
                         {p.key}
                       </Link>
                       {p.description && <p className="mt-0.5 text-xs text-secondary">{p.description}</p>}
+                      <ServerOnlyToggle appId={params.id} parameterId={p.id} keyName={p.key} serverOnly={p.server_only} />
                     </td>
                     <td className="px-5 py-3">
                       <ParameterGroupInput appId={params.id} parameterId={p.id} current={p.group_name} groups={groupNames} />

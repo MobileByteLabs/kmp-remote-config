@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>rconfig docs</title>
+  <meta name="description" content="rconfig — remote config, A/B experiments and server-driven UI for Kotlin Multiplatform, Android, iOS, desktop and web.">
+  <link rel="alternate" type="text/plain" title="LLM index" href="/llms.txt">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify-themeable@0.9.0/dist/css/theme-simple.css">
+  <link rel="stylesheet" media="(prefers-color-scheme: dark)" href="https://cdn.jsdelivr.net/npm/docsify-themeable@0.9.0/dist/css/theme-simple-dark.css">
+  <style>
+    :root {
+      --theme-hue: 258;
+      --theme-saturation: 34%;
+      --theme-lightness: 47%;
+      --base-font-family: "Inter", system-ui, -apple-system, sans-serif;
+      --code-font-family: "JetBrains Mono", ui-monospace, monospace;
+      --base-font-size: 15px;
+      --sidebar-width: 17rem;
+      --content-max-width: 54rem;
+      --link-text-decoration: none;
+      --link-color: var(--theme-color);
+      --sidebar-nav-link-color--active: var(--theme-color);
+      --code-inline-padding: 0.1em 0.35em;
+      --heading-h1-font-size: 2.1em;
+      --notice-tip-background: hsla(258, 34%, 47%, 0.08);
+      --docsifytabs-border-color: var(--mono-tint2);
+      --docsifytabs-tab-highlight-color: var(--theme-color);
+      --docsifytabs-tab-background-active: var(--base-background-color);
+      --docsifytabs-content-padding: 0.75rem 1.25rem;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --theme-lightness: 72%; --notice-tip-background: hsla(258, 50%, 70%, 0.10); }
+    }
+    .sidebar > h1 { font-size: 1.15rem; margin: 1.25rem 1.5rem 0.75rem; text-align: left; }
+    .sidebar > h1 a { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 700; }
+    .sidebar > h1 img { width: 28px; height: 28px; border-radius: 7px; }
+    .sidebar-nav > ul > li > strong, .sidebar-nav > ul > li > p > strong {
+      display: block; margin-top: 1rem; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.6;
+    }
+    .markdown-section table { display: table; width: 100%; }
+    .markdown-section blockquote { border-left-color: var(--theme-color); }
+    .markdown-section > h1 + blockquote { font-size: 1.12em; opacity: 0.8; border: 0; padding: 0; margin: -0.25rem 0 1.75rem; background: none; }
+    .markdown-section > h1 + blockquote p { margin: 0; }
+    .markdown-section a { font-weight: 500; }
+    .markdown-section pre > code { font-size: 0.86em; line-height: 1.6; }
+    .app-nav { right: 1.5rem; }
+    .app-nav a.primary { background: var(--theme-color); color: #fff !important; padding: 0.35rem 0.9rem; border-radius: 6px; }
+    @media (max-width: 768px) { .app-nav { display: none; } }
+  </style>
+</head>
+<body>
+  <div id="app">Loading…</div>
+  <script>
+    window.$docsify = {
+      name: '<img src="/docs/icon.svg" alt=""> rconfig',
+      nameLink: '/docs',
+      basePath: '/docs/',
+      homepage: 'README.md',
+      loadSidebar: true,
+      loadNavbar: true,
+      relativePath: false,
+      auto2top: true,
+      subMaxLevel: 2,
+      maxLevel: 3,
+      notFoundPage: true,
+      externalLinkTarget: '_self',
+      search: { placeholder: 'Search the docs', noData: 'No results', depth: 3, namespace: 'rconfig-docs' },
+      copyCode: { buttonText: 'Copy', successText: 'Copied' },
+      tabs: { persist: true, sync: true, theme: 'material', tabHeadings: true },
+      pagination: { previousText: 'Previous', nextText: 'Next', crossChapter: true, crossChapterText: true },
+      themeable: { readyTransition: true, responsiveTables: true },
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4.13.1/lib/docsify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4.13.1/lib/plugins/search.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-themeable@0.9.0/dist/js/docsify-themeable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-copy-code@3.0.2/dist/docsify-copy-code.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-tabs@1.6.3/dist/docsify-tabs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-pagination@2.10.1/dist/docsify-pagination.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-clike.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-kotlin.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-java.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-swift.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-groovy.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-bash.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-typescript.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-json.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-yaml.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-toml.min.js"></script>
+</body>
+</html>

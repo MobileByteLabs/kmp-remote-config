@@ -22,6 +22,7 @@ const PERMISSIONS = [
   { id: "read", label: "Read", hint: "List apps, parameters, conditions and published revisions." },
   { id: "write", label: "Write", hint: "Create and edit parameters, conditions and overrides. Changes stay staged." },
   { id: "publish", label: "Publish", hint: "Ship staged changes to devices, and roll back. Separate from Write on purpose." },
+  { id: "events", label: "Events", hint: "Report experiment exposures and goal events from a backend (server SDK). Nothing else." },
 ] as const
 
 const EXPIRY: { days: number | null; label: string; recommended?: boolean }[] = [

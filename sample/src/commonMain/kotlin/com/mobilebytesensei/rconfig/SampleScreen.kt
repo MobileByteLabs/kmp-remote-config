@@ -1,5 +1,6 @@
 package com.mobilebytesensei.rconfig
 
+import com.mobilebytelabs.remoteconfig.ui.RConfigNativeAd
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -118,6 +119,9 @@ fun SampleScreen(config: SampleRemoteConfig) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+
+                // A native ad slot: shows the native_ad targeted at "sample_top", or takes no space.
+                RConfigNativeAd("sample_top")
 
                 // ── the headless half ──────────────────────────────────────────
                 Text("Values", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

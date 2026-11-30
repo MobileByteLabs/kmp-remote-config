@@ -1,11 +1,6 @@
 package com.mobilebytelabs.remoteconfig
 
-import org.koin.core.scope.Scope
-import io.github.mobilebytelabs.kmptoolkit.networkmonitor.NetworkMonitorProvider
-import com.mobilebytelabs.remoteconfig.platform.PlatformIdentity
-
-import io.ktor.client.HttpClient
-
+import co.touchlab.kermit.Logger
 import com.mobilebytelabs.remoteconfig.di.RemoteConfigSettings
 import com.mobilebytelabs.remoteconfig.dispatch.ActionDispatcher
 import com.mobilebytelabs.remoteconfig.dispatch.ActionHandler
@@ -15,13 +10,16 @@ import com.mobilebytelabs.remoteconfig.local.appSettings
 import com.mobilebytelabs.remoteconfig.model.ActionType
 import com.mobilebytelabs.remoteconfig.network.CustomSignals
 import com.mobilebytelabs.remoteconfig.network.RemoteConfigService
-import io.ktor.util.date.GMTDate
-import co.touchlab.kermit.Logger
+import com.mobilebytelabs.remoteconfig.platform.PlatformIdentity
 import com.mobilebytelabs.remoteconfig.ui.RefreshTicker
 import com.mobilebytelabs.remoteconfig.ui.RemoteConfigViewModel
+import io.github.mobilebytelabs.kmptoolkit.networkmonitor.NetworkMonitorProvider
+import io.ktor.client.HttpClient
+import io.ktor.util.date.GMTDate
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.scope.Scope
 
 /**
  * Install cmp-remote-config inside any existing Koin [Module].

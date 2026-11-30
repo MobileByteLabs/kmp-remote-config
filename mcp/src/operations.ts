@@ -221,6 +221,10 @@ export const createConfig = (
     platforms?: string[]
     priority?: number
     is_dismissible?: boolean
+    /** 0 = unlimited. Omitted: 1 for an overlay, unlimited for an inline native ad. */
+    max_impressions?: number
+    /** Omitted: 24 h for an overlay, none for an inline native ad. */
+    cooldown_hours?: number
   },
 ) => call(db, token, "create_config", { app_id: appId, ...c }) as Promise<
   Result<{ id: string; is_enabled: boolean }>
@@ -244,7 +248,7 @@ export const updateConfig = (
 
 export const createParameter = (
   db: ApiClient, token: string, appId: string,
-  p: { key: string; type: string; default_value: unknown; description?: string; group?: string },
+  p: { key: string; type: string; default_value: unknown; description?: string; group?: string; server_only?: boolean },
   e?: Env,
 ) => call(db, token, "create_parameter", { app_id: appId, ...p, ...env(e) }) as Promise<Result<{ id: string }>>
 
@@ -275,7 +279,7 @@ export const rollback = (db: ApiClient, token: string, appId: string, version: n
 
 export const updateParameter = (
   db: ApiClient, token: string, parameterId: string,
-  p: { type?: string; default_value?: unknown; description?: string | null; group?: string | null },
+  p: { type?: string; default_value?: unknown; description?: string | null; group?: string | null; server_only?: boolean },
 ) => call(db, token, "update_parameter", { parameter_id: parameterId, ...p }) as Promise<Result<{ id: string }>>
 
 export const deleteParameter = (db: ApiClient, token: string, parameterId: string) =>
@@ -327,3 +331,15 @@ export async function importFirebaseTemplate(
   if ("error" in (counts as object)) return counts as { error: string }
   return { counts: counts as ImportCounts, report }
 }
+
+// ── 049: a backend reports exposures and goal events (token permission `events`) ──────────────
+
+export type ServerEvent =
+  | { event_id: string; type: "param_exposure"; param_key: string; experiment_id: string; variant_id: string; at?: string }
+  | { event_id: string; type: "custom"; name: string; params?: Record<string, string | number | boolean>; at?: string }
+
+export const recordEvents = (
+  db: ApiClient, token: string, appId: string, deviceId: string, events: ServerEvent[], e?: Env,
+  dims?: { platform?: string; app_version?: string; country?: string },
+) => call(db, token, "record_events", { app_id: appId, device_id: deviceId, events, ...env(e), ...(dims ? { dims } : {}) }) as
+  Promise<Result<{ recorded: number }>>

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import {
-  addOverride, createParameter, deleteParameter, type ParameterType, removeOverride, setParameterGroup,
+  addOverride, createParameter, deleteParameter, type ParameterType, removeOverride, setParameterGroup, setParameterServerOnly,
 } from "@/app/apps/[id]/parameters/actions"
 
 const TYPES: ParameterType[] = ["string", "boolean", "number", "json"]
@@ -26,6 +26,7 @@ export function NewParameterForm({ appId, groups = [] }: { appId: string; groups
   const [def, setDef] = useState("false")
   const [description, setDescription] = useState("")
   const [group, setGroup] = useState("")
+  const [serverOnly, setServerOnly] = useState(false)
 
   if (!open) {
     return (
@@ -43,7 +44,7 @@ export function NewParameterForm({ appId, groups = [] }: { appId: string; groups
       onSubmit={async (e) => {
         e.preventDefault()
         setBusy(true); setErr(null)
-        const res = await createParameter(appId, { key, type, default_value: def, description, group })
+        const res = await createParameter(appId, { key, type, default_value: def, description, group, server_only: serverOnly })
         if ("error" in res && res.error) setErr(res.error)
         else { setOpen(false); setKey(""); router.refresh() }
         setBusy(false)
@@ -100,6 +101,17 @@ export function NewParameterForm({ appId, groups = [] }: { appId: string; groups
         <datalist id="parameter-groups">{groups.map((g) => <option key={g} value={g} />)}</datalist>
         <span className="mt-1 block text-xs text-secondary">
           Files related keys together; the app can read them with <code className="font-mono">getAll(&quot;checkout&quot;)</code>.
+        </span>
+      </label>
+
+      <label className="flex items-start gap-2 text-sm md:col-span-2">
+        <input type="checkbox" data-testid="parameter-server-only" checked={serverOnly}
+          onChange={(e) => setServerOnly(e.target.checked)} className="mt-1" />
+        <span>
+          Server only
+          <span className="block text-xs text-secondary">
+            For your backend (the server SDK) — prompts, thresholds, partner ids. Never sent to apps.
+          </span>
         </span>
       </label>
 
@@ -245,6 +257,35 @@ export function ParameterGroupInput({ appId, parameterId, current, groups }: {
         onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur() }}
         placeholder="ungrouped" className="w-32 rounded border border-transparent bg-transparent px-2 py-1 text-xs hover:border-outline_variant focus:border-outline" />
       <datalist id={`groups-${parameterId}`}>{groups.map((g) => <option key={g} value={g} />)}</datalist>
+      {err && <span role="alert" className="text-[11px] text-error">{err}</span>}
+    </span>
+  )
+}
+
+/** Who a parameter is served to. Turning server-only OFF asks first: the value then reaches every app. */
+export function ServerOnlyToggle({ appId, parameterId, keyName, serverOnly }: {
+  appId: string; parameterId: string; keyName: string; serverOnly: boolean
+}) {
+  const router = useRouter()
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const toggle = async () => {
+    if (serverOnly && !confirm(`Send "${keyName}" to apps too? After the next publish every device can read its value.`)) return
+    setBusy(true)
+    const res = await setParameterServerOnly(appId, parameterId, !serverOnly)
+    setBusy(false)
+    if ("error" in res && res.error) setErr(res.error)
+    else { setErr(null); router.refresh() }
+  }
+  return (
+    <span className="flex flex-col">
+      <button type="button" onClick={toggle} disabled={busy} data-testid="parameter-server-only-toggle"
+        title={serverOnly ? "Backend only — never sent to apps. Click to send to apps too." : "Served to apps and backends. Click to make it backend only."}
+        className={`mt-1 inline-flex w-fit items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium disabled:opacity-50 ${
+          serverOnly ? "border-tertiary text-tertiary" : "border-outline_variant text-secondary hover:border-outline"}`}>
+        <span className="material-symbols-outlined text-[13px]" aria-hidden>{serverOnly ? "api" : "devices"}</span>
+        {serverOnly ? "Server only" : "Apps + server"}
+      </button>
       {err && <span role="alert" className="text-[11px] text-error">{err}</span>}
     </span>
   )

@@ -23,12 +23,13 @@ export const USAGE = `Usage: rconfig <command> [options]
                                token instead of --key it creates the product, key and a sample)
   apps list
   params list|set|delete       params set <key> <value> --type string|boolean|number|json [--group g]
+                               [--server-only | --no-server-only]  backend-only: never sent to apps
   conditions list|set|delete   conditions set <name> --predicate '<json>' [--priority n]
   overrides set|delete         overrides set <param-key> <condition-name> <value> [--priority n]
   publish [--message text]     ship the drafts as a new version
   rollback <version>           publish an earlier version again
   versions                     published versions, newest first
-  snapshot                     exactly what devices receive now
+  snapshot                     the published version: what devices receive, plus server-only values
   export [-o file]             drafts as an rconfig-template/1 document
   import <file> [--firebase] [--mode merge|replace] [--dry-run]
 
@@ -73,6 +74,8 @@ export async function run(argv: string[], d: Deps): Promise<number> {
       options: {
         app: { type: "string" }, env: { type: "string" }, json: { type: "boolean" },
         type: { type: "string" }, group: { type: "string" }, description: { type: "string" },
+        // Two flags rather than allowNegative, which needs Node 22.4 (engines says 20).
+        "server-only": { type: "boolean" }, "no-server-only": { type: "boolean" },
         predicate: { type: "string" }, priority: { type: "string" }, cascade: { type: "boolean" },
         message: { type: "string" }, output: { type: "string", short: "o" },
         firebase: { type: "boolean" }, mode: { type: "string" }, "dry-run": { type: "boolean" },
@@ -85,7 +88,7 @@ export async function run(argv: string[], d: Deps): Promise<number> {
     return 2
   }
   const { values: o, positionals: [cmd, ...rest] } = parsed
-  if (!cmd || o.help) { d.err(USAGE); return cmd ? 0 : 2 }
+  if (!cmd || o.help) { d.err(USAGE); return o.help ? 0 : 2 }
 
   const show = (v: unknown, human?: () => string) => d.out(o.json || !human ? JSON.stringify(v, null, 2) : human())
 
@@ -131,6 +134,7 @@ export async function run(argv: string[], d: Deps): Promise<number> {
       (ok(await ops.listConditions(db, token, app, env)) as { id: string; name: string }[]).find((c) => c.name === name)
     const need = (v: string | undefined, what: string) => { if (v === undefined) throw new Usage(`missing ${what}`); return v }
     const sub = rest[0]
+    const serverOnly = o["server-only"] ? { server_only: true } : o["no-server-only"] ? { server_only: false } : {}
 
     switch (cmd) {
       case "apps": {
@@ -142,8 +146,8 @@ export async function run(argv: string[], d: Deps): Promise<number> {
       case "params": {
         const app = await appId()
         if (sub === "list") {
-          const ps = ok(await ops.listParameters(db, token, app, env)) as { key: string; type: string; default_value: unknown; override_count: number }[]
-          show(ps, () => ps.map((p) => `${p.key.padEnd(28)} ${p.type.padEnd(8)} ${JSON.stringify(p.default_value)}${p.override_count ? `  (+${p.override_count} overrides)` : ""}`).join("\n") || "(no parameters)")
+          const ps = ok(await ops.listParameters(db, token, app, env)) as { key: string; type: string; default_value: unknown; override_count: number; server_only?: boolean }[]
+          show(ps, () => ps.map((p) => `${p.key.padEnd(28)} ${p.type.padEnd(8)} ${JSON.stringify(p.default_value)}${p.override_count ? `  (+${p.override_count} overrides)` : ""}${p.server_only ? "  [server only]" : ""}`).join("\n") || "(no parameters)")
           return 0
         }
         const key = need(rest[1], "<key>")
@@ -162,12 +166,14 @@ export async function run(argv: string[], d: Deps): Promise<number> {
           ok(await ops.updateParameter(db, token, existing.id, {
             default_value: value, ...(o.type ? { type: o.type } : {}),
             ...(o.group !== undefined ? { group: o.group } : {}), ...(o.description !== undefined ? { description: o.description } : {}),
+            ...serverOnly,
           }))
           d.out(`updated ${key} (draft — publish to ship)`)
         } else {
           ok(await ops.createParameter(db, token, app, {
             key, type: type!, default_value: value,
             ...(o.group ? { group: o.group } : {}), ...(o.description ? { description: o.description } : {}),
+            ...serverOnly,
           }, env))
           d.out(`created ${key} (draft — publish to ship)`)
         }

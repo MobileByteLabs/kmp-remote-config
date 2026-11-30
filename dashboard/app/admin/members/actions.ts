@@ -79,3 +79,28 @@ export async function revokeInvitation(id: string): Promise<{ ok: boolean; error
   if (error) return { ok: false, error: error.message }
   return { ok: true }
 }
+
+/**
+ * An owner changes someone's role in one app. RLS lets only owners update app_member; the 044 trigger
+ * keeps an owner on every product and the creator's role in the creator's hands — its message is
+ * shown as-is.
+ */
+export async function setMemberRole(input: {
+  appId: string
+  userId: string
+  role: string
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { supabase } = await requireUser()
+  if (!["owner", "editor", "viewer"].includes(input.role)) return { ok: false, error: "Pick a role." }
+
+  const { data, error } = await supabase
+    .from("app_member")
+    .update({ role: input.role })
+    .eq("app_id", input.appId)
+    .eq("user_id", input.userId)
+    .select("role")
+  if (error) return { ok: false, error: error.message }
+  // RLS hides rows a non-owner may not change, so the update matches nothing rather than failing.
+  if (!data?.length) return { ok: false, error: "Only an owner of this app can change roles." }
+  return { ok: true }
+}

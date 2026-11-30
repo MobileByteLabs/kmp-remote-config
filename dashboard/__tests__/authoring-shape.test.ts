@@ -8,12 +8,17 @@ import { authoringShape } from "@/lib/authoring-shape"
 describe("authoringShape", () => {
   it("a UI template gets content, preview, display picker and impression controls", () => {
     expect(authoringShape({ id: "update_available", renders_ui: true, allowed_displays: ["dialog", "bottom_sheet"] }))
-      .toEqual({ showContent: true, showPreview: true, showDisplayPicker: true, showImpressionControls: true })
+      .toEqual({ showContent: true, showPreview: true, showDisplayPicker: true, showImpressionControls: true, placement: false })
+  })
+
+  it("a native ad is placement-targeted, with one display and impression controls", () => {
+    expect(authoringShape({ id: "native_ad", renders_ui: true, allowed_displays: ["inline"] }))
+      .toEqual({ showContent: true, showPreview: true, showDisplayPicker: false, showImpressionControls: true, placement: true })
   })
 
   it("feature_flag collapses to content + targeting only", () => {
     expect(authoringShape({ id: "feature_flag", renders_ui: false, allowed_displays: ["none"] }))
-      .toEqual({ showContent: true, showPreview: false, showDisplayPicker: false, showImpressionControls: false })
+      .toEqual({ showContent: true, showPreview: false, showDisplayPicker: false, showImpressionControls: false, placement: false })
   })
 
   it("keys off renders_ui, not the id — a future value-only template collapses too", () => {

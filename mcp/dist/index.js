@@ -156,7 +156,7 @@ else {
         "template later never rewrites live content. The config is always created DISABLED; enable " +
         "it with update_config once its copy is right.", {
         app_id: z.string().uuid(),
-        template_id: z.string().describe("e.g. announcement, update_available, rating_prompt"),
+        template_id: z.string().describe("e.g. announcement, update_available, rating_prompt, native_ad (an ad in an app-placed slot: display inline, screens = placement names)"),
         display: z.string().optional().describe("defaults to the template's first allowed surface"),
         payload: z.record(z.string(), z.unknown()).optional()
             .describe("must satisfy the template's payload_schema; the server rejects one that cannot render"),
@@ -165,6 +165,10 @@ else {
         priority: z.number().optional(),
         is_dismissible: z.boolean().optional()
             .describe("defaults to false for templates that require acknowledgement, true otherwise"),
+        max_impressions: z.number().int().min(0).optional()
+            .describe("per device; 0 = unlimited. Defaults to 1 for overlays, unlimited for a native ad"),
+        cooldown_hours: z.number().int().min(0).optional()
+            .describe("hours between showings. Defaults to 24 for overlays, 0 for a native ad"),
     }, async ({ app_id, ...c }) => reply(await createConfig(db, ACCESS_TOKEN, app_id, c)));
     server.tool("list_keys", "List an app's publishable keys, including revoked ones. Keys are public — they ship inside " +
         "every client binary — so the key itself is returned; this is how you find an id to revoke.", { app_id: z.string().uuid() }, async ({ app_id }) => reply(await listKeys(db, ACCESS_TOKEN, app_id)));
@@ -195,6 +199,8 @@ else {
         default_value: z.any().describe("served when no condition matches"),
         description: z.string().optional(),
         group: z.string().optional().describe("parameter group, e.g. 'checkout' — getAll(group) reads them together"),
+        server_only: z.boolean().optional()
+            .describe("backend-only: published for the server SDK (@mobilebytelabs/rconfig-server), never sent to apps"),
         target_environment: targetEnvironment,
     }, async ({ app_id, target_environment, ...rest }) => reply(await createParameter(db, ACCESS_TOKEN, app_id, rest, target_environment)));
     server.tool("create_condition", "Create a named audience condition. Define it once and attach it to many parameters — a " +
@@ -227,12 +233,14 @@ else {
     server.tool("rollback", "Roll back to an earlier version. Forward-only: this publishes a NEW version carrying the old " +
         "content, and the version being undone stays in the history.", { app_id: z.string().uuid(), version: z.number().int().positive(), target_environment: targetEnvironment }, async ({ app_id, version, target_environment }) => reply(await rollback(db, ACCESS_TOKEN, app_id, version, target_environment)));
     // ── editing (037): every change is a DRAFT until publish ─────────────────────
-    server.tool("update_parameter", "Change a parameter's type, default, description or group. Only the fields given change.", {
+    server.tool("update_parameter", "Change a parameter's type, default, description, group or server_only. Only the fields given change.", {
         parameter_id: z.string().uuid(),
         type: z.enum(["string", "boolean", "number", "json"]).optional(),
         default_value: z.any().optional(),
         description: z.string().nullable().optional(),
         group: z.string().nullable().optional(),
+        server_only: z.boolean().optional()
+            .describe("backend-only: published for the server SDK (@mobilebytelabs/rconfig-server), never sent to apps"),
     }, async ({ parameter_id, ...rest }) => reply(await updateParameter(db, ACCESS_TOKEN, parameter_id, rest)));
     server.tool("delete_parameter", "Delete a parameter and its overrides. Devices keep the published value until the next publish.", { parameter_id: z.string().uuid() }, async ({ parameter_id }) => reply(await deleteParameter(db, ACCESS_TOKEN, parameter_id)));
     server.tool("update_condition", "Change a condition's name, predicate or priority. Every parameter using it follows.", {
@@ -261,6 +269,8 @@ else {
     server.tool("import_firebase_template", "Migrate from Firebase Remote Config: convert a Firebase template (the REST `remoteConfig` JSON " +
         "or a console export) and import it as drafts. Returns a report of every condition and value " +
         "that could not be expressed — show it to the user before publishing.", { app_id: z.string().uuid(), firebase_template: z.record(z.string(), z.any()), ...importOptions }, async ({ app_id, firebase_template, mode, dry_run, target_environment }) => reply(await importFirebaseTemplate(db, ACCESS_TOKEN, app_id, firebase_template, { mode, dry_run, env: target_environment })));
-    server.tool("get_published_snapshot", "The exact published version devices on an environment receive right now (null if never published).", { app_id: z.string().uuid(), target_environment: targetEnvironment }, async ({ app_id, target_environment }) => reply(await getPublishedSnapshot(db, ACCESS_TOKEN, app_id, target_environment)));
+    server.tool("get_published_snapshot", "The exact published version on an environment (null if never published): parameters — server-only " +
+        "ones included, which devices never receive — configs, running experiments and live bandit weights. " +
+        "This is what the server SDK evaluates.", { app_id: z.string().uuid(), target_environment: targetEnvironment }, async ({ app_id, target_environment }) => reply(await getPublishedSnapshot(db, ACCESS_TOKEN, app_id, target_environment)));
     await server.connect(new StdioServerTransport());
 }

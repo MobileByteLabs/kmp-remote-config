@@ -2,6 +2,12 @@
 -- migration 001 ran. With anon/authenticated revoked at the SCHEMA level, a table
 -- whose RLS policy we forgot is unreachable rather than world-readable — so this
 -- assertion is the floor every later table's security rests on.
+--
+-- Wrapped in BEGIN … ROLLBACK like every other test, although it only reads: a migration dry-run
+-- (migration + test through db-push) commits unless the test ends in ROLLBACK, and pairing 048
+-- with this file once applied it to prod early.
+BEGIN;
+
 DO $$
 BEGIN
   IF has_schema_privilege('anon', 'public', 'USAGE') THEN
@@ -121,3 +127,5 @@ BEGIN
 
   RAISE NOTICE 'PASS: anon closed out of schema public; routine grants match the allowlist';
 END $$;
+
+ROLLBACK;

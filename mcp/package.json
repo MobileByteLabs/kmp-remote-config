@@ -1,8 +1,7 @@
 {
   "name": "@mobilebytelabs/rconfig-mcp",
   "version": "0.1.0",
-  "private": true,
-  "description": "MCP server for the rconfig control plane — onboard apps and manage parameters, conditions and releases.",
+  "description": "MCP server for the rconfig control plane \u2014 onboard apps and manage parameters, conditions and releases.",
   "type": "module",
   "bin": {
     "rconfig-mcp": "dist/index.js"
@@ -15,11 +14,26 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.4",
-    "@supabase/supabase-js": "^2.45.4",
     "zod": "^4.6.5"
   },
   "devDependencies": {
     "@types/node": "^22.9.0",
     "typescript": "^5.6.3"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/therajanmaurya/kmp-remote-config.git",
+    "directory": "mcp"
+  },
+  "homepage": "https://rconfig.mobilebytesensei.com/docs",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
   }
 }

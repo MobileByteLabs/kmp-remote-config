@@ -149,3 +149,16 @@ Deno.test("parameterGroups folds the snapshot's per-parameter group into {group:
   assertEquals(parameterGroups(snap), { ui: ["layout", "theme"], limits: ["max_upload"] });
   assertEquals(parameterGroups(undefined), {});
 });
+
+Deno.test("deviceOnly drops server-only parameters, so their groups and targeting never reach a device", async () => {
+  const { deviceOnly, parameterGroups } = await import("./audience.ts");
+  const published = [
+    { key: "theme", group: "ui", default_value: "light" },
+    { key: "llm_prompt", group: "ai", default_value: "x", server_only: true,
+      overrides: [{ priority: 1, value: "y", condition: { predicate: { percentile: 10 } } }] },
+  ];
+  assertEquals(deviceOnly(published).map((p) => (p as { key: string }).key), ["theme"]);
+  assertEquals(parameterGroups(deviceOnly(published)), { ui: ["theme"] });
+  assertEquals(usesDeviceSpecificTargeting(deviceOnly(published)), false);
+  assertEquals(deviceOnly(null), []);
+});

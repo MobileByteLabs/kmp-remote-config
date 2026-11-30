@@ -40,7 +40,7 @@ function coerce(type: ParameterType, raw: string): { value: unknown } | { error:
 
 export async function createParameter(
   appId: string,
-  input: { key: string; type: ParameterType; default_value: string; description: string; group?: string },
+  input: { key: string; type: ParameterType; default_value: string; description: string; group?: string; server_only?: boolean },
 ) {
   const { supabase } = await requireUser()
   const coerced = coerce(input.type, input.default_value)
@@ -60,6 +60,7 @@ export async function createParameter(
     default_value: coerced.value,
     description: input.description.trim() || null,
     group_name: input.group?.trim() || null,
+    server_only: input.server_only === true,
   })
   if (error) {
     if (error.code === "23505") return { error: `A parameter called "${input.key}" already exists.` }
@@ -95,6 +96,19 @@ export async function setParameterGroup(appId: string, parameterId: string, grou
   if (name.length > 64) return { error: "A group name is at most 64 characters." }
   const { error } = await supabase.from("parameter")
     .update({ group_name: name || null, updated_at: new Date().toISOString() })
+    .eq("id", parameterId)
+  if (error) return { error: error.message }
+  return { ok: true }
+}
+
+/**
+ * Server-only parameters are published for backends (the server SDK) and never sent to apps.
+ * Like every served field the change is staged and takes effect on the next publish.
+ */
+export async function setParameterServerOnly(appId: string, parameterId: string, serverOnly: boolean) {
+  const { supabase } = await requireUser()
+  const { error } = await supabase.from("parameter")
+    .update({ server_only: serverOnly, updated_at: new Date().toISOString() })
     .eq("id", parameterId)
   if (error) return { error: error.message }
   return { ok: true }

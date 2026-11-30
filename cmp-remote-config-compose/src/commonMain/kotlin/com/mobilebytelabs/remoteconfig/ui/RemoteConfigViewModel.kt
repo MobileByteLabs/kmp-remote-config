@@ -1,5 +1,6 @@
 package com.mobilebytelabs.remoteconfig.ui
 
+import com.mobilebytelabs.remoteconfig.isInline
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mobilebytelabs.remoteconfig.RemoteConfigEvaluator
@@ -185,7 +186,9 @@ class RemoteConfigViewModel(
 
             when (result) {
                 is ConfigFetchResult.Success -> {
-                    val active = evaluator.evaluate(result.envelope.configs)
+                    // Inline items (native ads) belong to their slot. Allowed to win here, an
+                    // untargeted one would hold the single overlay surface and draw nothing.
+                    val active = evaluator.evaluate(result.envelope.configs.filterNot { it.isInline })
                     active?.let { localStore.cacheConfig(it) }
                     settings = result.envelope.settings
 
@@ -372,7 +375,7 @@ class RemoteConfigViewModel(
         val s = _state.value
         val candidates = s.delivered
             .filter { templateIds.isEmpty() || it.template in templateIds }
-            .filterNot { it.id in s.suppressed }
+            .filterNot { it.id in s.suppressed || it.isInline }
         return evaluator.evaluate(candidates)
     }
 
@@ -388,6 +391,11 @@ class RemoteConfigViewModel(
             report(configId, type = "dismiss", at = GMTDate().timestamp)
         }
         _state.update { it.copy(activeConfig = null, suppressed = it.suppressed + configId) }
+    }
+
+    /** A tap on a native ad: counted, and the ad stays in its slot. */
+    fun onInlineAction(configId: String) {
+        report(configId, type = "action", at = GMTDate().timestamp)
     }
 
     fun onActionClicked(configId: String) {

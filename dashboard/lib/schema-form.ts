@@ -23,6 +23,8 @@ export type Field = {
   required: boolean
   maxLength?: number
   options?: string[]
+  /** Display text per option value; the value itself is shown when absent. */
+  optionLabels?: Record<string, string>
   minItems?: number
   /** The raw JSON Schema type, kept so an unsupported field can name it to the operator. */
   rawType?: string

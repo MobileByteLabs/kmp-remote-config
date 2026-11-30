@@ -2,6 +2,7 @@
 
 package com.mobilebytelabs.remoteconfig.web
 
+import com.mobilebytelabs.remoteconfig.isInline
 import com.mobilebytelabs.remoteconfig.ConfigUpdate
 import com.mobilebytelabs.remoteconfig.ConfigUpdateListener
 import com.mobilebytelabs.remoteconfig.RConfigCore
@@ -93,7 +94,9 @@ class RConfig(publishableKey: String, packageName: String, appVersion: String, o
         }
 
     /** The template the device-side rules (caps, dismissals, cooldown) let through, highest priority first. */
-    internal fun winner(): RemoteConfigItem? = core.evaluator.evaluate(delivered)
+    internal fun winner(): RemoteConfigItem? =
+        // Inline items (native ads) have no overlay form: drawn here they would be a modal.
+        core.evaluator.evaluate(delivered.filterNot { it.isInline })
 
     internal fun report(item: RemoteConfigItem, type: String) {
         val now = GMTDate().timestamp

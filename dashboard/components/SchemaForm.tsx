@@ -56,7 +56,7 @@ export function SchemaForm({ fields, values, errors, onChange }: Props) {
               <select id={id} className={common} value={(v as string) ?? ""}
                 onChange={(e) => onChange(f.name, e.target.value)}>
                 <option value="">Choose…</option>
-                {f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
+                {f.options?.map((o) => <option key={o} value={o}>{f.optionLabels?.[o] ?? o}</option>)}
               </select>
             )}
 

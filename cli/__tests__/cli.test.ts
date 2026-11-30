@@ -128,3 +128,21 @@ test("init without a key or token is a usage error", async () => {
   assert.equal(await run(["init", "--dry-run"], deps as never), 2)
   assert.match(errs.join(""), /publishable key|access token/)
 })
+
+test("--server-only / --no-server-only set the backend-only flag; omitting it leaves it alone", async () => {
+  const h = harness({ list_apps: apps, list_parameters: [{ id: "p1", key: "llm_prompt" }] })
+  assert.equal(await run(["params", "set", "--app", APP, "partner_id", "p-1", "--server-only"], h.deps), 0)
+  assert.deepEqual(h.calls.at(-1), {
+    op: "create_parameter", args: { app_id: APP, key: "partner_id", type: "string", default_value: "p-1", server_only: true },
+  })
+  assert.equal(await run(["params", "set", "--app", APP, "llm_prompt", "terse", "--no-server-only"], h.deps), 0)
+  assert.deepEqual(h.calls.at(-1), { op: "update_parameter", args: { parameter_id: "p1", default_value: "terse", server_only: false } })
+  assert.equal(await run(["params", "set", "--app", APP, "llm_prompt", "terse"], h.deps), 0)
+  assert.ok(!("server_only" in (h.calls.at(-1)!.args as object)))
+})
+
+test("--help prints usage and exits 0; no command at all is a usage error", async () => {
+  const h = harness({})
+  assert.equal(await run(["--help"], h.deps), 0)
+  assert.equal(await run([], h.deps), 2)
+})

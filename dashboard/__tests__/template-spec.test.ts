@@ -3,7 +3,7 @@ import { TEMPLATE_SAMPLES, templateSpec } from "@/lib/template-spec"
 describe("templateSpec", () => {
   it("covers every rendering builtin with sample copy", () => {
     expect(Object.keys(TEMPLATE_SAMPLES).sort()).toEqual([
-      "announcement", "geo_notice", "incident_outage", "information", "maintenance", "notification", "onboarding_tip",
+      "announcement", "geo_notice", "incident_outage", "information", "maintenance", "native_ad", "notification", "onboarding_tip",
       "paywall_upsell", "policy_update", "promo_offer", "rating_prompt", "survey_nps", "update_available", "whats_new",
     ])
     for (const [t, s] of Object.entries(TEMPLATE_SAMPLES)) expect(templateSpec(t, s.payload).title).toBeTruthy()

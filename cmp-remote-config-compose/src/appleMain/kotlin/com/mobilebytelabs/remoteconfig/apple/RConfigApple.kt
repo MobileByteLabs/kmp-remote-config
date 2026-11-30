@@ -29,7 +29,9 @@ class RConfigApple private constructor(val core: RConfigCore) {
     fun fetchAndActivate(completion: (changed: Boolean, error: NSError?) -> Unit) {
         scope.launch {
             val outcome = runCatching { remoteConfig.fetchAndActivate() }
-            withContext(Dispatchers.Main) { completion(outcome.getOrDefault(false), outcome.exceptionOrNull()?.toNSError()) }
+            withContext(Dispatchers.Main) {
+                completion(outcome.getOrDefault(false), outcome.exceptionOrNull()?.toNSError())
+            }
         }
     }
 

@@ -1,4 +1,5 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { normaliseServerEvents } from "./events.ts";
 
 /**
  * v1-admin — the HTTP front door for access-token-bearing clients (the MCP server, CI, scripts).
@@ -62,6 +63,13 @@ Deno.serve(async (req) => {
     return json({ error: "the request body must be JSON: { op, args }" }, 400);
   }
   if (!body?.op) return json({ error: "name an operation: { op, args }" }, 400);
+  // Shape, not authorization: a backend's events go through the same parser as /v1-events, so a
+  // malformed event is a 400 here rather than a cast error inside the database.
+  if (body.op === "record_events") {
+    const args = normaliseServerEvents(body.args);
+    if (!args) return json({ error: "record_events takes { app_id, device_id, events: [param_exposure | custom, …≤100] }" }, 400);
+    body.args = args;
+  }
 
   const db = createClient(url, svc, { auth: { persistSession: false } });
   // The audited entry point (031): attributes every row this call touches to the token's owner

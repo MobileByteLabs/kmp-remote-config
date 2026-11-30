@@ -57,6 +57,8 @@ export function templateSpec(template: string, p: P, dismissible = true): Templa
     case "promo_offer":
       return { eyebrow: "Offer", title: s(p, "headline") ?? "A limited-time offer", body: s(p, "body"), code: s(p, "offer_code"),
         meta: s(p, "expires_at") && `Ends ${s(p, "expires_at")}`, primary: s(p, "cta_label") ?? "Claim offer", secondary: later("No thanks") }
+    case "native_ad":
+      return { eyebrow: s(p, "sponsored_label") ?? "Sponsored", title: s(p, "headline") ?? "Native ad", body: s(p, "body"), image: s(p, "image_url"), primary: s(p, "cta_label") }
     case "information":
       return { title: s(p, "title") ?? "A quick heads-up", body: s(p, "body"), tone: sev(s(p, "severity")), secondary: later("Dismiss") }
     case "maintenance":
@@ -89,4 +91,5 @@ export const TEMPLATE_SAMPLES: Record<string, { display: string; payload: P }> =
   geo_notice: { display: "bottom_sheet", payload: { title: "Prices now include VAT", body: "From 1 March, prices shown include local VAT.", regions: ["EU", "UK"] } },
   onboarding_tip: { display: "banner", payload: { title: "Swipe to archive", body: "Swipe any message left to archive it." } },
   rating_prompt: { display: "dialog", payload: { title: "Enjoying the app?", body: "A quick rating helps others find us.", store_url: "https://play.google.com/store/apps/details?id=com.example.app" } },
+  native_ad: { display: "inline", payload: { format: "card", headline: "Weekend sale — up to 50% off", body: "Thousands of deals across fashion, home and tech. Ends Sunday.", image_url: "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=800&q=70", cta_label: "Shop the sale", cta_action: "deeplink:app://sale", sponsored_label: "Sponsored", advertiser: "Acme Store" } },
 }

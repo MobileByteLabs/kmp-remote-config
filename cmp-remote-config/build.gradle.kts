@@ -203,6 +203,9 @@ kotlin {
             // activated values survive a restart.
             implementation(libs.multiplatform.settings.test)
         }
+
+        // ServerRemoteConfigLiveTest talks to the deployed plane when given a token; tests only.
+        jvmTest.dependencies { implementation(libs.ktor.client.cio) }
     }
 }
 
