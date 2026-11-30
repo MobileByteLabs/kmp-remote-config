@@ -5,6 +5,7 @@ import com.mobilebytelabs.remoteconfig.local.RemoteConfigLocalStore
 import com.mobilebytelabs.remoteconfig.network.RemoteConfigService
 import com.mobilebytelabs.remoteconfig.ui.RefreshTicker
 import com.mobilebytelabs.remoteconfig.ui.RemoteConfigViewModel
+import com.russhwolf.settings.MapSettings
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -66,6 +67,8 @@ class KoinWiringTest {
                     packageName = "com.example.app"
                     platform = "android"
                     appVersion = "1.0.0"
+                    // In-memory: the Android default needs an application Context a host test lacks.
+                    store = MapSettings()
                     httpClient = HttpClient(
                         MockEngine { request ->
                             seen += mapOf(
@@ -175,7 +178,7 @@ class KoinWiringTest {
             modules(
                 module {
                     single { HttpClient(MockEngine { respond("{}", HttpStatusCode.OK) }) }
-                    remoteConfig(RConfigOptions("rck_test_abc", "com.example.app", "1.0.0"))
+                    remoteConfig(RConfigOptions("rck_test_abc", "com.example.app", "1.0.0"), store = MapSettings())
                 },
             )
         }

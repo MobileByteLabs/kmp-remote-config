@@ -36,6 +36,11 @@ jobs:
         with:
           version: latest
 
+      # run.sh regenerates the SQL copies of contract/*-vectors.json with Deno before running.
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
       # Starts Postgres + applies every migration in supabase/migrations in order.
       - name: Start local stack
         run: supabase start

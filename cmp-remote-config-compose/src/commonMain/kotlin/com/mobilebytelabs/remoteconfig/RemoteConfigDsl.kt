@@ -13,6 +13,7 @@ import com.mobilebytelabs.remoteconfig.network.RemoteConfigService
 import com.mobilebytelabs.remoteconfig.platform.PlatformIdentity
 import com.mobilebytelabs.remoteconfig.ui.RefreshTicker
 import com.mobilebytelabs.remoteconfig.ui.RemoteConfigViewModel
+import com.russhwolf.settings.Settings
 import io.github.mobilebytelabs.kmptoolkit.networkmonitor.NetworkMonitorProvider
 import io.ktor.client.HttpClient
 import io.ktor.util.date.GMTDate
@@ -74,7 +75,11 @@ fun Module.remoteConfig(block: RemoteConfigBuilder.() -> Unit) {
     // Everything below resolves from the ONE shared instance (RemoteConfig.initialize), so an
     // injected RemoteConfig, RemoteConfig.instance and the template host are the same object.
     remoteConfigCore {
-        RemoteConfig.initialize(builder.toOptions(), settings.httpClient)
+        RemoteConfig.initialize(
+            builder.toOptions(),
+            settings.httpClient,
+            builder.store ?: appSettings(builder.packageName),
+        )
         RemoteConfig.core
     }
     single<RefreshTicker> { RefreshTicker.Default }
@@ -93,12 +98,18 @@ fun Module.remoteConfig(block: RemoteConfigBuilder.() -> Unit) {
  * // then: koinInject<RemoteConfig>() in Compose, `class HomeViewModel(rc: RemoteConfig)` with viewModelOf
  * ```
  */
-fun Module.remoteConfig(options: RConfigOptions) {
+fun Module.remoteConfig(options: RConfigOptions, store: Settings? = null) {
     runCatching { NetworkMonitorProvider.install() }
         .onFailure { Logger.w(TAG) { "network monitor unavailable: ${it::class.simpleName}" } }
     remoteConfigCore {
         // Your HttpClient when the graph has one (timeouts, pinning), else one on the engine on the classpath.
-        RemoteConfig.initialize(options, getOrNull<HttpClient>() ?: HttpClient())
+        // The store is passed explicitly, never read from the graph: an app's own Settings binding
+        // must not silently become the SDK's storage.
+        RemoteConfig.initialize(
+            options,
+            getOrNull<HttpClient>() ?: HttpClient(),
+            store ?: appSettings(options.packageName),
+        )
         RemoteConfig.core
     }
     single<RefreshTicker> { RefreshTicker.Default }
@@ -165,6 +176,13 @@ class RemoteConfigBuilder internal constructor() {
      * proxy, certificate pinning) keeps using it.
      */
     var httpClient: HttpClient? = null
+
+    /**
+     * Where activated values, the device id and the analytics outbox are kept. Defaults to the
+     * per-app platform store; supply one to keep them elsewhere — an encrypted store, or an
+     * in-memory one in tests (the Android default needs an application Context a host test lacks).
+     */
+    var store: Settings? = null
 
     /**
      * Targeting overrides for parameter conditions. Each defaults to what the platform reports

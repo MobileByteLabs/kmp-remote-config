@@ -6,26 +6,32 @@ public final class com/mobilebytelabs/remoteconfig/RemoteConfigBuilder {
 	public final fun getBaseUrl ()Ljava/lang/String;
 	public final fun getBuildNumber ()Ljava/lang/String;
 	public final fun getCertDigest ()Ljava/lang/String;
+	public final fun getDefaults ()Ljava/util/Map;
 	public final fun getHttpClient ()Lio/ktor/client/HttpClient;
 	public final fun getLocale ()Ljava/lang/String;
 	public final fun getPackageName ()Ljava/lang/String;
 	public final fun getPlatform ()Ljava/lang/String;
 	public final fun getPublishableKey ()Ljava/lang/String;
 	public final fun getRegion ()Ljava/lang/String;
+	public final fun getStore ()Lcom/russhwolf/settings/Settings;
 	public final fun setAppVersion (Ljava/lang/String;)V
 	public final fun setBaseUrl (Ljava/lang/String;)V
 	public final fun setBuildNumber (Ljava/lang/String;)V
 	public final fun setCertDigest (Ljava/lang/String;)V
+	public final fun setDefaults (Ljava/util/Map;)V
 	public final fun setHttpClient (Lio/ktor/client/HttpClient;)V
 	public final fun setLocale (Ljava/lang/String;)V
 	public final fun setPackageName (Ljava/lang/String;)V
 	public final fun setPlatform (Ljava/lang/String;)V
 	public final fun setPublishableKey (Ljava/lang/String;)V
 	public final fun setRegion (Ljava/lang/String;)V
+	public final fun setStore (Lcom/russhwolf/settings/Settings;)V
 }
 
 public final class com/mobilebytelabs/remoteconfig/RemoteConfigDslKt {
+	public static final fun remoteConfig (Lorg/koin/core/module/Module;Lcom/mobilebytelabs/remoteconfig/RConfigOptions;Lcom/russhwolf/settings/Settings;)V
 	public static final fun remoteConfig (Lorg/koin/core/module/Module;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun remoteConfig$default (Lorg/koin/core/module/Module;Lcom/mobilebytelabs/remoteconfig/RConfigOptions;Lcom/russhwolf/settings/Settings;ILjava/lang/Object;)V
 }
 
 public final class com/mobilebytelabs/remoteconfig/dynamic/DynamicUiRendererKt {
@@ -79,6 +85,11 @@ public final class com/mobilebytelabs/remoteconfig/ui/ConfigContent {
 
 public final class com/mobilebytelabs/remoteconfig/ui/ConfigContent$Companion {
 	public final fun from (Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigItem;)Lcom/mobilebytelabs/remoteconfig/ui/ConfigContent;
+}
+
+public final class com/mobilebytelabs/remoteconfig/ui/RConfigNativeAdKt {
+	public static final fun RConfigNativeAd (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lcom/mobilebytelabs/remoteconfig/NativeAdSize;Lcom/mobilebytelabs/remoteconfig/RConfigCore;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun RConfigNativeAdContent (Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigItem;Landroidx/compose/ui/Modifier;Lcom/mobilebytelabs/remoteconfig/NativeAdSize;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/mobilebytelabs/remoteconfig/ui/RConfigTemplateHostKt {
@@ -156,6 +167,13 @@ public final class com/mobilebytelabs/remoteconfig/ui/RemoteConfigState {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/mobilebytelabs/remoteconfig/ui/RemoteConfigStateKt {
+	public static final fun collectBooleanAsState (Lcom/mobilebytelabs/remoteconfig/RemoteConfig;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+	public static final fun collectDoubleAsState (Lcom/mobilebytelabs/remoteconfig/RemoteConfig;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+	public static final fun collectLongAsState (Lcom/mobilebytelabs/remoteconfig/RemoteConfig;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+	public static final fun collectStringAsState (Lcom/mobilebytelabs/remoteconfig/RemoteConfig;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+}
+
 public final class com/mobilebytelabs/remoteconfig/ui/RemoteConfigSurfaceKt {
 	public static final fun RemoteConfigSurface (Lcom/mobilebytelabs/remoteconfig/model/RemoteConfigItem;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
@@ -177,6 +195,7 @@ public final class com/mobilebytelabs/remoteconfig/ui/RemoteConfigViewModel : an
 	public final fun onConfigDismissed (Ljava/lang/String;Z)V
 	public static synthetic fun onConfigDismissed$default (Lcom/mobilebytelabs/remoteconfig/ui/RemoteConfigViewModel;Ljava/lang/String;ZILjava/lang/Object;)V
 	public final fun onConfigShown (Ljava/lang/String;)V
+	public final fun onInlineAction (Ljava/lang/String;)V
 	public final fun registerHost (Ljava/lang/Object;Ljava/util/Set;)V
 	public final fun unregisterHost (Ljava/lang/Object;)V
 }
@@ -219,6 +238,8 @@ public final class com/mobilebytelabs/remoteconfig/ui/templates/TemplateActions 
 public final class com/mobilebytelabs/remoteconfig/views/RConfigSwing {
 	public static final field $stable I
 	public static final field INSTANCE Lcom/mobilebytelabs/remoteconfig/views/RConfigSwing;
+	public final fun templatePanel (Lcom/mobilebytelabs/remoteconfig/RConfigCore;)Ljavax/swing/JComponent;
 	public static final fun templatePanel (Lcom/mobilebytelabs/remoteconfig/java/RConfig;)Ljavax/swing/JComponent;
+	public static synthetic fun templatePanel$default (Lcom/mobilebytelabs/remoteconfig/views/RConfigSwing;Lcom/mobilebytelabs/remoteconfig/RConfigCore;ILjava/lang/Object;)Ljavax/swing/JComponent;
 }
 

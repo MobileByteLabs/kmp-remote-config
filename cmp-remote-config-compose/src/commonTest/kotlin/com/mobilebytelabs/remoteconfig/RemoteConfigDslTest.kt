@@ -1,6 +1,7 @@
 package com.mobilebytelabs.remoteconfig
 
 import com.mobilebytelabs.remoteconfig.network.RemoteConfigService
+import com.russhwolf.settings.MapSettings
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -59,6 +60,8 @@ class RemoteConfigDslTest {
                     packageName = "com.mobilebytesensei.rconfig"
                     platform = "desktop"
                     appVersion = "1.2.3"
+                    // In-memory: the Android default needs an application Context a host test lacks.
+                    store = MapSettings()
                     httpClient = HttpClient(engine())
                     block()
                 }
