@@ -15,7 +15,7 @@ vaulted and materialize to `secrets/live/_env/` at 0600.
 `scripts/deploy.sh` runs the whole chain in order — preflight → pending migrations (destructive-SQL
 guard, schema backup, one transaction each, recorded in `supabase_migrations.schema_migrations`) →
 every Edge Function → dashboard → smoke (dashboard + live SDK contract) → optional publish
-(Maven via the Publish workflow, npm). Dry run by default.
+(the Publish workflow releases Maven, then the npm packages). Dry run by default.
 
 ```bash
 bash scripts/deploy.sh                                               # plan only

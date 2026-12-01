@@ -74,7 +74,14 @@ for tgz in "$OUT"/*.tgz; do
   if npm view "$name" version --userconfig "$NPMRC_DIR/npmrc" >/dev/null 2>&1; then
     echo "  = $name already on npm — skipped"
   else
-    npm publish "$tgz" --access public --userconfig "$NPMRC_DIR/npmrc" >/dev/null
-    echo "  ↑ published $name"
+    # The org stages publishes: a version is accepted here and goes live once approved on
+    # npmjs.com. Until then `npm view` cannot see it, so a re-run lands on the E409 below.
+    if out=$(npm publish "$tgz" --access public --userconfig "$NPMRC_DIR/npmrc" 2>&1); then
+      echo "  ↑ published $name (approve it on npmjs.com if the org stages publishes)"
+    elif grep -q "previously staged version" <<<"$out"; then
+      echo "  = $name is staged, waiting for approval on npmjs.com — skipped"
+    else
+      echo "$out" >&2; exit 1
+    fi
   fi
 done

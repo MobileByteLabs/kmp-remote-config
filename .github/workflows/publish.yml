@@ -1,4 +1,4 @@
-# Publish Workflow — delegates to mbl-actionhub reusable publish workflow
+# Publish Workflow — Maven through the mbl-actionhub reusable workflow, then npm (job `npm`)
 #
 # Triggers:
 #   - workflow_dispatch (manual, optional module / version override)
@@ -66,3 +66,34 @@ jobs:
       # which is a false green on the release summary.
       publish-gradle-plugin-portal: false
     secrets: inherit
+
+  # ── npm, after Maven ──────────────────────────────────────────────────────
+  # The four @mobilebytelabs packages: the web SDK (built from the Kotlin JS target, so it carries
+  # the version just released to Maven) plus rconfig-server, rconfig-mcp and rconfig-cli at the
+  # versions in their package.json. scripts/npm-release.sh builds, packs, smoke-installs and
+  # publishes; a version already on npm is skipped, so a re-run is safe. Skipped when one module
+  # was named: that is a Maven-only re-publish.
+  # NPM_TOKEN is synced from the vault (mbs-npm-token) by /secrets sync-to-ci, never set by hand.
+  npm:
+    needs: publish
+    if: ${{ !inputs.module }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build, smoke-install and publish the npm packages
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          [ -n "$NPM_TOKEN" ] || { echo "::error::NPM_TOKEN is not set — run /secrets sync-to-ci"; exit 1; }
+          umask 077
+          printf '%s' "$NPM_TOKEN" > "$RUNNER_TEMP/npm-token"
+          NPM_TOKEN_FILE="$RUNNER_TEMP/npm-token" bash scripts/npm-release.sh --publish
