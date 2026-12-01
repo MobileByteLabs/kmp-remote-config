@@ -11,7 +11,7 @@
 #   3 FUNCTIONS   every supabase/functions/<name> (config.toml supplies verify_jwt)
 #   4 DASHBOARD   dashboard/scripts/deploy.sh → Cloudflare Pages
 #   5 SMOKE       the dashboard answers, and the live SDK contract passes against prod
-#   6 PUBLISH     only with --publish: Maven (dispatches the Publish workflow) + npm. Skipped for a
+#   6 PUBLISH     only with --publish: the Publish workflow (Maven, then npm) + npm from here. Skipped for a
 #                 version that is already released. Publishing is permanent.
 #
 # Order is the contract: schema before the code that reads it, server before the dashboard,
