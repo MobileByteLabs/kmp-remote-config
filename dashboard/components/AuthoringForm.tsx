@@ -62,6 +62,7 @@ export function AuthoringForm({
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [saved, setSaved] = useState(false)
 
   const shape = template ? authoringShape(template) : null
   const schemaFields = useMemo(() => (template ? fieldsFor(template.payload_schema) : []), [template])
@@ -99,6 +100,7 @@ export function AuthoringForm({
     }
 
     setBusy(true)
+    setSaved(false)
     setFormError(null)
     const input: ConfigInput = {
       template_id: template.id,
@@ -127,7 +129,11 @@ export function AuthoringForm({
         setBusy(false)
         return
       }
-      router.push(`/apps/${appId}/configs/${existing.id}`)
+      // An edit stays on this page, so there is no navigation to end the busy state: pushing the
+      // URL we are already on did nothing and left the button on "Saving…" for good.
+      setBusy(false)
+      setSaved(true)
+      router.refresh()
       return
     }
 
@@ -413,6 +419,16 @@ export function AuthoringForm({
             {formError && (
               <p role="alert" className="mt-4 rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
                 {formError}
+              </p>
+            )}
+
+            {busy && (
+              <div role="progressbar" aria-label="Saving"
+                className="mt-4 h-1 w-full rounded bg-[linear-gradient(90deg,#E0E7FF_25%,#4F46E5_50%,#E0E7FF_75%)] bg-[length:200%_100%] animate-shimmer" />
+            )}
+            {saved && !busy && (
+              <p role="status" className="mt-4 rounded border border-green-300 bg-green-50 p-3 text-sm text-green-800">
+                Saved. Publish to send it to devices.
               </p>
             )}
 

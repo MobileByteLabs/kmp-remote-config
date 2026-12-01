@@ -38,6 +38,12 @@ export function parseRegistration(i: RegistrationInput): { ok: ParsedRegistratio
     fingerprints.push(hex.match(/.{2}/g)!.join(":"))
   }
 
+  // Without a fingerprint an Android registration checks the package name only, which any caller
+  // can type. It is the one thing here that ties a request to YOUR build, so it is not optional.
+  if (platforms.includes("android") && fingerprints.length === 0) {
+    return { error: "Add at least one Android signing-certificate fingerprint (debug, upload or Play app-signing)." }
+  }
+
   const origins: string[] = []
   for (const o of i.origins.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)) {
     try {

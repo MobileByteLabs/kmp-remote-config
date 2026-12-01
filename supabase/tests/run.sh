@@ -61,6 +61,8 @@ TESTS=(
   plan_limits_test.sql
   # 054: an edit to what a device sees bumps config.version (dismissals are per version).
   config_version_test.sql
+  # 055: issuing a key registers the app; registration is no longer optional.
+  registration_required_test.sql
   rls_test.sql
 )
 

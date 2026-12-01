@@ -17,4 +17,6 @@ Tools: `list_apps`, `onboard_app`, `issue_key`, `list_keys`, `revoke_key`, `list
 `import_firebase_template`, `detect_project`, `integrate_project`, `verify_integration`.
 
 Started with `RCONFIG_KEY=rck_…` instead of an access token, the server offers only the three integration tools —
-nothing that can change or publish config. See [agents](agents.md).
+nothing that can change or publish config. See [agents](agents.md), which has the step-by-step
+playbook an agent follows to onboard an app (what to read from the project, which fingerprints to
+register) and to add and publish configs.

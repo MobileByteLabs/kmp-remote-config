@@ -20,6 +20,13 @@ describe("registration", () => {
     expect(parseRegistration({ ...base, origins: "http://evil.example" })).toHaveProperty("error")
   })
 
+  it("requires a fingerprint for Android, and only for Android", () => {
+    expect(parseRegistration(base)).toHaveProperty("error")
+    expect(parseRegistration({ ...base, choice: "kmp" })).toHaveProperty("error")
+    expect(parseRegistration({ ...base, choice: "ios" })).toHaveProperty("ok")
+    expect(parseRegistration({ ...base, fingerprints: "1".repeat(64) })).toHaveProperty("ok")
+  })
+
   it("keeps only the origin of a pasted URL", () => {
     const r = parseRegistration({ ...base, choice: "web", origins: "https://app.example.com/path?x=1 http://localhost:3000" })
     expect("ok" in r && r.ok.origins).toEqual(["https://app.example.com", "http://localhost:3000"])

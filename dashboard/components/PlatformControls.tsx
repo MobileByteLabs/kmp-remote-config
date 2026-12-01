@@ -56,7 +56,7 @@ export function AddPlatformForm({ appId, defaultBundle }: { appId: string; defau
           <textarea value={fingerprints} onChange={(e) => setFingerprints(e.target.value)} rows={3}
             placeholder="5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25" className={`${input} font-mono text-xs`} />
           <span className="mt-1 block text-xs font-normal text-secondary">
-            <code>./gradlew signingReport</code>, or Play Console → Test and release → App integrity. Leave empty to check the package only.
+            <code>./gradlew signingReport</code>, or Play Console → Test and release → App integrity. Required for Android: it is what ties a request to your build.
           </span>
         </label>
       )}
