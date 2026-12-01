@@ -10,6 +10,22 @@ Credentials: `project_ref` is set in `secrets-manifest.yaml` + `SUPABASE_ACCOUNT
 `kmp-remote-config-supabase-{url,anon-key,service-role-key,db-password,access-token}` aliases are
 vaulted and materialize to `secrets/live/_env/` at 0600.
 
+## One command
+
+`scripts/deploy.sh` runs the whole chain in order — preflight → pending migrations (destructive-SQL
+guard, schema backup, one transaction each, recorded in `supabase_migrations.schema_migrations`) →
+every Edge Function → dashboard → smoke (dashboard + live SDK contract) → optional publish
+(Maven via the Publish workflow, npm). Dry run by default.
+
+```bash
+bash scripts/deploy.sh                                               # plan only
+bash scripts/deploy.sh --apply --confirm-production --baseline 053   # FIRST run: records 001..053
+bash scripts/deploy.sh --apply --confirm-production                  # every later deploy
+bash scripts/deploy.sh --apply --confirm-production --publish        # … and release the version
+```
+
+The commands below are what it runs underneath.
+
 ## The sanctioned path
 
 Migrations and functions go through `core/scripts/supabase-connect.sh`
