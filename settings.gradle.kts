@@ -1,7 +1,16 @@
 pluginManagement {
     includeBuild("build-logic")
     repositories {
-        google()
+        google {
+            // Google's Maven hosts only Google's own groups. Without this filter Gradle asks it for
+            // EVERY artifact first, and a timeout or 5xx from it fails the resolution outright
+            // instead of falling through — reported as "plugin not found" (PR #2, Compile All Targets).
+            content {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("com\\.google.*")
+                includeGroupByRegex("androidx.*")
+            }
+        }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -9,7 +18,13 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
-        google()
+        google {
+            content {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("com\\.google.*")
+                includeGroupByRegex("androidx.*")
+            }
+        }
         mavenCentral()
     }
 }
