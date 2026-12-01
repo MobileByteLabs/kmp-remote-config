@@ -60,7 +60,7 @@ export default async function ConditionsPage(props: { params: Promise<{ id: stri
         ) : (
           <table className="w-full">
             <thead className="border-b border-outline_variant bg-surface_variant/50">
-              <tr><Th>Name</Th><Th>Rule</Th><Th>Used by</Th><Th>Priority</Th><Th /></tr>
+              <tr><Th>Name</Th><Th>Rule</Th><Th>Used by</Th><Th>Priority (lowest wins)</Th><Th /></tr>
             </thead>
             <tbody className="divide-y divide-outline_variant">
               {conditions.map((c) => {

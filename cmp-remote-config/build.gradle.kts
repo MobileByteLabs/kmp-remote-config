@@ -254,3 +254,11 @@ mavenPublishing {
 
 // Library Runtime Observability — auto-generate CmpMetadata.kt for cmp-observe hooks (epic 2026-05-30)
 apply(from = "$rootDir/cmp-observe-metadata.gradle.kts")
+
+// The live server-SDK test reads these; as task inputs, a run for another device or environment
+// is a new run instead of the last one replayed from the build cache.
+tasks.withType<Test>().configureEach {
+    listOf("APP", "DEVICE", "ENV", "KEY", "TOKEN_FILE").forEach {
+        inputs.property("RCONFIG_LIVE_$it", providers.environmentVariable("RCONFIG_LIVE_$it").orElse(""))
+    }
+}

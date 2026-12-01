@@ -158,3 +158,13 @@ test("events are batched per device, at most 100 a call, and a failed send is re
   await rc.flush()
   assert.equal(s.sent.length, 3) // nothing left
 })
+
+test("flush sends devices in parallel, never more than 8 calls at once", async () => {
+  let open = 0, peak = 0
+  const s = { async send() { peak = Math.max(peak, ++open); await new Promise((r) => setTimeout(r, 5)); open-- } }
+  const rc = createServerConfig({ appId: vectors.app_id, source: source(snap(1)), refreshSeconds: 0, sink: s, flushSeconds: 0 })
+  await rc.init()
+  for (let i = 0; i < 40; i++) rc.track(`user-${i}`, "tap")
+  await rc.flush()
+  assert.equal(peak, 8)
+})

@@ -35,6 +35,8 @@ const EXPIRY: { days: number | null; label: string; recommended?: boolean }[] = 
   { days: null, label: "No expiry" },
 ]
 
+// A fixed locale and time zone: the server render and the browser must print the same text,
+// or React reports a hydration mismatch (#418).
 function when(iso: string | null) {
   if (!iso) return null
   const d = new Date(iso)
@@ -42,14 +44,14 @@ function when(iso: string | null) {
   if (days === 0) return "today"
   if (days === 1) return "yesterday"
   if (days < 30) return `${days} days ago`
-  return d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" })
+  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
 }
 
 function expiry(iso: string | null) {
   if (!iso) return { text: "never", expired: false }
   const d = new Date(iso)
   return {
-    text: d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" }),
+    text: d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }),
     expired: d.getTime() < Date.now(),
   }
 }

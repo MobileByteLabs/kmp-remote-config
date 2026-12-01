@@ -28,7 +28,7 @@ export function InvitationCard({ inv }: { inv: MyInvitation }) {
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{inv.app_name}</p>
         <p className="text-sm text-secondary">
-          {inv.invited_by} invited you as {ROLE[inv.role] ?? inv.role} · expires {new Date(inv.expires_at).toLocaleDateString()}
+          {inv.invited_by} invited you as {ROLE[inv.role] ?? inv.role} · expires {new Date(inv.expires_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })}
         </p>
         {error && <p role="alert" className="mt-1 text-sm text-error">{error}</p>}
       </div>
