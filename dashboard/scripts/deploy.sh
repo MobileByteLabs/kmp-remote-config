@@ -7,8 +7,8 @@
 # build fails: `next build` exits 0, the upload succeeds, every route still returns 200, and
 # the only symptom is a sign-in button stuck on "Redirecting to Google…".
 #
-# That shipped. `npm run pages:deploy` was being run directly, which is why this script exists
-# and why `pages:deploy` now points at it: the env resolution cannot be a step someone
+# That shipped. A raw build-and-upload was being run directly, which is why this script exists
+# and why `npm run deploy` points at it: the env resolution cannot be a step someone
 # remembers, it has to be the only path.
 #
 # Values come from the vault by the aliases in `cloudflare-secrets.map`, never from a .env file
@@ -55,14 +55,16 @@ echo "▸ resolving public config from the vault…"
 resolve kmp-remote-config-supabase-url      "NEXT_PUBLIC_SUPABASE_URL"      || exit 3
 resolve kmp-remote-config-supabase-anon-key "NEXT_PUBLIC_SUPABASE_ANON_KEY" || exit 3
 resolve mbs-cloudflare-pages-api-token      "CLOUDFLARE_API_TOKEN"          || exit 3
+resolve mbs-cloudflare-account-id           "CLOUDFLARE_ACCOUNT_ID"         || exit 3
 
 NEXT_PUBLIC_SUPABASE_URL=$(read_resolved kmp-remote-config-supabase-url)
 NEXT_PUBLIC_SUPABASE_ANON_KEY=$(read_resolved kmp-remote-config-supabase-anon-key)
 CLOUDFLARE_API_TOKEN=$(read_resolved mbs-cloudflare-pages-api-token)
-export NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY CLOUDFLARE_API_TOKEN
+CLOUDFLARE_ACCOUNT_ID=$(read_resolved mbs-cloudflare-account-id)
+export NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
 
 # Belt and braces in the PARENT shell, where a failure can actually stop the run.
-for v in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY CLOUDFLARE_API_TOKEN; do
+for v in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
   [ -n "${!v}" ] || { echo "❌ $v is empty after resolution" >&2; exit 3; }
 done
 
@@ -79,6 +81,13 @@ echo "▸ verifying the bundle carries its config…"
 npx jest __tests__/bundle-env.test.ts --silent \
   || { echo "❌ the built bundle is missing its Supabase config — refusing to deploy" >&2; exit 5; }
 
+# The runtime secret goes on BEFORE the code, so the first request the new Worker serves has it.
+# The framework's sanctioned sync (vault → `wrangler secret put`, never echoed).
+echo "▸ syncing the runtime secret to the Worker…"
+bash "$FW/core/scripts/secrets-sync-to-cloudflare.sh" --apply --worker rconfig-dashboard --cwd "$DASH_DIR" \
+  --only kmp-remote-config-supabase-service-role-key >/dev/null \
+  || { echo "❌ could not sync SUPABASE_SERVICE_ROLE_KEY to the Worker" >&2; exit 6; }
+
+# OpenNext turns the Next build into a Worker (wrangler.jsonc) and deploys it.
 echo "▸ deploying…"
-npx @cloudflare/next-on-pages@1 \
-  && npx wrangler pages deploy .vercel/output/static --project-name=rconfig --branch=release
+npx opennextjs-cloudflare build >/dev/null && npx opennextjs-cloudflare deploy

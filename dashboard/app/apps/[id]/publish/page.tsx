@@ -1,5 +1,3 @@
-export const runtime = "edge"
-
 import Link from "next/link"
 import { currentEnvironment } from "@/lib/current-environment"
 import { requireUser } from "@/lib/require-user"
@@ -21,9 +19,10 @@ function Value({ value }: { value: unknown }) {
   )
 }
 
-export default async function PublishPage({ params }: { params: { id: string } }) {
+export default async function PublishPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireUser()
-  const environment = currentEnvironment()
+  const environment = await currentEnvironment()
   const { staged, liveVersion } = await getPublishStatus(supabase, params.id, environment)
 
   return (

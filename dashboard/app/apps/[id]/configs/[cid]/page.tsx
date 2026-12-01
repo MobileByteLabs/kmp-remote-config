@@ -1,16 +1,10 @@
-// Cloudflare Pages via @cloudflare/next-on-pages runs every dynamic route in the Workers
-// edge runtime, and the build REFUSES any non-static route that has not opted in. This is
-// not a preference — without it the deploy fails listing this file.
-export const runtime = "edge"
-
 import Link from "next/link"
 import { requireUser } from "@/lib/require-user"
 import { AuthoringForm, type TemplateRow } from "@/components/AuthoringForm"
 import { ImpressionChart, type DayCount } from "@/components/ImpressionChart"
 
-export default async function ConfigDetailPage({
-  params,
-}: { params: { id: string; cid: string } }) {
+export default async function ConfigDetailPage(props: { params: Promise<{ id: string; cid: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireUser()
 
   const { data: config } = await supabase

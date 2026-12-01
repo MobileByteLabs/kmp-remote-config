@@ -32,7 +32,7 @@ import { createClient } from "@/lib/supabase-server"
  * navigation, not three.
  */
 export const requireUser = cache(async () => {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

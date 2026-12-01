@@ -12,14 +12,14 @@ import { requireUser } from "@/lib/require-user"
 export async function publishApp(appId: string, description?: string) {
   const { supabase } = await requireUser()
   // The note is optional; publish() stores an empty one as NULL.
-  const { data, error } = await supabase.rpc("publish", { p_app: appId, p_description: description ?? null, p_env: currentEnvironment() })
+  const { data, error } = await supabase.rpc("publish", { p_app: appId, p_description: description ?? null, p_env: await currentEnvironment() })
   if (error) return { error: error.message }
   return { version: data as number }
 }
 
 export async function rollbackApp(appId: string, version: number) {
   const { supabase } = await requireUser()
-  const { data, error } = await supabase.rpc("rollback_to", { p_app: appId, p_version: version, p_env: currentEnvironment() })
+  const { data, error } = await supabase.rpc("rollback_to", { p_app: appId, p_version: version, p_env: await currentEnvironment() })
   if (error) return { error: error.message }
   return { version: data as number }
 }

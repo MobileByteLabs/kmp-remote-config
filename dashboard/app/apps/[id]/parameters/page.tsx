@@ -1,5 +1,3 @@
-export const runtime = "edge"
-
 import Link from "next/link"
 import { currentEnvironment } from "@/lib/current-environment"
 import { requireUser } from "@/lib/require-user"
@@ -24,14 +22,15 @@ const TYPE_STYLE: Record<string, string> = {
   json: "bg-warning_container text-on_warning_container border-warning/20",
 }
 
-export default async function ParametersPage({ params }: { params: { id: string } }) {
+export default async function ParametersPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireUser()
 
   const { data } = await supabase
     .from("parameter")
     .select("id, key, type, default_value, description, group_name, server_only, parameter_value(count)")
     .eq("app_id", params.id)
-    .eq("environment", currentEnvironment())
+    .eq("environment", await currentEnvironment())
     .order("key")
 
   const parameters = (data ?? []) as unknown as Row[]
@@ -44,7 +43,7 @@ export default async function ParametersPage({ params }: { params: { id: string 
   ].filter((s) => s.rows.length > 0)
   const withOverrides = parameters.filter((p) => (p.parameter_value?.[0]?.count ?? 0) > 0).length
   const { count: conditionCount } = await supabase
-    .from("condition").select("id", { count: "exact", head: true }).eq("app_id", params.id).eq("environment", currentEnvironment())
+    .from("condition").select("id", { count: "exact", head: true }).eq("app_id", params.id).eq("environment", await currentEnvironment())
 
   return (
     <div className="p-6">

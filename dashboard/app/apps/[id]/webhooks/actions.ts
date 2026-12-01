@@ -26,7 +26,7 @@ export async function createWebhook(appId: string, input: {
   const { data, error } = await supabase.rpc("webhook_create_channel", {
     p_app: appId, p_kind: input.kind, p_url: input.url?.trim() ?? null, p_events: input.events,
     p_token: input.token?.trim() || null, p_target: input.target?.trim() || null, p_label: input.label?.trim() || null,
-    p_environment: currentEnvironment(),
+    p_environment: await currentEnvironment(),
   })
   if (error) return { error: error.message }
   const row = (Array.isArray(data) ? data[0] : data) as { id: string; secret: string | null } | null

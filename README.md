@@ -42,7 +42,7 @@ Three pieces that ship as one product:
 |---|---|---|
 | **SDK** | [`cmp-remote-config`](cmp-remote-config/) + [`cmp-remote-config-compose`](cmp-remote-config-compose/) | Fetch, evaluate, render. Headless core + Compose surface |
 | **Backend** | [`supabase/`](supabase/) | Postgres (RLS on every table) + Edge Functions: publishable keys, templates, parameters, conditions, experiments, events, plans |
-| **Dashboard** | [`dashboard/`](dashboard/) | Operator UI (Next.js 14 → Cloudflare Pages) — author configs and parameters, target, schedule, run experiments, publish versions |
+| **Dashboard** | [`dashboard/`](dashboard/) | Operator UI (Next.js 16 → Cloudflare Workers via OpenNext) — author configs and parameters, target, schedule, run experiments, publish versions |
 | **Server SDKs** | [`server-sdk/`](server-sdk/) · [`ServerRemoteConfig`](cmp-remote-config/) · [`cli/`](cli/) · [`mcp/`](mcp/) | Backends read `server_only` values and record experiment exposures/goals; CLI and MCP server for operators |
 
 Why the SDK is two artifacts: the Compose compiler plugin applies to *every* compilation and fails

@@ -1,5 +1,3 @@
-export const runtime = "edge"
-
 import { requireUser } from "@/lib/require-user"
 import { OnboardingWizard } from "@/components/OnboardingWizard"
 

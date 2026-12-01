@@ -1,0 +1,23 @@
+// The dashboard as a Cloudflare Worker, built by OpenNext (`opennextjs-cloudflare build`).
+// Same shape as PayCraft's dashboard. It replaced the Pages project `rconfig` (next-on-pages,
+// which is deprecated and stuck below Next 15); that project is left in place, so removing the
+// route below is a one-step rollback.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rconfig-dashboard",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  // OpenNext calls back into its own Worker (cache interception, revalidation).
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "rconfig-dashboard" }],
+  "observability": { "enabled": true },
+  "workers_dev": false,
+  // A zone route takes precedence over the Pages custom domain on the same hostname.
+  "routes": [{ "pattern": "rconfig.mobilebytesensei.com/*", "zone_name": "mobilebytesensei.com" }],
+  // Runtime secret (not in this file): SUPABASE_SERVICE_ROLE_KEY — synced from the vault by
+  // core/scripts/secrets-sync-to-cloudflare.sh --worker rconfig-dashboard (scripts/deploy.sh does it).
+}

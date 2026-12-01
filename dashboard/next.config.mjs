@@ -1,3 +1,7 @@
+// Built with webpack (`next build --webpack` in package.json), not Turbopack: the preview imports
+// the server's targeting code from ../supabase/functions so the dashboard and /v1-configs cannot
+// disagree. Turbopack only imports inside its root, and widening that root nests the standalone
+// output where OpenNext does not look; webpack bundles the shared files in place.
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,

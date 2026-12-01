@@ -54,7 +54,7 @@ export async function createParameter(
 
   const { error } = await supabase.from("parameter").insert({
     app_id: appId,
-    environment: currentEnvironment(),
+    environment: await currentEnvironment(),
     key: input.key,
     type: input.type,
     default_value: coerced.value,

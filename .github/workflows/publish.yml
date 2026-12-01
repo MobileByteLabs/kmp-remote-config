@@ -49,12 +49,14 @@ jobs:
       version: ${{ inputs.version || '' }}
       gradle-properties-key: 'kmpremoteconfig.version'
       verify-against-maven: true
-      # ── Auto-bump DISABLED ────────────────────────────────────────────────
-      # next-bump-type: 'patch' turned 4.0.0-alpha01 into 4.0.1 — it drops the
-      # prerelease suffix, which silently promotes the alpha line to a release
-      # line. This repo stays on 4.0.0-alphaNN until the control plane ships, and
-      # picking the next suffix is a human decision. Bump by hand on `dev`.
-      bump-after-release: false
+      # ── Auto-bump for the next cycle ──────────────────────────────────────
+      # After a successful publish, open a PR bumping kmpremoteconfig.version to the
+      # next patch (5.0.1 → 5.0.2), as PayCraft does — otherwise a release leaves the
+      # version pointing at what is already on Maven Central. It was off while the line
+      # was 4.0.0-alphaNN (a patch bump drops the prerelease suffix); 5.x has none.
+      # Want minor/major next? Close the auto-PR and bump by hand.
+      bump-after-release: true
+      next-bump-type: 'patch'
       java-version: '21'
       java-distribution: 'zulu'
       sonatype-host: 'CENTRAL_PORTAL'

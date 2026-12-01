@@ -23,7 +23,7 @@ export async function createExperiment(appId: string, x: NewExperiment) {
   if (!/^[a-z][a-z0-9_]{0,63}$/.test(x.goal_event)) return { error: "The goal event must be snake_case, e.g. purchase_completed." }
   if (x.treatment_weight < 1 || x.treatment_weight > 9999) return { error: "Each variant needs some traffic." }
   const { data: exp, error } = await supabase.from("experiment").insert({
-    app_id: appId, environment: currentEnvironment(), name: x.name.trim(), goal_event: x.goal_event,
+    app_id: appId, environment: await currentEnvironment(), name: x.name.trim(), goal_event: x.goal_event,
     traffic_percent: x.traffic_percent, mode: x.mode, condition_id: x.condition_id,
   }).select("id").single()
   if (error) return { error: error.message }

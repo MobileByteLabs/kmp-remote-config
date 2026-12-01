@@ -12,7 +12,7 @@ export async function createCondition(appId: string, input: ConditionInput) {
 
   const { error } = await supabase.from("condition").insert({
     app_id: appId,
-    environment: currentEnvironment(),
+    environment: await currentEnvironment(),
     name: input.name.trim(),
     predicate: toPredicate(input),
     priority: input.priority,

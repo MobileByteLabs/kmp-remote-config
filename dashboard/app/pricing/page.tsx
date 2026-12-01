@@ -1,7 +1,5 @@
 // Public, static content — no session read — but Cloudflare Pages still needs the opt-in for any
 // route the build cannot prove static.
-export const runtime = "edge"
-
 import type { Metadata } from "next"
 import { PLANS } from "@/lib/plan"
 import { GITHUB_URL, SiteFooter } from "@/components/SiteFooter"

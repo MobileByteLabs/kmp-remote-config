@@ -1,5 +1,3 @@
-export const runtime = "edge"
-
 import Link from "next/link"
 import { currentEnvironment } from "@/lib/current-environment"
 import { requireUser } from "@/lib/require-user"
@@ -15,7 +13,8 @@ type Row = {
   parameter_value: { count: number }[]
 }
 
-export default async function ConditionsPage({ params }: { params: { id: string } }) {
+export default async function ConditionsPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireUser()
 
   // The usage count is fetched with the row, not separately: it is the most important column
@@ -24,7 +23,7 @@ export default async function ConditionsPage({ params }: { params: { id: string 
     .from("condition")
     .select("id, name, predicate, priority, parameter_value(count)")
     .eq("app_id", params.id)
-    .eq("environment", currentEnvironment())
+    .eq("environment", await currentEnvironment())
     .order("priority")
 
   const conditions = (data ?? []) as unknown as Row[]

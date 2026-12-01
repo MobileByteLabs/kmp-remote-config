@@ -28,11 +28,11 @@ describe("supabase clients", () => {
       },
     }))
     jest.doMock("next/headers", () => ({
-      cookies: () => ({ getAll: () => [], set: () => {} }),
+      cookies: async () => ({ getAll: () => [], set: () => {} }),
     }))
 
     const { createClient } = await import("@/lib/supabase-server")
-    createClient()
+    await createClient()
 
     expect(seen).toEqual(["anon-test-value"])
     expect(seen).not.toContain("service-role-test-value")

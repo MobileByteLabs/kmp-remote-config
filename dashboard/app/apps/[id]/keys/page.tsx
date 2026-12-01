@@ -1,5 +1,3 @@
-export const runtime = "edge"
-
 import Link from "next/link"
 import { requireUser } from "@/lib/require-user"
 import { currentEnvironment } from "@/lib/current-environment"
@@ -17,9 +15,10 @@ type Key = {
  * One key per environment, rotated rather than added to. The environment switcher picks which;
  * older keys (revoked, or rotated out and past their grace period) are kept below for the record.
  */
-export default async function KeysPage({ params }: { params: { id: string } }) {
+export default async function KeysPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireUser()
-  const environment = currentEnvironment()
+  const environment = await currentEnvironment()
   const { data } = await supabase
     .from("app_key")
     .select("id, key, environment, target_environment, platform, bundle_id, attestation_policy, revoked_at, expires_at, replaced_by, created_at")

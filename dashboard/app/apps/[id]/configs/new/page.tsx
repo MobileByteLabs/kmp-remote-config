@@ -1,14 +1,13 @@
-// Cloudflare Pages via @cloudflare/next-on-pages runs every dynamic route in the Workers
-// edge runtime, and the build REFUSES any non-static route that has not opted in. This is
-// not a preference — without it the deploy fails listing this file.
-export const runtime = "edge"
-
 import { requireUser } from "@/lib/require-user"
 import { AuthoringForm, type TemplateRow } from "@/components/AuthoringForm"
 import { TEMPLATE_SAMPLES } from "@/lib/template-spec"
 import { LIBRARY } from "@/lib/library"
 
-export default async function NewConfigPage({ params, searchParams }: { params: { id: string }; searchParams: { template?: string; preset?: string } }) {
+export default async function NewConfigPage(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<{ template?: string; preset?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase } = await requireUser()
 
   // Builtins plus this app's own custom templates. Never a hardcoded list — the 15 are

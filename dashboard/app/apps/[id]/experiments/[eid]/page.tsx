@@ -1,5 +1,3 @@
-export const runtime = "edge"
-
 import { notFound } from "next/navigation"
 import { requireUser } from "@/lib/require-user"
 import { liftInterval, probToBeat, rng } from "@/lib/stats"
@@ -14,7 +12,8 @@ type Row = {
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`
 
-export default async function ExperimentPage({ params }: { params: { id: string; eid: string } }) {
+export default async function ExperimentPage(props: { params: Promise<{ id: string; eid: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireUser()
   const [{ data: e }, { data: res, error }, { data: vs }] = await Promise.all([
     supabase.from("experiment").select("id, name, status, mode, traffic_percent, goal_event, started_at, stopped_at, environment, condition:condition_id(name)")

@@ -1,5 +1,3 @@
-export const runtime = "edge"
-
 import { requireUser } from "@/lib/require-user"
 import { Code, Empty, Hero, Panel, StatCards, Th } from "@/components/Surface"
 import { NewWebhookForm, WebhookRowActions } from "@/components/WebhookControls"
@@ -44,7 +42,8 @@ const KOTLIN = `fun verify(raw: String, header: String, secret: String): Boolean
  * Signed HTTPS callbacks on publish and rollback (migration 033). The payload names what changed —
  * version, changed parameter keys, actor — and never carries a value.
  */
-export default async function WebhooksPage({ params }: { params: { id: string } }) {
+export default async function WebhooksPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireUser()
   const { data } = await supabase
     .from("webhook")

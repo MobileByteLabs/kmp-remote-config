@@ -1,5 +1,3 @@
-export const runtime = "edge"
-
 import { requireUser } from "@/lib/require-user"
 import { ENVIRONMENTS } from "@/lib/environment"
 import { getPublishStatus } from "@/lib/publish-status"
@@ -10,7 +8,8 @@ import { PromoteButton } from "@/components/PromoteButton"
  * dev → staging → prod for this product (migration 034). Each environment has its own drafts,
  * published versions, SDK settings and keys; a device reads the environment its key targets.
  */
-export default async function EnvironmentsPage({ params }: { params: { id: string } }) {
+export default async function EnvironmentsPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireUser()
 
   const rows = await Promise.all(ENVIRONMENTS.map(async (env) => {
