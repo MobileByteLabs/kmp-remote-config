@@ -10,6 +10,17 @@ toolkit* ships against it. When the two disagree, the upstream page wins and thi
 > Module counts below were measured from `*/build.gradle.kts` on **2026-09-13**. Re-measure rather
 > than trust them after any target change — the command is at the bottom.
 
+## 0. By project type — how each kind of app consumes the same targets
+
+| Project type | Targets used | Consumption path | Skin |
+|---|---|---|---|
+| Kotlin Multiplatform | all of `cmp-remote-config-compose`'s 7 | Gradle | Kotlin API, `RemoteConfigHost` |
+| Android only | `android` | Gradle (+ `ktor-client-okhttp`) | `java.RConfig`, `RConfigViews` |
+| iOS only | `iosArm64` `iosSimulatorArm64` (+ `macosArm64`) | `RConfigCore.xcframework` via SPM (`Package.swift`) or CocoaPods (`RConfig.podspec`) | Swift `RConfig`, `RConfigTemplateView` |
+| Desktop only | `jvm` | Gradle (+ `ktor-client-cio`) | `java.RConfig`, `RConfigSwing` |
+| Web only | `js` | npm tarball `@mobilebytelabs/rconfig` (ES module + `rconfig.d.ts`) | `RConfig`, `renderTemplates` |
+| Server / CLI / watch | any headless target of `cmp-remote-config` (15) | Gradle | Kotlin API, no renderer |
+
 ---
 
 ## 1. What Kotlin Multiplatform supports — 25 targets

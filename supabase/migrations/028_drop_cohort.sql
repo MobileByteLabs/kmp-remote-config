@@ -1,0 +1,11 @@
+-- ============================================================
+-- 028 — drop config.cohort (rconfig-firebase-parity / 02).
+--
+-- 014 added `cohort` as a free-form operator label "to target", but nothing on a device could
+-- ever send it and no evaluator read it — the edge function stored it, the dashboard edited it,
+-- and it targeted no one. Custom signals (027) are the real mechanism: the app sends
+-- `tier=beta` and a condition matches it. Measured before dropping: 0 of 17 configs set it.
+--
+-- Published snapshots keep the key in their frozen JSON; v1-configs ignores it there too.
+-- ============================================================
+ALTER TABLE public.config DROP COLUMN IF EXISTS cohort;

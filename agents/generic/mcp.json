@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "rconfig": {
+      "command": "npx",
+      "args": ["-y", "@mobilebytelabs/rconfig-mcp"],
+      "env": { "RCONFIG_ACCESS_TOKEN": "rcp_…" }
+    }
+  }
+}

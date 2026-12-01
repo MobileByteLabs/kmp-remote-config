@@ -1,0 +1,74 @@
+Project: android · kotlin · DI hilt · UI compose (app/build.gradle.kts applies com.android.application)
+
+*** modify app/build.gradle.kts
++     implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.0")
++     implementation("io.ktor:ktor-client-okhttp:3.2.1")
++     implementation("androidx.lifecycle:lifecycle-process:2.8.7")
+
++++ create app/src/main/kotlin/rconfig/RConfigSetup.kt
++ // Added by `rconfig init`. `welcome_message` exists in your product; edit it in the dashboard and publish.
++ package rconfig
++ 
++ import androidx.lifecycle.Lifecycle
++ import androidx.lifecycle.ProcessLifecycleOwner
++ import androidx.lifecycle.lifecycleScope
++ import androidx.lifecycle.repeatOnLifecycle
++ import com.mobilebytelabs.remoteconfig.RConfigOptions
++ import com.mobilebytelabs.remoteconfig.RemoteConfig
++ import com.mobilebytelabs.remoteconfig.applyUpdates
++ import dagger.Module
++ import dagger.Provides
++ import dagger.hilt.InstallIn
++ import dagger.hilt.components.SingletonComponent
++ import io.ktor.client.HttpClient
++ import io.ktor.client.engine.okhttp.OkHttp
++ import javax.inject.Singleton
++ import kotlinx.coroutines.launch
++ 
++ /** Parameter keys, in one place. */
++ object RConfigKeys {
++     const val WELCOME_MESSAGE = "welcome_message"
++ }
++ 
++ // A publishable key is not a secret: the server binds it to your registered package and signing certificate.
++ private const val PUBLISHABLE_KEY = "rck_test_FIXTUREKEY"
++ 
++ /** Everything the SDK needs to start. The version is read from the app (versionName). */
++ val rconfigOptions = RConfigOptions(PUBLISHABLE_KEY, "com.example.reader").apply {
++     defaults = mapOf(RConfigKeys.WELCOME_MESSAGE to "Hello from rconfig")
++ }
++ 
++ /** Creates the app's one instance (later calls return it). Afterwards `RemoteConfig.instance` works anywhere too. */
++ fun initRemoteConfig(): RemoteConfig = RemoteConfig.initialize(rconfigOptions, HttpClient(OkHttp))
++ 
++ /** The one initialisation: inject RemoteConfig anywhere your graph reaches. */
++ @Module
++ @InstallIn(SingletonComponent::class)
++ object RConfigModule {
++     @Provides
++     @Singleton
++     fun remoteConfig(): RemoteConfig = initRemoteConfig()
++ }
++ 
++ /**
++  * Fetch when the app comes to the foreground and apply live updates while it stays there; the socket
++  * closes in the background. Call once from Application.onCreate().
++  */
++ fun RemoteConfig.syncWhileForeground() {
++     val app = ProcessLifecycleOwner.get()
++     app.lifecycleScope.launch {
++         app.repeatOnLifecycle(Lifecycle.State.STARTED) {
++             fetchAndActivate()
++             applyUpdates()
++         }
++     }
++ }
++ 
+
+Next:
+- Initialisation is RConfigModule (installed in SingletonComponent). In your @HiltAndroidApp Application: `@Inject lateinit var remoteConfig: RemoteConfig`, then `remoteConfig.syncWhileForeground()` in onCreate().
+- Get it: `@Inject constructor(private val remoteConfig: RemoteConfig)` in a @HiltViewModel or any injected class — every path returns the same instance.
+- In a ViewModel: `val welcome = remoteConfig.stringFlow(RConfigKeys.WELCOME_MESSAGE).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")`; one-off reads are `remoteConfig.getString(…)`, and `suspend fun fetchAndActivate()` refreshes on demand.
+- In Compose: `val welcome by viewModel.welcome.collectAsStateWithLifecycle()`, or straight from the instance `val welcome by remoteConfig.collectStringAsState(RConfigKeys.WELCOME_MESSAGE)`; put `RConfigTemplateHost()` once at the root for server-driven dialogs and banners.
+- The SDK is Java 21 bytecode — compile with a Java 21 toolchain.
+- Register com.example.reader under Platforms in the dashboard (Android: add your signing fingerprints).

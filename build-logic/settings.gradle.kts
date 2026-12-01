@@ -4,7 +4,14 @@
 
 dependencyResolutionManagement {
     repositories {
-        google()
+        // Only Google's own groups — see the root settings.gradle.kts.
+        google {
+            content {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("com\\.google.*")
+                includeGroupByRegex("androidx.*")
+            }
+        }
         mavenCentral()
         gradlePluginPortal()
     }

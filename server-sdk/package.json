@@ -1,0 +1,42 @@
+{
+  "name": "@mobilebytelabs/rconfig-server",
+  "version": "0.1.0",
+  "description": "Evaluate rconfig parameters inside your backend (Node, Deno, Bun) from the published snapshot \u2014 no network call per request.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/types/server-sdk/src/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=neutral --format=esm --target=es2022 --outfile=dist/index.js && rm -rf dist/types && tsc -p tsconfig.types.json && find dist/types -name '*.d.ts' -exec sed -i.bak -E 's/(from \"[^\"]+)\\.ts\"/\\1.js\"/' {} + && find dist/types -name '*.bak' -delete",
+    "test": "node --test --experimental-strip-types __tests__/*.test.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.3"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/therajanmaurya/kmp-remote-config.git",
+    "directory": "server-sdk"
+  },
+  "homepage": "https://rconfig.mobilebytesensei.com/docs",
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/types/server-sdk/src/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  }
+}

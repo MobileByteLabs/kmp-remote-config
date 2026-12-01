@@ -34,7 +34,7 @@ Three pieces that ship as one product:
 |---|---|---|
 | **SDK** | [`cmp-remote-config`](cmp-remote-config/) + [`cmp-remote-config-compose`](cmp-remote-config-compose/) | Fetch, evaluate, render. Headless core + Compose surface |
 | **Backend** | [`supabase/`](supabase/) | Schema + Edge Functions: the key registry, targeting, templates, impressions |
-| **Dashboard** | [`dashboard/`](dashboard/) | Operator UI — author a config from a template form, target it, schedule it |
+| **Dashboard** | [`dashboard/`](dashboard/) | Operator UI (Next.js 14 → Cloudflare Pages) — author a config from a template form, target it, schedule it |
 
 Why the SDK is two artifacts: the Compose compiler plugin applies to *every* compilation and fails
 on any target without the Compose runtime on the class path. Splitting the renderer out is what lets
@@ -67,6 +67,17 @@ cmp-remote-config-compose = { module = "io.github.mobilebytelabs:cmp-remote-conf
 
 `cmp-remote-config-compose` exposes the core types as `api`, so depending on it alone is enough to
 use the whole library. Add the headless module directly only on a target with no renderer.
+
+Not a KMP app? Each project type has its own API and a working sample —
+[getting started](docs/getting-started.md):
+
+| Project type | API | Sample |
+|---|---|---|
+| Kotlin Multiplatform | Kotlin `RemoteConfig` + `RemoteConfigHost` | `sample/` (+ Android, iOS, desktop, web shells) |
+| Android only (Java / Views) | `java.RConfig` + `RConfigViews.templateHost` | `sampleAndroidViewsApp` |
+| iOS only (Swift / SwiftUI) | Swift package / pod `RConfig` (async/await) | `sampleIosNativeApp` |
+| Desktop only (JVM / Swing) | `java.RConfig` + `RConfigSwing.templatePanel` | `sampleSwingApp` |
+| Web only (TypeScript) | `@mobilebytelabs/rconfig` + `renderTemplates` | `sampleWebTs` |
 
 ## Docs
 

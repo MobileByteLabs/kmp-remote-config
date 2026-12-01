@@ -1,0 +1,36 @@
+{
+  "name": "@mobilebytelabs/rconfig-cli",
+  "version": "0.1.0",
+  "description": "Command line for the rconfig control plane: parameters, conditions, publish, export/import, Firebase migration.",
+  "type": "module",
+  "bin": {
+    "rconfig": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/cli.js --banner:js='#!/usr/bin/env node'",
+    "test": "node --test --experimental-strip-types __tests__/*.test.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.3"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/therajanmaurya/kmp-remote-config.git",
+    "directory": "cli"
+  },
+  "homepage": "https://rconfig.mobilebytesensei.com/docs",
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,3 @@
+- [OpenAPI](/openapi.yaml ':ignore')
+- [llms.txt](/llms.txt ':ignore')
+- [Dashboard](https://rconfig.mobilebytesensei.com/dashboard ':ignore :class=primary')

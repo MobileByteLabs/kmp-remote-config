@@ -1,0 +1,30 @@
+Project: web · typescript · DI none · UI dom (package.json is a JavaScript project)
+
+*** modify package.json
++     "react": "^18.3.1",
++     "@mobilebytelabs/rconfig": "^5.0.0"
+
++++ create src/rconfig.ts
++ // Added by `rconfig init`. `welcome_message` exists in your product; edit it in the dashboard and publish.
++ import { RConfig, renderTemplates } from "@mobilebytelabs/rconfig"
++ 
++ export const KEYS = { welcomeMessage: "welcome_message" } as const
++ 
++ // A publishable key is not a secret: restrict it to your site's origin under Platforms → Web.
++ export const rc = new RConfig("rck_test_FIXTUREKEY", "shop-web", "1.0.0", {
++   defaults: { [KEYS.welcomeMessage]: "Hello from rconfig" },
++ })
++ 
++ /** Fetch + apply, apply live updates, show any delivered template in `container`, flush analytics when the tab hides. */
++ export async function startRConfig(container: HTMLElement = document.body): Promise<string> {
++   await rc.fetchAndActivate()
++   rc.onConfigUpdate(() => rc.activate())
++   document.addEventListener("visibilitychange", () => { if (document.hidden) void rc.flushEvents() })
++   await renderTemplates(container, rc)
++   return rc.getString(KEYS.welcomeMessage)
++ }
++ 
+
+Next:
+- Run your package manager's install, then import { rc, startRConfig } from './rconfig' and await startRConfig() at boot.
+- Register shop-web under Platforms in the dashboard (Android: add your signing fingerprints).

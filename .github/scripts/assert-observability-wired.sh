@@ -38,7 +38,9 @@ for gradle_file in cmp-*/build.gradle.kts; do
 
     CHECKED=$((CHECKED + 1))
 
-    if ! grep -q 'project(":cmp-observe")' "$gradle_file"; then
+    # In-repo module (KmpToolkit) or the published artifact through the catalog (this repo, where
+    # cmp-observe is deliberately EXTERNAL — see .claude/CLAUDE.md invariant 1).
+    if ! grep -qE 'project\(":cmp-observe"\)|libs\.cmp\.observe\b' "$gradle_file"; then
         echo "FAIL $module: applies cmp-observe-metadata.gradle.kts but does not depend on cmp-observe"
         echo "     → the generated cmpMetadata() factory is only emitted when commonMain can see the type"
         FAILED=$((FAILED + 1))

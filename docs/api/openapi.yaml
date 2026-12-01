@@ -1,0 +1,375 @@
+openapi: 3.1.0
+info:
+  title: rconfig control plane
+  version: "5.0.0"
+  summary: Remote config, A/B experiments and server-driven UI for mobile, desktop and web apps.
+  description: |
+    Three public endpoints. Devices call **/v1-configs** (read) and **/v1-events** (analytics)
+    with a publishable key (`rck_…`) — public, shipped inside the app, bound to the product's
+    registered platforms. Tools, CI and AI agents call **/v1-admin** with an access token (`rcp_…`) —
+    secret, created under Account → Access tokens, scoped to products and to read or write.
+
+    This file is checked against the deployed functions by `supabase/tests/openapi_contract_test.ts`.
+servers:
+  - url: https://gohifhjcvsawcdhcpbkw.supabase.co/functions/v1
+    description: Production (Seoul). Send `x-region` from the `function_region` a response returns.
+
+tags:
+  - name: Device
+    description: Called by the SDK on every platform.
+  - name: Admin
+    description: Called by the CLI, the MCP server, CI and agents.
+
+paths:
+  /v1-configs:
+    get:
+      tags: [Device]
+      operationId: getConfigs
+      summary: The published config for this device
+      description: |
+        Resolves the product's PUBLISHED version for the caller: parameters with conditions, rollout
+        and experiment variants applied, UI configs for the screen, SDK settings and the realtime
+        channel. A failure inside the plane answers 200 with an empty body (`fail-soft`) so an
+        outage never shows an error screen; only an invalid caller gets a 403.
+      parameters:
+        - $ref: "#/components/parameters/Key"
+        - $ref: "#/components/parameters/Package"
+        - $ref: "#/components/parameters/Platform"
+        - $ref: "#/components/parameters/SdkVersion"
+        - $ref: "#/components/parameters/AppVersion"
+        - $ref: "#/components/parameters/Device"
+        - $ref: "#/components/parameters/Cert"
+        - $ref: "#/components/parameters/CertSha1"
+        - name: X-RC-Signals
+          in: header
+          description: Custom targeting signals — base64url of a JSON object of string, number or boolean values.
+          schema: { type: string }
+        - name: X-RC-Attestation
+          in: header
+          description: Play Integrity / App Attest assertion, checked when the key's policy asks for it.
+          schema: { type: string }
+        - name: screen
+          in: query
+          description: Only return UI configs targeted at this screen (plus app-wide ones).
+          schema: { type: string }
+      responses:
+        "200":
+          description: The resolved config. Cacheable for 60 s unless it is device-specific.
+          headers:
+            X-RateLimit-Remaining: { schema: { type: integer } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConfigsResponse" }
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  /v1-events:
+    post:
+      tags: [Device]
+      operationId: postEvents
+      summary: Report usage — fetches, activations, exposures, custom events, UI interactions
+      description: |
+        Up to 100 events per batch. Every event carries a client-generated `event_id`; a retried
+        batch never double-counts. Rolled up hourly into the dashboard's analytics. Nothing personal
+        is sent: the device id is the SDK's pseudonymous install id.
+      parameters:
+        - $ref: "#/components/parameters/Key"
+        - $ref: "#/components/parameters/Package"
+        - $ref: "#/components/parameters/Platform"
+        - $ref: "#/components/parameters/SdkVersion"
+        - $ref: "#/components/parameters/AppVersion"
+        - $ref: "#/components/parameters/Cert"
+        - $ref: "#/components/parameters/CertSha1"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EventBatch" }
+      responses:
+        "202":
+          description: Accepted. `accepted` counts new events; duplicates and invalid entries are listed in `results`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventsResponse" }
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  /v1-admin:
+    post:
+      tags: [Admin]
+      operationId: admin
+      summary: Every management operation, one endpoint
+      description: |
+        `{ op, args }` with `Authorization: Bearer rcp_…`. Read ops need a read token; writes need a
+        write token scoped to the product. Drafts are environment-scoped with
+        `args.target_environment` (`dev` · `staging` · `prod`, default `prod`). Nothing reaches devices
+        until `publish`. Every call is audited.
+      security:
+        - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminRequest" }
+            examples:
+              list:
+                value: { op: list_parameters, args: { app_id: "8afa967b-2e33-4774-89d1-46468d55c7d4" } }
+              create:
+                value: { op: create_parameter, args: { app_id: "…", key: checkout_copy, type: string, default_value: Buy now } }
+              publish:
+                value: { op: publish, args: { app_id: "…", description: New checkout copy } }
+      responses:
+        "200":
+          description: The operation's result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "405":
+          $ref: "#/components/responses/Error"
+        "502":
+          $ref: "#/components/responses/Error"
+
+components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      description: "An access token, rcp_ followed by 40 characters. Never a publishable key."
+
+  parameters:
+    Key:
+      name: X-RC-Key
+      in: header
+      required: true
+      description: The product's publishable key (rck_live_… / rck_test_…).
+      schema: { type: string, pattern: "^rck_(live|test)_[A-Za-z0-9]+$" }
+    Package:
+      name: X-RC-Package
+      in: header
+      required: true
+      description: Package / bundle id. Must be registered for the platform when the product has registrations.
+      schema: { type: string }
+    Platform:
+      name: X-RC-Platform
+      in: header
+      required: true
+      schema: { type: string, enum: [android, ios, desktop, web, wasm, linux, windows, watchos, tvos, macos] }
+    SdkVersion:
+      name: X-RC-SDK-Version
+      in: header
+      required: true
+      schema: { type: string, examples: ["5.0.0"] }
+    AppVersion:
+      name: X-RC-App-Version
+      in: header
+      schema: { type: string, examples: ["1.4.2"] }
+    Device:
+      name: X-RC-Device
+      in: header
+      description: Pseudonymous install id. Decides rollout buckets and experiment variants.
+      schema: { type: string }
+    Cert:
+      name: X-RC-Cert
+      in: header
+      description: Android only — SHA-256 of the signing certificate, uppercase colon-separated.
+      schema: { type: string }
+    CertSha1:
+      name: X-RC-Cert-SHA1
+      in: header
+      description: Android only — SHA-1 of the same certificate.
+      schema: { type: string }
+
+  responses:
+    Forbidden:
+      description: The caller is not allowed. `error` names why.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: string
+                enum:
+                  - key_missing
+                  - key_invalid
+                  - package_mismatch
+                  - platform_mismatch
+                  - cert_mismatch
+                  - app_not_registered
+                  - origin_not_allowed
+                  - attestation_required
+                  - attestation_invalid
+                  - attestation_app_mismatch
+                  - attestation_key_mismatch
+                  - sdk_version_missing
+                  - malformed_batch
+                  - method_not_allowed
+    RateLimited:
+      description: Too many requests for this key (default 60/min) or device.
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: { type: string, const: rate_limited }
+    Error:
+      description: Admin error with a sentence saying what to do.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: { type: string }
+
+  schemas:
+    ConfigsResponse:
+      type: object
+      required: [schema_version, configs]
+      properties:
+        schema_version: { type: integer, const: 1 }
+        configs:
+          type: array
+          items: { $ref: "#/components/schemas/ConfigItem" }
+        parameters:
+          type: object
+          description: Resolved parameter values by key.
+          additionalProperties: true
+        parameter_groups:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
+        settings: { $ref: "#/components/schemas/SdkSettings" }
+        realtime:
+          type: object
+          required: [url, apikey, topic]
+          properties:
+            url: { type: string }
+            apikey: { type: string, description: Public anon key for the realtime socket. }
+            topic: { type: string }
+        experiment_keys:
+          type: array
+          items:
+            type: object
+            required: [experiment_id, variant_id, keys]
+            properties:
+              experiment_id: { type: string, format: uuid }
+              variant_id: { type: string, format: uuid }
+              keys: { type: array, items: { type: string } }
+        function_region: { type: string, examples: [ap-northeast-2] }
+    ConfigItem:
+      type: object
+      required: [id, template, display, payload]
+      properties:
+        id: { type: string, format: uuid }
+        template: { type: string, examples: [announcement, update_available, feature_flag] }
+        template_version: { type: integer }
+        display: { type: string, enum: [dialog, bottom_sheet, banner, fullscreen, inline, none] }
+        payload: { type: object, additionalProperties: true }
+        priority: { type: integer }
+        renders_ui: { type: boolean }
+        requires_ack: { type: boolean }
+        version: { type: integer }
+        is_dismissible: { type: boolean }
+        max_impressions: { type: integer }
+        cooldown_hours: { type: integer }
+    SdkSettings:
+      type: object
+      properties:
+        enabled: { type: boolean, description: "false = kill switch: the SDK serves in-app defaults." }
+        fetch_interval_seconds: { type: integer, minimum: 60, maximum: 86400 }
+        cache_ttl_seconds: { type: integer, minimum: 60, maximum: 604800 }
+        max_retries: { type: integer, minimum: 0, maximum: 10 }
+        backoff_base_seconds: { type: integer, minimum: 1, maximum: 300 }
+        realtime_enabled: { type: boolean }
+    EventBatch:
+      type: object
+      required: [device_id, events]
+      properties:
+        device_id: { type: string }
+        events:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/Event" }
+    Event:
+      type: object
+      required: [event_id, type]
+      properties:
+        event_id: { type: string }
+        type: { type: string, enum: [fetch, activate, param_exposure, custom, kill_switch, impression, dismiss, ack, action] }
+        at: { type: string, format: date-time }
+        status: { type: string, enum: [success, failure, throttled, disabled], description: "type=fetch" }
+        config_id: { type: string, format: uuid, description: "UI events" }
+        param_key: { type: string, description: "type=param_exposure" }
+        experiment_id: { type: string, format: uuid }
+        variant_id: { type: string, format: uuid }
+        name: { type: string, pattern: "^[a-z][a-z0-9_]{0,63}$", description: "type=custom" }
+        params:
+          type: object
+          maxProperties: 10
+          additionalProperties: { type: [string, number, boolean] }
+    EventsResponse:
+      type: object
+      required: [accepted, results]
+      properties:
+        accepted: { type: integer }
+        results:
+          type: array
+          items: { type: object, additionalProperties: true }
+    AdminRequest:
+      type: object
+      required: [op]
+      properties:
+        op:
+          type: string
+          enum:
+            - list_apps
+            - onboard_app
+            - list_parameters
+            - create_parameter
+            - update_parameter
+            - delete_parameter
+            - explain_parameter
+            - add_override
+            - update_override
+            - delete_override
+            - list_conditions
+            - create_condition
+            - update_condition
+            - delete_condition
+            - list_configs
+            - create_config
+            - update_config
+            - preview_for_device
+            - publish
+            - rollback
+            - list_versions
+            - get_published_snapshot
+            - export_template
+            - import_template
+            - list_keys
+            - issue_key
+            - revoke_key
+        args:
+          type: object
+          additionalProperties: true
+          properties:
+            app_id: { type: string, format: uuid }
+            target_environment: { type: string, enum: [dev, staging, prod] }
