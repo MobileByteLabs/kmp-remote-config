@@ -617,3 +617,26 @@ restore it from the Supabase dashboard; the keep-alive cannot wake a paused proj
 Operator output now exists (one app with configs, published versions and impressions), which the
 2026-10-07 snapshot above did not have. G-11 is a walkthrough sign-off, not a row count, so this
 table is evidence for it, not the gate itself.
+
+## G-11 device walkthrough — recorded 2026-12-01
+
+A consumer app rendered a config an operator authored in the deployed dashboard, end to end:
+
+1. **Dashboard** (https://rconfig.mobilebytesensei.com, signed in with Google as the app owner):
+   *rconfig Sample* → Configs → New config → Announcement, dialog, priority 200, Android only,
+   title "G-11 walkthrough - 1 Dec" → saved (config `11da510c`) → Publish → production moved
+   v64 → **v65**.
+2. **Device** — physical Android phone (CPH2423), `sampleAndroidApp` debug built from `dev` at
+   `3e80e0d` (the 5.0.0 release). Clean reinstall; device-APK md5 == built-APK md5
+   (`6390e614…`); `am force-stop`, then launch.
+3. **Rendered** the dialog with the authored title and body in the app's Material theme
+   (captured 07:51:25 UTC; evidence in `idea-layer/testers/captures/g11-walkthrough-20261201/`,
+   gitignored). The sample's status line read `active app-wide: announcement · dialog`, and every
+   parameter showed `REMOTE` — the device's signing certificate was accepted.
+4. **Round trip** — production recorded the impression (first seen 07:51:10) and the CTA tap
+   (`acted_at` 07:51:37) against that device.
+
+Worth knowing from the walkthrough: config edits reach devices only after **Publish**, and a
+config a device has dismissed stays withheld from that device across reinstalls (impression state
+is server-side, keyed by device id) — re-test with a NEW config, not by editing one the device
+already dismissed.
