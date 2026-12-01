@@ -402,9 +402,11 @@ export function AuthoringForm({
                 Enabled
               </label>
               <p className="mt-1 text-xs text-on_surface_variant">
+                {/* Devices are served only from a PUBLISHED version (v1-configs reads config_version),
+                    so a save stages the change — it never goes live on its own. */}
                 {enabled
-                  ? "When you save, this will start serving to matching devices immediately."
-                  : "Off — this will be saved but will not serve to anyone until you enable it."}
+                  ? "Saving stages this change. It reaches devices when you publish (Publish in the sidebar)."
+                  : "Off — this will be saved but will not serve to anyone until you enable it and publish."}
               </p>
             </div>
 

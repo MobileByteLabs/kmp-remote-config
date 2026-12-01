@@ -7,6 +7,7 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlin.jvm.JvmOverloads
 
 class RemoteConfigLocalStore(private val settings: Settings = defaultSettings()) {
     /** The persisted analytics outbox shares this store's [Settings]. */
@@ -39,16 +40,29 @@ class RemoteConfigLocalStore(private val settings: Settings = defaultSettings())
         return ((currentTimeMs - lastShown) / (1000 * 60 * 60)).toInt()
     }
 
-    fun isDismissed(configId: String): Boolean = settings.getBoolean("rc_${configId}_dismissed", false)
+    /**
+     * Whether the user dismissed this config at [version] or later.
+     *
+     * A dismissal covers the content the user saw, not the id: an operator's edit bumps the
+     * config's version, and a device that dismissed the old text sees the new one. Keyed by id
+     * alone, a rewritten announcement never reached anyone who had closed the original.
+     */
+    @JvmOverloads
+    fun isDismissed(configId: String, version: Int = 1): Boolean =
+        settings.getInt("rc_${configId}_dismissed_v", 0) >= version ||
+            // Written before dismissals were versioned, when version 1 was the only version.
+            (version <= 1 && settings.getBoolean("rc_${configId}_dismissed", false))
 
-    fun markDismissed(configId: String) {
-        settings.putBoolean("rc_${configId}_dismissed", true)
+    @JvmOverloads
+    fun markDismissed(configId: String, version: Int = 1) {
+        settings.putInt("rc_${configId}_dismissed_v", version)
     }
 
     fun reset(configId: String) {
         settings.remove("rc_${configId}_impressions")
         settings.remove("rc_${configId}_last_shown")
         settings.remove("rc_${configId}_dismissed")
+        settings.remove("rc_${configId}_dismissed_v")
     }
 
     // --- Last-good config cache -------------------------------------------------

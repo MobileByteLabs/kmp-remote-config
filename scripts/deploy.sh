@@ -190,6 +190,15 @@ if wants smoke; then
   if [ "$APPLY" = 1 ] || [ "$ONLY" = smoke ]; then
     code=$(curl -s -o /dev/null -w '%{http_code}' "$DASHBOARD_URL/auth/login")
     [ "$code" = 200 ] && ok "dashboard /auth/login → 200" || die "dashboard /auth/login → $code"
+    # CI runs the SAME contract (same sentinel app + key on prod) on every push to dev, and a
+    # deploy usually follows a merge — so two runs would seed and delete the same rows at once
+    # (seen 2026-12-01: "app_key already exists"). Wait for CI's copy to finish first.
+    while RUNNING=$(gh run list --repo MobileByteLabs/kmp-remote-config --workflow control-plane.yml --branch dev \
+                      --status in_progress --json databaseId --jq '.[0].databaseId // empty' 2>/dev/null) \
+          && [ -n "$RUNNING" ]; do
+      echo "   … CI live contract running (run $RUNNING) — waiting so the two do not collide"
+      gh run watch "$RUNNING" --repo MobileByteLabs/kmp-remote-config --interval 20 >/dev/null 2>&1
+    done
     bash "$REPO/supabase/tests/e2e_sdk_contract.sh" > "$WORK/e2e.log" 2>&1 || { tail -15 "$WORK/e2e.log" >&2; die "live SDK contract failed"; }
     ok "live SDK contract: deployed plane matches the shipped model"
   else
@@ -221,4 +230,6 @@ if [ "$PUBLISH" = 1 ] && wants publish; then
 fi
 
 echo
-[ "$APPLY" = 1 ] && echo "✅ deploy complete" || echo "Dry run only. To ship: bash scripts/deploy.sh --apply --confirm-production"
+if [ "$APPLY" = 1 ]; then echo "✅ deploy complete"
+elif [ "$ONLY" = smoke ]; then echo "✅ smoke passed against production"
+else echo "Dry run only. To ship: bash scripts/deploy.sh --apply --confirm-production"; fi

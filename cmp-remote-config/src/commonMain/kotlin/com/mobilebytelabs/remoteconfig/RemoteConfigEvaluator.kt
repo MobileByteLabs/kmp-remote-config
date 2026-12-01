@@ -50,9 +50,13 @@ class RemoteConfigEvaluator(private val localStore: RemoteConfigLocalStore) {
         return maxOf(local, server) < config.maxImpressions
     }
 
-    /** Dismissal is sticky across devices: either side having recorded it is enough. */
+    /**
+     * Dismissal covers the version the user saw — an edited config (higher version) shows again.
+     * The server's record carries no version, so it only stands for the original (version 1).
+     */
     private fun isDismissed(config: RemoteConfigItem, serverImpressions: Map<String, DeviceImpression>): Boolean =
-        localStore.isDismissed(config.id) || (serverImpressions[config.id]?.dismissed == true)
+        localStore.isDismissed(config.id, config.version) ||
+            (config.version <= 1 && serverImpressions[config.id]?.dismissed == true)
 
     private fun passesCooldown(config: RemoteConfigItem, currentTimeMs: Long): Boolean {
         if (config.cooldownHours <= 0) return true

@@ -393,7 +393,9 @@ class RemoteConfigViewModel(
 
     fun onConfigDismissed(configId: String, permanent: Boolean = false) {
         if (permanent) {
-            localStore.markDismissed(configId)
+            // The version the user saw, so an edited config (higher version) can show again.
+            val version = _state.value.delivered.firstOrNull { it.id == configId }?.version ?: 1
+            localStore.markDismissed(configId, version)
             report(configId, type = "dismiss", at = GMTDate().timestamp)
         }
         _state.update { it.copy(activeConfig = null, suppressed = it.suppressed + configId) }

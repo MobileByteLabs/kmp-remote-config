@@ -9,22 +9,30 @@ Server-driven remote config for **Kotlin Multiplatform** — change what your ap
 shipping a release.
 
 Point the SDK at a publishable key, drop one composable in your tree, and a dialog, bottom sheet,
-banner or full-screen takeover renders from the server in your app's own Material theme:
+banner or full-screen takeover renders from the server in your app's own Material theme — plus
+Firebase-style typed parameters, conditions, A/B experiments and native ad slots:
 
 ```kotlin
-RemoteConfigHost(screen = "home")
+startKoin {
+    modules(module {
+        remoteConfig {
+            publishableKey = "rck_live_…"     // issued per app + platform in the dashboard
+            packageName    = "com.example.app"
+            appVersion     = "1.0.0"
+            httpClient     = HttpClient()     // your engine; the SDK ships none
+        }
+    })
+}
+
+@Composable fun HomeScreen() {
+    RemoteConfigHost(RemoteConfigTemplate.UpdateAvailable, RemoteConfigTemplate.PolicyUpdate)
+}
 ```
 
-> ⚠️ **Status: pre-release.** This repo was split out of
-> [KmpToolkit](https://github.com/MobileByteLabs/KmpToolkit) and the control plane is still being
-> built. The code here is the KmpToolkit `3.5.28` lineage: the publishable-key, screen-filter and
-> template work described below is **not implemented yet** — `RemoteConfigHost` takes no `screen`
-> parameter and configuration still wants a Supabase URL + anon key.
->
-> **`4.0.0-alpha01` is on Maven Central but was published by accident** (2026-10-05): this repo's
-> genesis push matched the inherited publish trigger and released it unattended. It is the 3.5.28
-> code under a 4.x version number. Do not read the version as a signal that the rework landed.
-> See [Relationship to KmpToolkit](#relationship-to-kmptoolkit).
+**Status: 5.0.0 released** (2026-12-01) — the first release served by this repo's own control
+plane. Dashboard: **[rconfig.mobilebytesensei.com](https://rconfig.mobilebytesensei.com)** ·
+[release notes](docs/releases/5.0.0.md) · [pricing](https://rconfig.mobilebytesensei.com/pricing)
+(free for up to 5 apps).
 
 ## What this is
 
@@ -33,8 +41,9 @@ Three pieces that ship as one product:
 | Piece | Where | What it does |
 |---|---|---|
 | **SDK** | [`cmp-remote-config`](cmp-remote-config/) + [`cmp-remote-config-compose`](cmp-remote-config-compose/) | Fetch, evaluate, render. Headless core + Compose surface |
-| **Backend** | [`supabase/`](supabase/) | Schema + Edge Functions: the key registry, targeting, templates, impressions |
-| **Dashboard** | [`dashboard/`](dashboard/) | Operator UI (Next.js 14 → Cloudflare Pages) — author a config from a template form, target it, schedule it |
+| **Backend** | [`supabase/`](supabase/) | Postgres (RLS on every table) + Edge Functions: publishable keys, templates, parameters, conditions, experiments, events, plans |
+| **Dashboard** | [`dashboard/`](dashboard/) | Operator UI (Next.js 14 → Cloudflare Pages) — author configs and parameters, target, schedule, run experiments, publish versions |
+| **Server SDKs** | [`server-sdk/`](server-sdk/) · [`ServerRemoteConfig`](cmp-remote-config/) · [`cli/`](cli/) · [`mcp/`](mcp/) | Backends read `server_only` values and record experiment exposures/goals; CLI and MCP server for operators |
 
 Why the SDK is two artifacts: the Compose compiler plugin applies to *every* compilation and fails
 on any target without the Compose runtime on the class path. Splitting the renderer out is what lets
@@ -58,7 +67,7 @@ Both modules ship together at the unified `kmpremoteconfig.version`:
 ```toml
 # gradle/libs.versions.toml
 [versions]
-kmpRemoteConfig = "LATEST"  # see the Maven Central badge above
+kmpRemoteConfig = "5.0.0"
 
 [libraries]
 cmp-remote-config         = { module = "io.github.mobilebytelabs:cmp-remote-config",         version.ref = "kmpRemoteConfig" }
@@ -78,6 +87,13 @@ Not a KMP app? Each project type has its own API and a working sample —
 | iOS only (Swift / SwiftUI) | Swift package / pod `RConfig` (async/await) | `sampleIosNativeApp` |
 | Desktop only (JVM / Swing) | `java.RConfig` + `RConfigSwing.templatePanel` | `sampleSwingApp` |
 | Web only (TypeScript) | `@mobilebytelabs/rconfig` + `renderTemplates` | `sampleWebTs` |
+| Backend (Node) | `@mobilebytelabs/rconfig-server` — `createServerConfig` → `evaluate`, `reportExposure`, `track` | `server-sdk/` |
+| Backend (JVM) | `ServerRemoteConfig` in `cmp-remote-config` (JVM target) | `ServerEvaluatorVectorsTest` |
+
+npm: [`@mobilebytelabs/rconfig`](https://www.npmjs.com/package/@mobilebytelabs/rconfig) ·
+[`rconfig-server`](https://www.npmjs.com/package/@mobilebytelabs/rconfig-server) ·
+[`rconfig-cli`](https://www.npmjs.com/package/@mobilebytelabs/rconfig-cli) ·
+[`rconfig-mcp`](https://www.npmjs.com/package/@mobilebytelabs/rconfig-mcp)
 
 ## Docs
 
@@ -86,8 +102,11 @@ Not a KMP app? Each project type has its own API and a working sample —
 Per-module API reference ships as Dokka HTML inside each `-javadoc.jar`, so IntelliJ and Android
 Studio surface it in hover popups automatically.
 
-- [docs/REMOTE_CONFIG.md](docs/REMOTE_CONFIG.md) — long-form guide
-- [docs/remote-config/SETUP.md](docs/remote-config/SETUP.md) — manual integration
+- [docs/getting-started.md](docs/getting-started.md) — every project type, first fetch
+- [docs/REMOTE_CONFIG.md](docs/REMOTE_CONFIG.md) — long-form guide (parameters, conditions, experiments)
+- [docs/site/server.md](docs/site/server.md) — server-side config and the backend SDKs
+- [docs/site/security.md](docs/site/security.md) — keys, certificate binding, database security, plans
+- [supabase/DEPLOY.md](supabase/DEPLOY.md) — operating the control plane
 - [cmp-remote-config/DEVELOPMENT.md](cmp-remote-config/DEVELOPMENT.md) — module development state
 
 ## Relationship to KmpToolkit
@@ -97,19 +116,14 @@ These two modules lived in [KmpToolkit](https://github.com/MobileByteLabs/KmpToo
 in a general-purpose library collection.
 
 The **artifact coordinates are deliberately unchanged** — a consumer migrates a *version*, not a
-dependency id. Three things follow from that:
+dependency id:
 
-1. `4.0.0` is a major bump because the SDK's entry point changes:
-   `remoteConfig { supabaseUrl; supabaseKey }` becomes a single `publishableKey`.
-2. **Both repos can now publish the same coordinates**, which is the hazard this split needed to
-   manage and did not. KmpToolkit should drop these two modules; until it does, it can still release
-   `3.5.x` on them while this repo owns `4.x`. Central accepts both, so nothing errors — the versions
-   just interleave across two sources.
-3. `4.0.0-alpha01` was released from here unintentionally (see Status above). Central does not allow
-   deletion, so the 4.x line starts at `-alpha02`.
-
-Publishing is now gated: `publish.yml` has no cron schedules and fires only on a manual dispatch or
-a push to the **`release`** branch. A push to `dev` cannot publish, whatever it touches.
+- KmpToolkit's last release of these modules is **3.5.42**; it no longer builds them. From **5.0.0**
+  this repo is the only publisher.
+- 5.0.0 is a major bump because initialization changed: `remoteConfig { supabaseUrl; supabaseKey }`
+  becomes `publishableKey` + `packageName`. See the [release notes](docs/releases/5.0.0.md).
+- `4.0.0-alpha01` on Maven Central was published by accident from this repo's first push (it is the
+  3.5.28 code). Skip it.
 
 `cmp-observe` is **not** vendored here — it stays published from KmpToolkit and is consumed as
 `io.github.mobilebytelabs:cmp-observe`. A second copy of a published module would drift.
@@ -124,6 +138,20 @@ a push to the **`release`** branch. A push to `dev` cannot publish, whatever it 
 ./gradlew detekt         # static analysis
 ./gradlew koverHtmlReport
 ```
+
+### Releasing and deploying
+
+Production ships from one script, in order — preflight → pending migrations → Edge Functions →
+dashboard → smoke (dashboard + live SDK contract) → optional publish. Dry run by default:
+
+```bash
+bash scripts/deploy.sh                                          # plan only
+bash scripts/deploy.sh --apply --confirm-production             # migrations, functions, dashboard, smoke
+bash scripts/deploy.sh --apply --confirm-production --publish   # … and release kmpremoteconfig.version
+```
+
+Maven publishing runs only from the `release` branch or a deliberate `Publish` dispatch — a push to
+`dev` cannot publish. Details: [supabase/DEPLOY.md](supabase/DEPLOY.md).
 
 ## License
 

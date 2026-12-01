@@ -108,7 +108,7 @@ class RConfig(publishableKey: String, packageName: String, appVersion: String, o
         val now = GMTDate().timestamp
         when (type) {
             "impression" -> core.store.incrementImpressions(item.id, now)
-            "dismiss" -> core.store.markDismissed(item.id)
+            "dismiss" -> core.store.markDismissed(item.id, item.version)
         }
         GlobalScope.launch {
             uiEvents.enqueue(

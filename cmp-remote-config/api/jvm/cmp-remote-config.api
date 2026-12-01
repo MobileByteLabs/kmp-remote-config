@@ -637,6 +637,8 @@ public final class com/mobilebytelabs/remoteconfig/local/RemoteConfigLocalStore 
 	public final fun getLastShownMs (Ljava/lang/String;)J
 	public final fun incrementImpressions (Ljava/lang/String;J)V
 	public final fun isDismissed (Ljava/lang/String;)Z
+	public final fun isDismissed (Ljava/lang/String;I)Z
+	public static synthetic fun isDismissed$default (Lcom/mobilebytelabs/remoteconfig/local/RemoteConfigLocalStore;Ljava/lang/String;IILjava/lang/Object;)Z
 	public final fun loadActiveParameters ()Lkotlinx/serialization/json/JsonObject;
 	public final fun loadExperiments ()Ljava/util/List;
 	public final fun loadFetchAtMs ()Ljava/lang/Long;
@@ -646,6 +648,8 @@ public final class com/mobilebytelabs/remoteconfig/local/RemoteConfigLocalStore 
 	public final fun loadRealtime ()Lcom/mobilebytelabs/remoteconfig/model/RealtimeInfo;
 	public final fun loadSettings ()Lcom/mobilebytelabs/remoteconfig/model/SdkSettings;
 	public final fun markDismissed (Ljava/lang/String;)V
+	public final fun markDismissed (Ljava/lang/String;I)V
+	public static synthetic fun markDismissed$default (Lcom/mobilebytelabs/remoteconfig/local/RemoteConfigLocalStore;Ljava/lang/String;IILjava/lang/Object;)V
 	public final fun reset (Ljava/lang/String;)V
 	public final fun saveActive (Lkotlinx/serialization/json/JsonObject;Ljava/util/Map;Ljava/util/List;)V
 	public static synthetic fun saveActive$default (Lcom/mobilebytelabs/remoteconfig/local/RemoteConfigLocalStore;Lkotlinx/serialization/json/JsonObject;Ljava/util/Map;Ljava/util/List;ILjava/lang/Object;)V

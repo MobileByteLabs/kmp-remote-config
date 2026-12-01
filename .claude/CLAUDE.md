@@ -114,8 +114,8 @@ rollout, the remaining dashboard surfaces, and the marketing site — tracked as
 the `rconfig-sdk-control-plane-migration` epic in the framework plan layer. Play Integrity /
 App Attest remain specified but unbuilt (`/v1/attest` has nothing behind it — see DEPLOY.md).
 
-**The G-11 walkthrough is still unsigned.** It was meant to gate publishing; 5.0.0 shipped before
-it was recorded (an operator decision, 2026-12-01). Record it before the next release.
+**G-11 recorded 2026-12-01** — a dashboard-authored config rendered on a physical device (5.0.0 SDK),
+captured after `am force-stop` with a verified APK md5. Details: DEPLOY.md § G-11 device walkthrough.
 
 **Free tier, kept awake by the shared `mbs-keepalive` Worker.** A free Supabase project pauses
 after ~7 idle days and loses its DNS (every SDK fetch fails). The probe for this project lives in
