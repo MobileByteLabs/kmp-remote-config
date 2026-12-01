@@ -1,7 +1,3 @@
-// Cloudflare Pages via @cloudflare/next-on-pages runs every dynamic route in the Workers
-// edge runtime, and the build REFUSES any non-static route that has not opted in.
-export const runtime = "edge"
-
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { requireUser } from "@/lib/require-user"
@@ -26,7 +22,7 @@ export default async function RootPage() {
   ])
   // Someone invited you: answer that first, whatever else you have.
   if ((invites ?? []).length > 0) redirect("/invitations")
-  const landing = resolveLanding(cookies().get(LAST_APP_COOKIE)?.value, (apps ?? []).map((a) => a.id))
+  const landing = resolveLanding((await cookies()).get(LAST_APP_COOKIE)?.value, (apps ?? []).map((a) => a.id))
   if (landing.kind === "app") redirect(`/apps/${landing.id}`)
   if (landing.kind === "empty") redirect("/dashboard")
 

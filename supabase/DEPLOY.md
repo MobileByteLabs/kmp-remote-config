@@ -304,7 +304,27 @@ catalog. That is Task 11 of `rconfig-dashboard/PLAN.md`; the server half above i
 and tested without it.
 
 
-## Dashboard — deployed 2026-10-06
+## Dashboard — Next.js 16 on a Cloudflare Worker (since 2026-12-01)
+
+**https://rconfig.mobilebytesensei.com** is served by the Worker `rconfig-dashboard`, built with
+OpenNext (`@opennextjs/cloudflare`) — the same stack as PayCraft's dashboard. `next-on-pages`
+is deprecated and never supported Next 15+, which is what held the dashboard on Next 14.
+
+- **Deploy:** `bash dashboard/scripts/deploy.sh` (also phase 4 of `scripts/deploy.sh`) — vault
+  config → `next build --webpack` → bundle gate → `SUPABASE_SERVICE_ROLE_KEY` synced to the
+  Worker (`secrets-sync-to-cloudflare.sh --worker`) → `opennextjs-cloudflare build && deploy`.
+- **Routing:** a zone route `rconfig.mobilebytesensei.com/*` (`dashboard/wrangler.jsonc`). Worker
+  routes take precedence over the old Pages custom domain, which is left in place: deleting the
+  route is a one-step rollback to the Pages build.
+- **webpack, not Turbopack:** the preview imports the server's targeting code from
+  `supabase/functions` so it cannot disagree with `/v1-configs`. Turbopack only imports inside its
+  root, and widening the root nests the standalone output where OpenNext does not look.
+- **Gone with next-on-pages:** the 35 `export const runtime = "edge"` lines, the `.npmrc`
+  `legacy-peer-deps` workaround, the wrangler pin, and the dead `next lint` script.
+- **Verified 2026-12-01:** `/auth/login`, `/pricing`, `/docs/`, `/openapi.yaml` 200 with
+  `x-opennext` headers; signed-in authoring, publish and the device preview work end to end.
+
+## Dashboard — deployed 2026-10-06 (Pages; superseded above)
 
 **https://rconfig.mobilebytesensei.com** · Cloudflare Pages project `rconfig`
 (`rconfig-8nq.pages.dev`), production branch `release`.

@@ -1,5 +1,3 @@
-export const runtime = "edge"
-
 import Link from "next/link"
 import { requireUser } from "@/lib/require-user"
 import { Empty, Hero, Panel, StatCards, Th } from "@/components/Surface"
@@ -44,9 +42,11 @@ const show = (v: unknown) => (v === undefined ? "—" : JSON.stringify(v))
  * Who changed what, and through which path — every mutation the 031 trigger recorded for this
  * app, newest first. Read-only by construction: audit_log has no write grant for any client.
  */
-export default async function AuditPage({
-  params, searchParams,
-}: { params: { id: string }; searchParams: { table?: string; via?: string; page?: string } }) {
+export default async function AuditPage(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<{ table?: string; via?: string; page?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase } = await requireUser()
   const page = Math.max(0, Number(searchParams.page ?? 0) || 0)
   const table = TABLES.some((t) => t.value === searchParams.table) ? searchParams.table ?? "" : ""

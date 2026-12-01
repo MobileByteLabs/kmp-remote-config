@@ -1,5 +1,3 @@
-export const runtime = "edge"
-
 import Link from "next/link"
 import { requireUser } from "@/lib/require-user"
 import { currentEnvironment } from "@/lib/current-environment"
@@ -14,10 +12,14 @@ const CHIP: Record<string, string> = {
   rolled_out: "bg-secondary_container text-on_secondary_container",
 }
 
-export default async function ExperimentsPage({ params, searchParams }: { params: { id: string }; searchParams: { recipe?: string } }) {
+export default async function ExperimentsPage(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<{ recipe?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const recipe = RECIPES.find((r) => r.id === searchParams.recipe)
   const { supabase } = await requireUser()
-  const env = currentEnvironment()
+  const env = await currentEnvironment()
   const [{ data: exps }, { data: ps }, { data: cs }] = await Promise.all([
     supabase.from("experiment").select("id, name, status, mode, traffic_percent, goal_event, started_at, created_at")
       .eq("app_id", params.id).eq("environment", env).order("created_at", { ascending: false }),

@@ -1,5 +1,3 @@
-export const runtime = "edge"
-
 import Link from "next/link"
 import { currentEnvironment } from "@/lib/current-environment"
 import { requireUser } from "@/lib/require-user"
@@ -46,14 +44,15 @@ function diffExperiments(before: Record<string, unknown>[], after: Record<string
 
 const SIGN: Record<StagedChange["kind"], string> = { new: "+", modified: "~", removed: "−" }
 
-export default async function HistoryPage({ params }: { params: { id: string } }) {
+export default async function HistoryPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireUser()
 
   const { data } = await supabase
     .from("config_version")
     .select("version, published_at, published_by, rolled_back_from, description, content, parameters, experiments")
     .eq("app_id", params.id)
-    .eq("environment", currentEnvironment())
+    .eq("environment", await currentEnvironment())
     .order("version", { ascending: false })
 
   const versions = (data ?? []) as VersionRow[]

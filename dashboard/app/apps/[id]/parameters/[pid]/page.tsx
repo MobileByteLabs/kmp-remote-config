@@ -1,5 +1,3 @@
-export const runtime = "edge"
-
 import Link from "next/link"
 import { currentEnvironment } from "@/lib/current-environment"
 import { requireUser } from "@/lib/require-user"
@@ -16,17 +14,18 @@ const TYPE_STYLE: Record<string, string> = {
   json: "bg-warning_container text-on_warning_container border-warning/20",
 }
 
-export default async function ParameterEditPage({
-  params,
-}: {
-  params: { id: string; pid: string }
-}) {
+export default async function ParameterEditPage(
+  props: {
+    params: Promise<{ id: string; pid: string }>
+  }
+) {
+  const params = await props.params;
   const { supabase } = await requireUser()
 
   const [{ data: parameter }, { data: conditions }, { data: overrides }] = await Promise.all([
     supabase.from("parameter").select("id, key, type, default_value, description, server_only, updated_at")
       .eq("id", params.pid).maybeSingle(),
-    supabase.from("condition").select("id, name, predicate").eq("app_id", params.id).eq("environment", currentEnvironment()).order("priority"),
+    supabase.from("condition").select("id, name, predicate").eq("app_id", params.id).eq("environment", await currentEnvironment()).order("priority"),
     supabase.from("parameter_value").select("id, condition_id, value, priority")
       .eq("parameter_id", params.pid).order("priority"),
   ])

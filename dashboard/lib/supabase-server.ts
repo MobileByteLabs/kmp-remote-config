@@ -6,8 +6,8 @@ import { cookies } from "next/headers"
  * the RLS policies slice 1 proved with negative tests, so the dashboard holds no privilege
  * of its own and a bug here cannot cross tenants.
  */
-export function createClient() {
-  const cookieStore = cookies()
+export async function createClient() {
+  const cookieStore = await cookies()
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

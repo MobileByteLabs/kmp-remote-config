@@ -1,22 +1,18 @@
-// Cloudflare Pages via @cloudflare/next-on-pages runs every dynamic route in the Workers
-// edge runtime, and the build REFUSES any non-static route that has not opted in. This is
-// not a preference — without it the deploy fails listing this file.
-export const runtime = "edge"
-
 import Link from "next/link"
 import { currentEnvironment } from "@/lib/current-environment"
 import { requireUser } from "@/lib/require-user"
 import { Hero } from "@/components/Surface"
 import { DuplicateButton, EnableSwitch } from "@/components/ConfigRowControls"
 
-export default async function ConfigListPage({ params }: { params: { id: string } }) {
+export default async function ConfigListPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireUser()
 
   const { data: configs } = await supabase
     .from("config")
     .select("id, template_id, display, screens, platforms, min_app_version, max_app_version, starts_at, ends_at, priority, is_enabled")
     .eq("app_id", params.id)
-    .eq("environment", currentEnvironment())
+    .eq("environment", await currentEnvironment())
     .order("priority", { ascending: false })
     .order("created_at", { ascending: false })
 

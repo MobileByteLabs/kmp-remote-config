@@ -1,5 +1,3 @@
-export const runtime = "edge"
-
 import Link from "next/link"
 import { requireUser } from "@/lib/require-user"
 import { currentEnvironment } from "@/lib/current-environment"
@@ -21,10 +19,12 @@ const STORAGE_WARN_BYTES = 350 * 1024 * 1024
  * summed from the dimensioned rows instead — a device seen on two app versions the same day counts
  * twice — and the card says so.
  */
-export default async function AnalyticsPage({ params, searchParams }: { params: { id: string }; searchParams: Search }) {
+export default async function AnalyticsPage(props: { params: Promise<{ id: string }>; searchParams: Promise<Search> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase } = await requireUser()
   const range = parseRange(searchParams.range)
-  const env = currentEnvironment()
+  const env = await currentEnvironment()
   const [{ rows, dau }, { data: size }] = await Promise.all([
     loadMetrics(supabase, range, { appIds: [params.id], environment: env }),
     supabase.rpc("metrics_storage_bytes"),

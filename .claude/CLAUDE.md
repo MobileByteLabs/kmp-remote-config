@@ -12,7 +12,7 @@ It publishes exactly two artifacts and carries the backend + dashboard that driv
 | `cmp-remote-config/` | Headless SDK — fetch, evaluate, UI-document model |
 | `cmp-remote-config-compose/` | Compose surface — `RemoteConfigHost`, presentations, Koin DSL |
 | `supabase/` | Backend — schema (`migrations/`) + Edge Functions (`functions/`) |
-| `dashboard/` | Operator UI — Next.js 14 App Router on Cloudflare Pages (cloned from PayCraft's stack) |
+| `dashboard/` | Operator UI — Next.js 16 App Router on a Cloudflare Worker via OpenNext (PayCraft's stack) |
 | `server-sdk/` | `@mobilebytelabs/rconfig-server` — backends evaluate the published snapshot locally (overrides + experiments via the same `applyExperiments` as `/v1-configs`). `server_only` parameters (048) reach it and never a device |
 | `cmp-remote-config/…/server/` | `ServerRemoteConfig` + `ServerEvaluator` — the Kotlin twin for JVM backends, held to `contract/{condition,resolve,experiment}-vectors.json` (`ServerEvaluatorVectorsTest`; regenerate experiment vectors with `supabase/tests/gen_experiment_vectors.ts`). Backends report exposures/goals via `record_events` (049, `events` permission) |
 | `build-logic/` | Dokka + Kover convention plugins (`io.github.mobilebytelabs.remoteconfig.*`) |

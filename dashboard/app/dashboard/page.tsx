@@ -1,5 +1,3 @@
-export const runtime = "edge"
-
 import Link from "next/link"
 import { requireUser } from "@/lib/require-user"
 import { loadFleet, fleetTotals } from "@/lib/fleet"
@@ -23,7 +21,8 @@ import { RANGES, buildAppMetrics, delta, fmtNum, fmtPct, loadMetrics, parseRange
  * three states are therefore: signed out → login · signed in with no apps → this page's empty
  * state · signed in with apps → the matrix.
  */
-export default async function DashboardPage({ searchParams }: { searchParams: { range?: string } }) {
+export default async function DashboardPage(props: { searchParams: Promise<{ range?: string }> }) {
+  const searchParams = await props.searchParams;
   const { user, supabase } = await requireUser()
   const range = parseRange(searchParams.range)
   const [fleet, { rows, dau }, { data: settings }, { data: invites }] = await Promise.all([

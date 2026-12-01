@@ -1,14 +1,13 @@
-export const runtime = "edge"
-
 import { requireUser } from "@/lib/require-user"
 import { SettingsForm } from "@/components/SettingsForm"
 import { currentEnvironment } from "@/lib/current-environment"
 
 /** SDK settings — served to devices on every fetch, no publish needed. */
-export default async function SettingsPage({ params }: { params: { id: string } }) {
+export default async function SettingsPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, supabase } = await requireUser()
   // One settings row per environment (034) — this edits the one the environment switcher selects.
-  const environment = currentEnvironment()
+  const environment = await currentEnvironment()
   const [{ data: app }, { data: settings }, { data: member }] = await Promise.all([
     supabase.from("app").select("display_name, owner_id").eq("id", params.id).maybeSingle(),
     supabase.from("app_settings")

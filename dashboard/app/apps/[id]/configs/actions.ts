@@ -46,7 +46,7 @@ export async function createConfig(appId: string, input: ConfigInput) {
 
   const { data, error } = await supabase
     .from("config")
-    .insert({ app_id: appId, environment: currentEnvironment(), ...input })
+    .insert({ app_id: appId, environment: await currentEnvironment(), ...input })
     .select("id")
     .single()
 

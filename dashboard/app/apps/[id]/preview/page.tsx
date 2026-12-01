@@ -1,5 +1,3 @@
-export const runtime = "edge"
-
 import Link from "next/link"
 import { TemplateMock } from "@/components/TemplateMock"
 
@@ -19,13 +17,14 @@ import { resolvePreview } from "@/lib/resolve-preview"
  * "iOS 4.2 users see nothing" can paste a URL that reproduces it exactly, instead of
  * describing which boxes they filled in.
  */
-export default async function PreviewPage({
-  params,
-  searchParams,
-}: {
-  params: { id: string }
-  searchParams: Record<string, string | undefined>
-}) {
+export default async function PreviewPage(
+  props: {
+    params: Promise<{ id: string }>
+    searchParams: Promise<Record<string, string | undefined>>
+  }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { supabase } = await requireUser()
 
   const audience = {
@@ -36,7 +35,7 @@ export default async function PreviewPage({
     device_id: searchParams.device_id?.trim() ? searchParams.device_id : "preview-device",
   }
 
-  const result = await resolvePreview(supabase, params.id, audience, currentEnvironment())
+  const result = await resolvePreview(supabase, params.id, audience, await currentEnvironment())
 
   return (
     <main className="mx-auto max-w-5xl p-6">

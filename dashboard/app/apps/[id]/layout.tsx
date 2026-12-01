@@ -1,20 +1,23 @@
-export const runtime = "edge"
-
 import { requireUser } from "@/lib/require-user"
 import { getPublishStatus } from "@/lib/publish-status"
 import { loadAppList } from "@/lib/fleet"
 import { Shell } from "@/components/Shell"
 import { currentEnvironment } from "@/lib/current-environment"
 
-export default async function AppLayout({
-  children,
-  params,
-}: {
-  children: React.ReactNode
-  params: { id: string }
-}) {
+export default async function AppLayout(
+  props: {
+    children: React.ReactNode
+    params: Promise<{ id: string }>
+  }
+) {
+  const params = await props.params;
+
+  const {
+    children
+  } = props;
+
   const { user, supabase } = await requireUser()
-  const environment = currentEnvironment()
+  const environment = await currentEnvironment()
 
   const [{ data: app }, status, apps] = await Promise.all([
     supabase.from("app").select("display_name").eq("id", params.id).maybeSingle(),

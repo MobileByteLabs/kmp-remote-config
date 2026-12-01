@@ -1,5 +1,3 @@
-export const runtime = "edge"
-
 import { requireUser } from "@/lib/require-user"
 import { Hero } from "@/components/Surface"
 import { AddPlatformForm, FingerprintEditor, RemovePlatformButton } from "@/components/PlatformControls"
@@ -10,7 +8,8 @@ const ICON: Record<string, string> = { android: "android", ios: "phone_iphone", 
  * Firebase's "Your apps": the packages, fingerprints and origins allowed to use this product's key.
  * A (platform, package) pair belongs to one product across every account, like a Play package name.
  */
-export default async function PlatformsPage({ params }: { params: { id: string } }) {
+export default async function PlatformsPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { supabase } = await requireUser()
   const [{ data: regs }, { data: keys }] = await Promise.all([
     supabase.from("app_platform").select("id, platform, bundle_id, cert_fingerprints, team_id, origins, created_at")

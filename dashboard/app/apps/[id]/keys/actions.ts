@@ -13,7 +13,7 @@ import { currentEnvironment } from "@/lib/current-environment"
  */
 export async function createKey(appId: string) {
   const { supabase } = await requireUser()
-  const environment = currentEnvironment()
+  const environment = await currentEnvironment()
   const { data: active } = await supabase.from("app_key").select("id, expires_at")
     .eq("app_id", appId).eq("target_environment", environment).is("revoked_at", null).is("replaced_by", null)
   if (active?.length) return { error: `${environment} already has a key — rotate it instead.` }

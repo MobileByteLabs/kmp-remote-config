@@ -13,3 +13,5 @@ public/openapi.yaml
 public/docs/
 public/llms.txt
 public/llms-full.txt
+.open-next/
+.wrangler/
