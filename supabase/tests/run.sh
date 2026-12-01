@@ -59,6 +59,8 @@ TESTS=(
   advisor_hardening_test.sql
   # 053: plans — free owns at most 5 apps, by every creation path.
   plan_limits_test.sql
+  # 054: an edit to what a device sees bumps config.version (dismissals are per version).
+  config_version_test.sql
   rls_test.sql
 )
 

@@ -636,7 +636,18 @@ A consumer app rendered a config an operator authored in the deployed dashboard,
 4. **Round trip** — production recorded the impression (first seen 07:51:10) and the CTA tap
    (`acted_at` 07:51:37) against that device.
 
-Worth knowing from the walkthrough: config edits reach devices only after **Publish**, and a
-config a device has dismissed stays withheld from that device across reinstalls (impression state
-is server-side, keyed by device id) — re-test with a NEW config, not by editing one the device
-already dismissed.
+Two defects the walkthrough found, both fixed the same day:
+
+- **The editor said a save went live.** "When you save, this will start serving to matching
+  devices immediately" — but devices are served only from a published version. The copy now says
+  a save stages the change and Publish ships it.
+- **An edited config never reached a device that had dismissed it.** The first attempt edited an
+  announcement this phone had dismissed on 30 Nov, and nothing appeared. Dismissals were keyed by
+  config id, and `config.version` (sent to every device since 005) was never bumped. Now an edit
+  to the payload, template or display bumps the version (migration 054), and the SDK keys a
+  dismissal to the version the user saw — so the edited config shows again. Targeting and
+  schedule edits do not bump it.
+
+Also learned: the dismissal survived a clean reinstall because the sample allows Android Auto
+Backup, which restores the SDK's preferences (device id and dismissals included). Production's
+impression rows are reporting only; they do not decide what a device shows.
