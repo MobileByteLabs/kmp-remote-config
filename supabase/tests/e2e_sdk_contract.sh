@@ -22,7 +22,10 @@ set -uo pipefail
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 FW=$REPO
 while [ "$FW" != "/" ] && [ ! -f "$FW/core/scripts/secrets-get.sh" ]; do FW=$(dirname "$FW"); done
-[ -f "$FW/core/scripts/secrets-get.sh" ] || { echo "e2e-sdk: framework root not found above $REPO" >&2; exit 2; }
+# The framework is needed only to read the vault; a caller that supplies RC_SERVICE_ROLE_KEY
+# (another machine, a deploy script) does not need one.
+[ -n "${RC_SERVICE_ROLE_KEY:-}" ] || [ -f "$FW/core/scripts/secrets-get.sh" ] ||
+  { echo "e2e-sdk: framework root not found above $REPO, and RC_SERVICE_ROLE_KEY is unset" >&2; exit 2; }
 cd "$REPO" || exit 2
 
 # Public: the project ref ships inside every client binary and is the SDK's DEFAULT_BASE_URL.

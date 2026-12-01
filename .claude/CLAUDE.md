@@ -29,18 +29,16 @@ It publishes exactly two artifacts and carries the backend + dashboard that driv
    wrong artifact id onto telemetry. Add a row only when `settings.gradle.kts` gains an `include`.
 4. **One version source** — `gradle.properties#kmpremoteconfig.version`. Both modules read it.
 5. **Default branch is `dev`.** Every workflow triggers on `dev`; there is no `main`.
-6. **No publish from this repo until KmpToolkit stops publishing these two artifacts.** Otherwise
-   two repos race the same Maven coordinate. **Still holds at the 5.0.0 line**: `gradle.properties`
-   now reads `5.0.0` and `docs/releases/5.0.0.md` is authored, but nothing is published. A second
-   gate also applies — epic gate G-11, the operator walkthrough. As of 2026-11-28 the deployed
-   plane holds operator output (1 app, 12 keys, 17 configs, 4 published versions), but G-11 is
-   a walkthrough sign-off, not a row count, and it has not been recorded.
+6. **This repo owns the Maven coordinates since 5.0.0** (published 2026-12-01, GitHub release
+   `v5.0.0`). KmpToolkit removed both modules (KmpToolkit PR #207); its last release of them is
+   3.5.42. Never re-add them there — two repos would race the same coordinate. Publishing runs
+   only from the `release` branch (or a deliberate `Publish` dispatch).
 
 ## cmp-remote-config
 
 ```yaml
 artifact: io.github.mobilebytelabs:cmp-remote-config
-version:  5.0.0 (prepared, unpublished — see invariant 6)
+version:  5.0.0 (published)
 package:  com.mobilebytelabs.remoteconfig
 targets:  15 (headless — Android, iOS, macOS, watchOS, tvOS, JVM, JS, wasmJs, linuxX64, mingwX64)
 backend:  supabase (migrating to this repo's own control plane — see below)
@@ -64,7 +62,7 @@ di:       koin — `Module.remoteConfig { }` DSL in the -compose module
 
 ```yaml
 artifact: io.github.mobilebytelabs:cmp-remote-config-compose
-version:  5.0.0 (prepared, unpublished — see invariant 6)
+version:  5.0.0 (published)
 package:  com.mobilebytelabs.remoteconfig (android namespace: …remoteconfig.compose)
 targets:  7 (Compose-MP only — iosX64/macosX64 absent: Compose 1.12.0 publishes no artifact)
 ```
@@ -116,8 +114,8 @@ rollout, the remaining dashboard surfaces, and the marketing site — tracked as
 the `rconfig-sdk-control-plane-migration` epic in the framework plan layer. Play Integrity /
 App Attest remain specified but unbuilt (`/v1/attest` has nothing behind it — see DEPLOY.md).
 
-**The G-11 walkthrough is still unsigned.** The deployed plane now holds operator output (see
-DEPLOY.md's 2026-11-28 snapshot), but the walkthrough is epic gate G-11 and it gates publishing.
+**The G-11 walkthrough is still unsigned.** It was meant to gate publishing; 5.0.0 shipped before
+it was recorded (an operator decision, 2026-12-01). Record it before the next release.
 
 **Free tier, kept awake by the shared `mbs-keepalive` Worker.** A free Supabase project pauses
 after ~7 idle days and loses its DNS (every SDK fetch fails). The probe for this project lives in

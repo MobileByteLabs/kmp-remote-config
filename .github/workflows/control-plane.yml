@@ -21,6 +21,7 @@ on:
       - 'contract/**'
       - 'cmp-remote-config/src/**Test/**'
       - '.github/workflows/control-plane.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -150,5 +151,5 @@ jobs:
           # Resolved by the script from the vault when run locally. In CI the value arrives as a
           # repo secret, propagated ONLY by `/secrets sync-to-ci` (RULE-SECRETS-VAULT-001) —
           # never `gh secret set` against this repo by hand.
-          RC_SERVICE_ROLE_KEY: ${{ secrets.KMP_REMOTE_CONFIG_SUPABASE_SERVICE_ROLE_KEY }}
+          RC_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: bash supabase/tests/e2e_sdk_contract.sh

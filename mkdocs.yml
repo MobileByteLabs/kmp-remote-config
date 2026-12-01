@@ -43,6 +43,7 @@ extra_css:
 # the canonical docs surface is the mkdocs nav above (Home + Getting started
 # + Modules + Cookbook). When a legacy doc gets migrated, drop its line below.
 exclude_docs: |
+  site/
   REMOTE_CONFIG.md
   REMOTE_CONFIG_SAMPLES.md
   remote-config/
