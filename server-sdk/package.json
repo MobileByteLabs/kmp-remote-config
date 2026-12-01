@@ -1,6 +1,6 @@
 {
   "name": "@mobilebytelabs/rconfig-server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Evaluate rconfig parameters inside your backend (Node, Deno, Bun) from the published snapshot \u2014 no network call per request.",
   "type": "module",
   "main": "dist/index.js",

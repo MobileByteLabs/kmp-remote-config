@@ -111,6 +111,22 @@ class ServerRemoteConfigTest {
     }
 
     @Test
+    fun flush_sends_devices_in_parallel_never_more_than_eight_calls_at_once() = runTest {
+        val rc = rc(ServerSnapshot(version = 1, parameters = listOf(param("greeting", "Hello"))))
+        var open = 0
+        var peak = 0
+        rc.sendEvents = { _, _ ->
+            peak = maxOf(peak, ++open)
+            kotlinx.coroutines.delay(5)
+            open--
+        }
+        rc.init()
+        repeat(40) { rc.track("user-$it", "tap") }
+        rc.flush()
+        assertEquals(8, peak)
+    }
+
+    @Test
     fun talks_to_v1_admin_with_the_token_app_and_environment_and_surfaces_refusals() = runTest {
         val bodies = mutableListOf<JsonObject>()
         val auths = mutableListOf<String?>()

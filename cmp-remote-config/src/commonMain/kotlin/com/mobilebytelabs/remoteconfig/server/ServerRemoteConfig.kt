@@ -12,11 +12,16 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -244,24 +249,30 @@ class ServerRemoteConfig(
         )
     }
 
-    /** Send everything queued, at most 100 events a call. A failed send stays queued for the next flush. */
+    /**
+     * Send everything queued, at most 100 events a call and 8 calls at a time (record_events takes
+     * one device per call). A failed send stays queued for the next flush.
+     */
     suspend fun flush() {
         val batches = queueLock.withLock { queue.entries.map { it.key to it.value.toList() }.also { queue.clear() } }
-        var failure: Exception? = null
-        for ((device, events) in batches) {
-            for (chunk in events.chunked(100)) {
-                try {
-                    sendEvents(device, chunk)
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    // ponytail: unbounded retry queue; cap it if a long outage ever matters.
-                    queueLock.withLock { queue.getOrPut(device) { mutableListOf() }.addAll(chunk) }
-                    failure = failure ?: e
+        val gate = Semaphore(8)
+        val failures = coroutineScope {
+            batches.flatMap { (device, events) -> events.chunked(100).map { device to it } }.map { (device, chunk) ->
+                async {
+                    try {
+                        gate.withPermit { sendEvents(device, chunk) }
+                        null
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // ponytail: unbounded retry queue; cap it if a long outage ever matters.
+                        queueLock.withLock { queue.getOrPut(device) { mutableListOf() }.addAll(chunk) }
+                        e
+                    }
                 }
-            }
+            }.awaitAll()
         }
-        failure?.let { throw it }
+        failures.firstNotNullOfOrNull { it }?.let { throw it }
     }
 
     private suspend fun enqueue(device: String, event: JsonObject) =

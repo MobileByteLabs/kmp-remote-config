@@ -92,6 +92,7 @@ export function createServerConfig(o: ServerConfigOptions) {
     },
   }
   // Queued per device: record_events takes one device per call. Max 100 events per call.
+  const FLUSH_CONCURRENCY = 8
   const queue = new Map<string, ServerEvent[]>()
   let flushTimer: ReturnType<typeof setInterval> | undefined
   const enqueue = (deviceId: string, e: ServerEvent) => {
@@ -103,14 +104,21 @@ export function createServerConfig(o: ServerConfigOptions) {
       ;(flushTimer as { unref?: () => void }).unref?.()
     }
   }
-  /** Send everything queued. A failed send puts that device's events back for the next flush. */
+  /**
+   * Send everything queued, 8 calls at a time (record_events takes one device per call, so a
+   * one-at-a-time loop cost a round trip per user). A failed send puts that chunk back for the
+   * next flush.
+   */
   async function flush(): Promise<void> {
-    const batches = [...queue.entries()]
+    const jobs: [string, ServerEvent[]][] = []
+    for (const [deviceId, events] of queue) {
+      for (let i = 0; i < events.length; i += 100) jobs.push([deviceId, events.slice(i, i + 100)])
+    }
     queue.clear()
     const failures: unknown[] = []
-    for (const [deviceId, events] of batches) {
-      for (let i = 0; i < events.length; i += 100) {
-        const chunk = events.slice(i, i + 100)
+    const worker = async () => {
+      for (let job = jobs.shift(); job; job = jobs.shift()) {
+        const [deviceId, chunk] = job
         try {
           await sink.send(deviceId, chunk)
         } catch (err) {
@@ -120,6 +128,7 @@ export function createServerConfig(o: ServerConfigOptions) {
         }
       }
     }
+    await Promise.all(Array.from({ length: Math.min(FLUSH_CONCURRENCY, jobs.length) }, worker))
     if (failures.length) throw failures[0]
   }
 

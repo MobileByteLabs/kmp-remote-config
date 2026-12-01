@@ -154,7 +154,7 @@ export function InviteMember({
                 {/* An invitation that never expired would be a standing grant to whoever holds
                     that mailbox, indefinitely. Showing the date makes that visible. */}
                 <span className="text-xs text-secondary">
-                  expires {new Date(p.expires_at).toLocaleDateString()}
+                  expires {new Date(p.expires_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })}
                 </span>
                 <button
                   onClick={() => start(async () => { await revokeInvitation(p.id); router.refresh() })}
