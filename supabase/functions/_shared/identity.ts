@@ -85,8 +85,7 @@ export async function resolveIdentity(
     if (!cert || !digests.includes(cert)) return { status: 403, code: "cert_mismatch" };
   }
 
-  // The product's registered platforms (041). None registered → the per-key checks above are all
-  // there is, which is how every product behaved before registration existed.
+  // The product's registered platforms (041), required since 055.
   const { data: regs } = await db
     .from("app_platform")
     .select("platform, bundle_id, cert_fingerprints, origins")
@@ -127,7 +126,9 @@ export function normalizeFingerprint(fp: string): string {
  * page script cannot, so a registered origin list is enforced for real in browsers.
  */
 export function checkRegistration(regs: Registration[], h: Headers): string | null {
-  if (regs.length === 0) return null;
+  // No registration is a refusal, not a pass (055): issuing a key registers the app, so an app
+  // without one is misconfigured, and serving it meant serving anyone who held its key.
+  if (regs.length === 0) return "app_not_registered";
   const raw = h.get("X-RC-Platform")?.trim() ?? "";
   const platform = raw === "wasm" ? "web" : raw;
   const pkg = h.get("X-RC-Package")?.trim() ?? "";

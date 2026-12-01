@@ -1,9 +1,17 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { checkRegistration, normalizeFingerprint, type Registration, resolveIdentity } from "./identity.ts";
 
+// What a normally onboarded app has since 055: its package registered on every platform.
+const REGISTERED: Registration[] = ["android", "ios", "desktop", "web"].map((platform) => ({
+  platform,
+  bundle_id: "com.example.app",
+  cert_fingerprints: [],
+  origins: [],
+}));
+
 // Stub for the two lookups resolveIdentity performs: the `app_key` row and the product's
 // registered platforms (041).
-function dbStub(row: Record<string, unknown> | null, regs: Registration[] = []) {
+function dbStub(row: Record<string, unknown> | null, regs: Registration[] = REGISTERED) {
   return {
     from: (table: string) =>
       table === "app_platform"
@@ -159,8 +167,8 @@ Deno.test("a key without a target environment serves prod", async () => {
 
 const REG: Registration = { platform: "android", bundle_id: "com.example.app", cert_fingerprints: [], origins: [] };
 
-Deno.test("no registration → per-key checks only (pre-041 behaviour)", () => {
-  assertEquals(checkRegistration([], headers({ "X-RC-Package": "anything" })), null);
+Deno.test("no registration → refused (055: registration is required)", () => {
+  assertEquals(checkRegistration([], headers({ "X-RC-Package": "anything" })), "app_not_registered");
 });
 
 Deno.test("an unregistered package or platform is refused", () => {

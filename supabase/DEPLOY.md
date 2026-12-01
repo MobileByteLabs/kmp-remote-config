@@ -671,3 +671,18 @@ Two defects the walkthrough found, both fixed the same day:
 Also learned: the dismissal survived a clean reinstall because the sample allows Android Auto
 Backup, which restores the SDK's preferences (device id and dismissals included). Production's
 impression rows are reporting only; they do not decide what a device shows.
+
+## Registration is required (055)
+
+An app must be registered — package or bundle id per platform, plus Android signing-certificate
+fingerprints — before `/v1-configs` or `/v1-events` will serve it. An app with no registration
+is refused with `403 app_not_registered`; before 055 it was served to anyone holding its key.
+
+- Issuing a key registers the app (trigger `app_key_register_platform`), so both onboarding
+  paths — the dashboard wizard and `onboard_app` — produce a registered app with no extra step.
+- The dashboard requires at least one fingerprint for Android. Register the debug, upload and
+  Play app-signing certificates (Play Console → Test and release → App integrity): Play re-signs
+  the release build, so the local keystore's fingerprint is not the one that ships.
+- This stops another app reusing the key as-is. It does not stop a caller who copies the
+  package and certificate headers too; only attestation proves the binary, and `/v1/attest` is
+  still unbuilt (see above).

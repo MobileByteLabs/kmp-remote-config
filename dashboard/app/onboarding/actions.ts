@@ -42,6 +42,9 @@ export async function onboardApp(input: {
   for (const b of input.bindings) {
     const bundle = validateBundleId(b.bundle_id)
     if (!bundle.ok) return { ok: false, error: `${b.platform}: ${bundle.error}` }
+    if (b.platform === "android" && b.cert_digests.length === 0) {
+      return { ok: false, error: "android: add at least one signing-certificate fingerprint (debug, upload or Play app-signing)." }
+    }
     for (const d of b.cert_digests) {
       const digest = validateCertDigest(d)
       if (!digest.ok) return { ok: false, error: `${b.platform}: ${digest.error}` }
