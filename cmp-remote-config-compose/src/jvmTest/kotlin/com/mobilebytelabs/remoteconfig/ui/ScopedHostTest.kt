@@ -131,6 +131,45 @@ class ScopedHostTest {
     }
 
     /**
+     * The budget bounds the wait, not the request. With a cached config the budget is 2.5s; an
+     * answer that takes longer used to be cancelled and lost on every launch, so a slow control
+     * plane was never heard at all. Real time, for the reason given on [setUp].
+     */
+    @Test
+    fun an_answer_slower_than_the_budget_is_applied_when_it_lands() = runBlocking {
+        var slow = false
+        var body = item("old", "announcement")
+        val engine = MockEngine {
+            if (slow) delay(3_200) // past the 2.5s refresh budget
+            respond(
+                content = """{"schema_version":1,"configs":[$body]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val service = RemoteConfigService(
+            baseUrl = "https://example.supabase.co/functions/v1",
+            publishableKey = "rck_test_abc",
+            packageName = "com.example.app",
+            platform = "android",
+            appVersion = "1.0.0",
+            httpClient = HttpClient(engine),
+            deviceId = "device-under-test",
+        )
+        val store = RemoteConfigLocalStore(MapSettings())
+        val v = RemoteConfigViewModel(service, RemoteConfigEvaluator(store), store, DeviceIdProvider(MapSettings()))
+        v.fetchAndSettle()
+        assertEquals("old", v.state.value.activeConfig?.id, "precondition: something is cached")
+
+        slow = true
+        body = item("new", "announcement")
+        v.fetchAndSettle()
+        assertEquals("old", v.state.value.activeConfig?.id, "at the budget the cache is served")
+        val late = withTimeout(5_000) { v.state.first { it.activeConfig?.id == "new" } }
+        assertEquals("new", late.activeConfig?.id)
+    }
+
+    /**
      * Fetch, then WAIT for it to land.
      *
      * `fetchAndEvaluate` launches into `viewModelScope` and the MockEngine's response completes

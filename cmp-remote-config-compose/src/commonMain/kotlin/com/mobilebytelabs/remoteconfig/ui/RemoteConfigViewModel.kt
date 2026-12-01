@@ -15,6 +15,7 @@ import com.mobilebytelabs.remoteconfig.network.RemoteConfigService
 import io.github.mobilebytelabs.kmptoolkit.networkmonitor.NetworkMonitorProvider
 import io.ktor.util.date.GMTDate
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -182,8 +183,23 @@ class RemoteConfigViewModel(
                 return@launch
             }
 
-            val result = withTimeoutOrNull(budget) { service.fetchConfigs(screen, templates) }
+            // The budget bounds the WAIT, not the request. Cancelling the request at the budget
+            // meant a control plane that answers in 3s was never heard at all: every launch
+            // waited 2.5s, threw the answer away and served the cache — forever, since the next
+            // launch did the same. Now the cache is served at the budget and the answer is
+            // applied when it lands.
+            val pending = async { service.fetchConfigs(screen, templates) }
+            val result = withTimeoutOrNull(budget) { pending.await() }
+            applyFetchResult(result)
+            if (result == null) {
+                // Only an answer replaces the fallback: a late transport failure has nothing to add.
+                pending.await().takeUnless { it is ConfigFetchResult.Unavailable }?.let { applyFetchResult(it) }
+            }
+        }
+    }
 
+    private fun applyFetchResult(result: ConfigFetchResult?) {
+        run {
             when (result) {
                 is ConfigFetchResult.Success -> {
                     // Inline items (native ads) belong to their slot. Allowed to win here, an
