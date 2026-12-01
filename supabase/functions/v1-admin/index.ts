@@ -52,8 +52,6 @@ Deno.serve(async (req) => {
       error: /^rck_/.test(token)
         ? "that is a publishable key (rck_…), which is PUBLIC and belongs in your app's source. " +
           "Authenticate with an access token (rcp_…) from Account → Access Tokens."
-        : token
-        ? "that is not an access token (rcp_ followed by 40 characters). Copy it again from Account → Access Tokens."
         : "send an access token as 'Authorization: Bearer rcp_…'.",
     }, 401);
   }
