@@ -12,6 +12,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -103,9 +104,15 @@ class ScopedHostTest {
          "is_dismissible":true,"max_impressions":$maxImpressions,"cooldown_hours":0}
     """.trimIndent()
 
-    private fun vm(vararg items: String, capture: MutableList<String>? = null): RemoteConfigViewModel {
+    private fun vm(
+        vararg items: String,
+        capture: MutableList<String>? = null,
+        events: MutableList<String>? = null,
+        store: RemoteConfigLocalStore = RemoteConfigLocalStore(MapSettings()),
+    ): RemoteConfigViewModel {
         val engine = MockEngine { request ->
             capture?.add(request.url.toString())
+            if (request.url.encodedPath.endsWith("v1-events")) events?.add((request.body as TextContent).text)
             respond(
                 content = """{"schema_version":1,"configs":[${items.joinToString(",")}]}""",
                 status = HttpStatusCode.OK,
@@ -121,7 +128,6 @@ class ScopedHostTest {
             httpClient = HttpClient(engine),
             deviceId = "device-under-test",
         )
-        val store = RemoteConfigLocalStore(MapSettings())
         return RemoteConfigViewModel(
             service = service,
             evaluator = RemoteConfigEvaluator(store),
@@ -266,6 +272,40 @@ class ScopedHostTest {
 
         v.onConfigDismissed("a", permanent = false)
         assertNull(v.activeFor(scope(RemoteConfigTemplate.Announcement)), "it came back after being dismissed")
+    }
+
+    @Test
+    fun closing_a_config_without_a_button_is_still_reported_as_a_dismiss() = runBlocking {
+        // A tap outside or a back press is the common way out of a dialog. Through 5.0.3 only
+        // the "Not now" button was reported, so these closes left no trace in analytics.
+        val sent = mutableListOf<String>()
+        val v = vm(item("a", "announcement"), events = sent)
+        v.fetchAndSettle()
+
+        v.onConfigDismissed("a", permanent = false)
+        withTimeout(10_000) { while (sent.none { "\"type\":\"dismiss\"" in it }) delay(20) }
+        assertTrue(sent.any { "\"config_id\":\"a\"" in it && "\"type\":\"dismiss\"" in it })
+    }
+
+    @Test
+    fun a_native_ad_counts_one_impression_however_often_it_scrolls_back() = runBlocking {
+        val store = RemoteConfigLocalStore(MapSettings())
+        val v = vm(item("ad", "native_ad", display = "inline", maxImpressions = 0), store = store)
+        v.fetchAndSettle()
+
+        repeat(5) { v.onInlineShown("ad") }
+        assertEquals(1, store.getImpressions("ad"))
+    }
+
+    @Test
+    fun a_tap_does_not_use_up_an_impression() = runBlocking {
+        val store = RemoteConfigLocalStore(MapSettings())
+        val v = vm(item("a", "announcement", maxImpressions = 3), store = store)
+        v.fetchAndSettle()
+
+        v.onConfigShown("a")
+        v.onActionClicked("a")
+        assertEquals(1, store.getImpressions("a"))
     }
 
     @Test

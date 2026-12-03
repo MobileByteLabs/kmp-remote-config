@@ -196,6 +196,7 @@ public final class com/mobilebytelabs/remoteconfig/ui/RemoteConfigViewModel : an
 	public static synthetic fun onConfigDismissed$default (Lcom/mobilebytelabs/remoteconfig/ui/RemoteConfigViewModel;Ljava/lang/String;ZILjava/lang/Object;)V
 	public final fun onConfigShown (Ljava/lang/String;)V
 	public final fun onInlineAction (Ljava/lang/String;)V
+	public final fun onInlineShown (Ljava/lang/String;)V
 	public final fun registerHost (Ljava/lang/Object;Ljava/util/Set;)V
 	public final fun unregisterHost (Ljava/lang/Object;)V
 }

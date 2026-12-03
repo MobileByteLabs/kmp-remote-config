@@ -5,6 +5,8 @@
  */
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
+import { execFileSync } from "node:child_process";
+import { homedir } from "node:os";
 import * as ops from "./operations.js";
 import { describePlan, detectProject, planIntegration } from "./integrate.js";
 export const DEFAULT_BASE_URL = "https://gohifhjcvsawcdhcpbkw.supabase.co/functions/v1";
@@ -45,12 +47,31 @@ const fail = (r) => r && typeof r === "object" && "error" in r ? String(r.error)
  * With an access token: create the product (or reuse the one with this slug), take its key, and add
  * the `welcome_message` sample parameter, published, so the very first fetch returns a live value.
  */
-export async function provisionWithToken(db, token, d, packageName, name) {
+/**
+ * SHA-256 of this machine's Android debug certificate, or null when there is no debug keystore or
+ * no `keytool`. Registration needs an Android fingerprint (055), and this is the one certificate
+ * every local build is signed with — so the first `./gradlew installDebug` works without the
+ * developer having to look anything up. Upload and Play app-signing fingerprints still have to
+ * be added by a person: they are not on this machine.
+ */
+export function debugFingerprint(keystore = join(homedir(), ".android", "debug.keystore")) {
+    try {
+        const out = execFileSync("keytool", ["-list", "-v", "-keystore", keystore, "-storepass", "android", "-alias", "androiddebugkey"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+        return out.match(/SHA-?256:\s*([0-9A-F:]{95})/i)?.[1].toUpperCase() ?? null;
+    }
+    catch {
+        return null;
+    }
+}
+export async function provisionWithToken(db, token, d, packageName, name, certDigests) {
     const display = name ?? packageName.split(".").pop() ?? packageName;
     const slug = display.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     let appId;
     let key;
-    const made = await ops.onboardApp(db, token, { display_name: display, bundle_id: packageName, platforms: PLATFORMS[d.type] });
+    const platforms = PLATFORMS[d.type];
+    const debug = platforms.includes("android") && !certDigests?.length ? debugFingerprint() : null;
+    const cert_digests = certDigests?.length ? certDigests : debug ? [debug] : undefined;
+    const made = await ops.onboardApp(db, token, { display_name: display, bundle_id: packageName, platforms, cert_digests });
     const err = fail(made);
     if (!err) {
         const m = made;
@@ -104,7 +125,7 @@ export async function integrateProject(o) {
         if (o.dryRun)
             key = "rck_live_(issued on the real run)";
         else
-            ({ appId, key } = await provisionWithToken(o.db, o.token, d, packageName, o.name));
+            ({ appId, key } = await provisionWithToken(o.db, o.token, d, packageName, o.name, o.certDigests));
     }
     if (!/^rck_/.test(key))
         throw new Error("the key must be a publishable key (rck_…)");

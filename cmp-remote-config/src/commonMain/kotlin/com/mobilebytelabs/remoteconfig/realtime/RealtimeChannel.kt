@@ -1,6 +1,6 @@
 package com.mobilebytelabs.remoteconfig.realtime
 
-import co.touchlab.kermit.Logger
+import com.mobilebytelabs.remoteconfig.log.RConfigLogger
 import com.mobilebytelabs.remoteconfig.model.RealtimeInfo
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.WebSockets
@@ -72,7 +72,7 @@ class RealtimeChannel(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Logger.w(TAG) { "realtime socket closed: ${e::class.simpleName}" }
+                    RConfigLogger.w(TAG) { "realtime socket closed: ${e::class.simpleName}" }
                 }
                 isConnected = false
                 delay(reconnectDelayMs(failures++, random))

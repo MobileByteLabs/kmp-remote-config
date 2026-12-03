@@ -1,6 +1,5 @@
 package com.mobilebytelabs.remoteconfig
 
-import co.touchlab.kermit.Logger
 import com.mobilebytelabs.remoteconfig.di.RemoteConfigSettings
 import com.mobilebytelabs.remoteconfig.dispatch.ActionDispatcher
 import com.mobilebytelabs.remoteconfig.dispatch.ActionHandler
@@ -13,6 +12,7 @@ import com.mobilebytelabs.remoteconfig.network.RemoteConfigService
 import com.mobilebytelabs.remoteconfig.platform.PlatformIdentity
 import com.mobilebytelabs.remoteconfig.ui.RefreshTicker
 import com.mobilebytelabs.remoteconfig.ui.RemoteConfigViewModel
+import com.mobilebytelabs.remoteconfig.ui.log.RConfigLogger
 import com.russhwolf.settings.Settings
 import io.github.mobilebytelabs.kmptoolkit.networkmonitor.NetworkMonitorProvider
 import io.ktor.client.HttpClient
@@ -67,7 +67,7 @@ fun Module.remoteConfig(block: RemoteConfigBuilder.() -> Unit) {
     // `getOrNull()` returns null, which means "proceed", which is exactly the behaviour this
     // SDK had before connectivity was consulted at all.
     runCatching { NetworkMonitorProvider.install() }
-        .onFailure { Logger.w(TAG) { "network monitor unavailable: ${it::class.simpleName}" } }
+        .onFailure { RConfigLogger.w(TAG) { "network monitor unavailable: ${it::class.simpleName}" } }
 
     val builder = RemoteConfigBuilder().apply(block)
     val settings = builder.build()
@@ -100,7 +100,7 @@ fun Module.remoteConfig(block: RemoteConfigBuilder.() -> Unit) {
  */
 fun Module.remoteConfig(options: RConfigOptions, store: Settings? = null) {
     runCatching { NetworkMonitorProvider.install() }
-        .onFailure { Logger.w(TAG) { "network monitor unavailable: ${it::class.simpleName}" } }
+        .onFailure { RConfigLogger.w(TAG) { "network monitor unavailable: ${it::class.simpleName}" } }
     remoteConfigCore {
         // Your HttpClient when the graph has one (timeouts, pinning), else one on the engine on the classpath.
         // The store is passed explicitly, never read from the graph: an app's own Settings binding

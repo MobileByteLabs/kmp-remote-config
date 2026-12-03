@@ -1,5 +1,6 @@
 package com.mobilebytelabs.remoteconfig
 
+import com.mobilebytelabs.remoteconfig.network.ConfigEvent
 import com.mobilebytelabs.remoteconfig.network.ConfigFetchResult
 import com.mobilebytelabs.remoteconfig.network.RemoteConfigService
 import io.ktor.client.HttpClient
@@ -216,5 +217,18 @@ class RemoteConfigServiceTest {
         svc.fetchConfigs(screen = null)
         svc.fetchConfigs(screen = null)
         assertEquals(listOf(null, "ap-northeast-2"), regions)
+    }
+
+    @Test
+    fun a_batch_the_server_cannot_parse_is_dropped_but_other_refusals_are_retried() = runTest {
+        // The queue resends whatever this reports as not sent. An unparseable batch can never
+        // succeed, so kept at the head it blocks every later event on the device.
+        val event =
+            listOf(ConfigEvent(eventId = "e1", type = "impression", at = "2026-12-03T00:00:00Z", configId = "c"))
+        val malformed = service(HttpStatusCode.Forbidden, """{"error":"malformed_batch"}""")
+        assertTrue(malformed.recordEvents("d1", event), "an unparseable batch must be dropped")
+
+        val revoked = service(HttpStatusCode.Forbidden, """{"error":"key_invalid"}""")
+        assertFalse(revoked.recordEvents("d1", event), "a refusal that can clear must be retried")
     }
 }
