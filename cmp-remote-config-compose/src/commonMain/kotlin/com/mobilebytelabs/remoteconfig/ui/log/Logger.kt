@@ -7,12 +7,13 @@ package com.mobilebytelabs.remoteconfig.ui.log
  * Internal on purpose, so nothing here is part of the public API or of a host's classpath.
  */
 internal object Logger {
-    inline fun d(tag: String, message: () -> String) = write("D", tag, message())
-    inline fun i(tag: String, message: () -> String) = write("I", tag, message())
-    inline fun w(tag: String, message: () -> String) = write("W", tag, message())
-    inline fun e(tag: String, message: () -> String) = write("E", tag, message())
-
-    // ponytail: println, so no per-platform sink and no levels in logcat; add expect/actual
-    // sinks or a host-supplied writer when someone needs to filter or capture SDK logs.
-    fun write(level: String, tag: String, message: String) = println("$level/$tag: $message")
+    inline fun d(tag: String, message: () -> String) = platformLog(LogLevel.DEBUG, tag, message())
+    inline fun i(tag: String, message: () -> String) = platformLog(LogLevel.INFO, tag, message())
+    inline fun w(tag: String, message: () -> String) = platformLog(LogLevel.WARN, tag, message())
+    inline fun e(tag: String, message: () -> String) = platformLog(LogLevel.ERROR, tag, message())
 }
+
+internal enum class LogLevel { DEBUG, INFO, WARN, ERROR }
+
+/** Where a log line goes on this platform: logcat on Android, the console everywhere else. */
+internal expect fun platformLog(level: LogLevel, tag: String, message: String)
