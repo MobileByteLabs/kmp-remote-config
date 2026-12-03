@@ -1,6 +1,6 @@
 {
   "name": "@mobilebytelabs/rconfig-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Command line for the rconfig control plane: parameters, conditions, publish, export/import, Firebase migration.",
   "type": "module",
   "bin": {

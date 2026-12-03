@@ -1,7 +1,7 @@
 Project: kmp · kotlin · DI none · UI none (shared/build.gradle.kts applies the Kotlin Multiplatform plugin)
 
 *** modify shared/build.gradle.kts
-+             implementation("io.github.mobilebytelabs:cmp-remote-config:5.0.0")
++             implementation("io.github.mobilebytelabs:cmp-remote-config:5.0.4")
 
 +++ create shared/src/commonMain/kotlin/rconfig/RConfigSetup.kt
 + // Added by `rconfig init`. `welcome_message` exists in your product; edit it in the dashboard and publish.

@@ -1,7 +1,7 @@
 Project: kmp · kotlin · DI koin · UI compose (composeApp/build.gradle.kts applies the Kotlin Multiplatform plugin)
 
 *** modify composeApp/build.gradle.kts
-+             implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.0")
++             implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.4")
 
 +++ create composeApp/src/commonMain/kotlin/rconfig/RConfigSetup.kt
 + // Added by `rconfig init`. `welcome_message` exists in your product; edit it in the dashboard and publish.

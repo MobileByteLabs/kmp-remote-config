@@ -1,7 +1,7 @@
 {
   "name": "@mobilebytelabs/rconfig-mcp",
-  "version": "0.1.1",
-  "description": "MCP server for the rconfig control plane \u2014 onboard apps and manage parameters, conditions and releases.",
+  "version": "0.1.2",
+  "description": "MCP server for the rconfig control plane — onboard apps and manage parameters, conditions and releases.",
   "type": "module",
   "bin": {
     "rconfig-mcp": "dist/index.js"

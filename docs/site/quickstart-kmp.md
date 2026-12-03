@@ -12,7 +12,7 @@ this setup for you.
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.0")
+            implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.4")
         }
         // one Ktor engine per target — the SDK ships none, so it reuses yours
         androidMain.dependencies { implementation("io.ktor:ktor-client-okhttp:3.2.1") }

@@ -440,7 +440,7 @@ export function OnboardingWizard({ firstRun }: { firstRun: boolean }) {
             <div className="grid gap-3 lg:grid-cols-2">
               <CodePanel
                 caption="build.gradle.kts"
-                code={`sourceSets {\n    commonMain.dependencies {\n        implementation("io.github.mobilebytelabs:cmp-remote-config:5.0.0")\n        implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.0")\n    }\n}`}
+                code={`sourceSets {\n    commonMain.dependencies {\n        implementation("io.github.mobilebytelabs:cmp-remote-config:5.0.4")\n        implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.4")\n    }\n}`}
               />
               <CodePanel
                 caption="App.kt · remoteConfig"

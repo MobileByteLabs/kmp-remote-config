@@ -154,7 +154,7 @@ export async function verifyIntegration(o: { key: string; packageName: string; p
   const res = await fetch(`${o.baseUrl ?? DEFAULT_BASE_URL}/v1-configs`, {
     headers: {
       "X-RC-Key": o.key, "X-RC-Package": o.packageName, "X-RC-Platform": o.platform,
-      "X-RC-SDK-Version": "5.0.0", "X-RC-App-Version": "1.0.0", "X-RC-Device": "rconfig-verify",
+      "X-RC-SDK-Version": "5.0.4", "X-RC-App-Version": "1.0.0", "X-RC-Device": "rconfig-verify",
       ...(o.cert ? { "X-RC-Cert": o.cert } : {}),
     },
   })
