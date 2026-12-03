@@ -185,7 +185,6 @@ kotlin {
             implementation(libs.koin.core)
 
             // Logging
-            implementation(libs.kermit)
 
             // Local storage — `api`: `Settings` is in the public surface (RemoteConfigLocalStore,
             // DeviceIdProvider, appSettings), same reasoning as serialization above.

@@ -1,6 +1,6 @@
 package com.mobilebytelabs.remoteconfig.network
 
-import co.touchlab.kermit.Logger
+import com.mobilebytelabs.remoteconfig.log.Logger
 import com.mobilebytelabs.remoteconfig.cmpMetadata
 import com.mobilebytelabs.remoteconfig.model.RemoteConfigEnvelope
 import com.mobilebytelabs.remoteconfig.platform.PlatformIdentity

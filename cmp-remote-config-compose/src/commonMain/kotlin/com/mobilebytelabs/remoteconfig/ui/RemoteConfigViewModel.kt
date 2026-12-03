@@ -2,7 +2,7 @@ package com.mobilebytelabs.remoteconfig.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import co.touchlab.kermit.Logger
+import com.mobilebytelabs.remoteconfig.ui.log.Logger
 import com.mobilebytelabs.remoteconfig.RemoteConfigEvaluator
 import com.mobilebytelabs.remoteconfig.isInline
 import com.mobilebytelabs.remoteconfig.local.DeviceIdProvider

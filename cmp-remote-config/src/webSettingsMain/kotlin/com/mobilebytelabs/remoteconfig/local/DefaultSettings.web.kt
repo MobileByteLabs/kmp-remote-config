@@ -9,7 +9,7 @@
  */
 package com.mobilebytelabs.remoteconfig.local
 
-import co.touchlab.kermit.Logger
+import com.mobilebytelabs.remoteconfig.log.Logger
 import com.russhwolf.settings.Settings
 
 private const val TAG = "DefaultSettings"

@@ -174,7 +174,6 @@ kotlin {
             implementation(libs.coil.network.ktor)
 
             // Logging — the moved ActionDispatcher logs unhandled action types.
-            implementation(libs.kermit)
 
             // multiplatform-settings — `singleOf(::RemoteConfigLocalStore)` resolves that constructor,
             // whose parameter type is `Settings`; the core module declares it `implementation`, so it

@@ -76,11 +76,14 @@ server.tool("integrate_project", "Wire rconfig into a project: adds the dependen
     key: z.string().optional().describe("an existing rck_ publishable key; omit to create the product (needs an access token)"),
     package_name: z.string().optional().describe("override the detected package / bundle id"),
     name: z.string().optional().describe("product display name when creating one"),
+    cert_digests: z.array(z.string()).optional()
+        .describe("Android signing fingerprints (SHA-256) to register when creating the product: debug, upload AND Play app-signing. Omit and this machine's debug certificate is registered, which covers local builds only."),
     dry_run: z.boolean().optional(),
-}, async ({ path, key, package_name, name, dry_run }) => {
+}, async ({ path, key, package_name, name, cert_digests, dry_run }) => {
     try {
         const r = await integrateProject({
             dir: path, key: key ?? (FULL ? undefined : PUBLISHABLE_KEY), packageName: package_name, name, dryRun: dry_run,
+            certDigests: cert_digests,
             token: FULL ? ACCESS_TOKEN : undefined, db: FULL ? db : undefined,
         });
         return reply({ type: r.plan.detection.type, app_id: r.appId, key: r.key, written: r.written, next_steps: r.plan.nextSteps, patch: r.summary });

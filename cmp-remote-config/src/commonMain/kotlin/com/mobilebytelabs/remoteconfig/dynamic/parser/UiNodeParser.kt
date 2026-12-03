@@ -1,6 +1,6 @@
 package com.mobilebytelabs.remoteconfig.dynamic.parser
 
-import co.touchlab.kermit.Logger
+import com.mobilebytelabs.remoteconfig.log.Logger
 import com.mobilebytelabs.remoteconfig.dynamic.model.UiAction
 import com.mobilebytelabs.remoteconfig.dynamic.model.UiButtonStyle
 import com.mobilebytelabs.remoteconfig.dynamic.model.UiDocument

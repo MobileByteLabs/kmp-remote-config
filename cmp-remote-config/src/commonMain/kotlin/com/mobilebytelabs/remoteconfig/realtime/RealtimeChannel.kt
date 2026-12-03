@@ -1,6 +1,6 @@
 package com.mobilebytelabs.remoteconfig.realtime
 
-import co.touchlab.kermit.Logger
+import com.mobilebytelabs.remoteconfig.log.Logger
 import com.mobilebytelabs.remoteconfig.model.RealtimeInfo
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.WebSockets

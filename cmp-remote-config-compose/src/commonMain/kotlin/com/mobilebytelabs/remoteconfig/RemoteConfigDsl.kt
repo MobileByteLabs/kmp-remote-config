@@ -1,6 +1,6 @@
 package com.mobilebytelabs.remoteconfig
 
-import co.touchlab.kermit.Logger
+import com.mobilebytelabs.remoteconfig.ui.log.Logger
 import com.mobilebytelabs.remoteconfig.di.RemoteConfigSettings
 import com.mobilebytelabs.remoteconfig.dispatch.ActionDispatcher
 import com.mobilebytelabs.remoteconfig.dispatch.ActionHandler
