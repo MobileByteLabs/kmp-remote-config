@@ -42,7 +42,11 @@ kotlin {
 
         withJava()
 
-        withHostTestBuilder {}.configure {}
+        withHostTestBuilder {}.configure {
+            // Host tests run against the stub android.jar, where `android.util.Log` (the SDK's
+            // Android log sink) throws "not mocked" unless stubs return defaults.
+            isReturnDefaultValues = true
+        }
 
         withDeviceTestBuilder {
             sourceSetTreeName = "test"
