@@ -1,7 +1,7 @@
 Project: desktop · kotlin · DI none · UI swing (build.gradle.kts builds a JVM application)
 
 *** modify build.gradle.kts
-+     implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.0")
++     implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.4")
 +     implementation("io.ktor:ktor-client-cio:3.2.1")
 +     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0")
 

@@ -9,8 +9,8 @@
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("io.github.mobilebytelabs:cmp-remote-config:5.0.0")
-    implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.0")   // templates (Compose or Views)
+    implementation("io.github.mobilebytelabs:cmp-remote-config:5.0.4")
+    implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.4")   // templates (Compose or Views)
     implementation("io.ktor:ktor-client-okhttp:3.2.1")
     implementation("androidx.lifecycle:lifecycle-process:2.8.7")                 // foreground-only sync
 }

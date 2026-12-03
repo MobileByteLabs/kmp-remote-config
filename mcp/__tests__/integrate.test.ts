@@ -20,8 +20,8 @@ function load(dir: string): FileMap {
 }
 
 const CASES = [
-  { type: "kmp", pkg: "com.example.shop", created: "shared/src/commonMain/kotlin/rconfig/RConfigSetup.kt", dep: "cmp-remote-config:5.0.0" },
-  { type: "kmp", dir: "kmp-koin-compose", di: "koin", ui: "compose", pkg: "com.example.trips", created: "composeApp/src/commonMain/kotlin/rconfig/RConfigSetup.kt", dep: "cmp-remote-config-compose:5.0.0" },
+  { type: "kmp", pkg: "com.example.shop", created: "shared/src/commonMain/kotlin/rconfig/RConfigSetup.kt", dep: "cmp-remote-config:5.0.4" },
+  { type: "kmp", dir: "kmp-koin-compose", di: "koin", ui: "compose", pkg: "com.example.trips", created: "composeApp/src/commonMain/kotlin/rconfig/RConfigSetup.kt", dep: "cmp-remote-config-compose:5.0.4" },
   { type: "android", dir: "android-hilt-compose", di: "hilt", ui: "compose", pkg: "com.example.reader", created: "app/src/main/kotlin/rconfig/RConfigSetup.kt", dep: "lifecycle-process" },
   { type: "android", dir: "android-koin-views", di: "koin", ui: "views", pkg: "com.example.notes", created: "app/src/main/kotlin/rconfig/RConfigSetup.kt", dep: "ktor-client-okhttp" },
   { type: "android", dir: "android-dagger-views", di: "dagger", ui: "views", pkg: "com.example.bank", created: "app/src/main/kotlin/rconfig/RConfigSetup.kt", dep: "ktor-client-okhttp" },

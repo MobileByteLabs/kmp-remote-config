@@ -31,7 +31,7 @@ export type Patch = { path: string; action: "create" | "modify"; after: string; 
 
 export type Plan = { detection: Detection; patches: Patch[]; nextSteps: string[] }
 
-export const SDK_VERSION = "5.0.0"
+export const SDK_VERSION = "5.0.4"
 const MAVEN = "io.github.mobilebytelabs"
 const KTOR = "3.2.1"
 const SAMPLE_KEY = "welcome_message"

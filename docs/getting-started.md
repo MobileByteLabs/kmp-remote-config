@@ -26,7 +26,7 @@ artifact locally until it is.
 ## Kotlin Multiplatform
 
 ```kotlin
-// libs.versions.toml → cmp-remote-config-compose = { module = "io.github.mobilebytelabs:cmp-remote-config-compose", version = "5.0.0" }
+// libs.versions.toml → cmp-remote-config-compose = { module = "io.github.mobilebytelabs:cmp-remote-config-compose", version = "5.0.4" }
 startKoin {
     modules(module {
         remoteConfig {
@@ -48,8 +48,8 @@ Parameters (`RemoteConfig.fetchAndActivate()`, `getString`, …) are covered in
 
 ```kotlin
 dependencies {
-    implementation("io.github.mobilebytelabs:cmp-remote-config:5.0.0")
-    implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.0") // only for templates
+    implementation("io.github.mobilebytelabs:cmp-remote-config:5.0.4")
+    implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.4") // only for templates
     implementation("io.ktor:ktor-client-okhttp:3.2.1")                          // the HTTP engine
 }
 ```

@@ -1,7 +1,7 @@
 Project: android · kotlin · DI koin · UI views (app/build.gradle.kts applies com.android.application)
 
 *** modify app/build.gradle.kts
-+     implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.0")
++     implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.4")
 +     implementation("io.ktor:ktor-client-okhttp:3.2.1")
 +     implementation("androidx.lifecycle:lifecycle-process:2.8.7")
 

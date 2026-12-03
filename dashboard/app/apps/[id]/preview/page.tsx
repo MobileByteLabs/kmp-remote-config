@@ -30,7 +30,7 @@ export default async function PreviewPage(
   const audience = {
     platform: searchParams.platform ?? "android",
     app_version: searchParams.app_version ?? "1.0.0",
-    sdk_version: searchParams.sdk_version ?? "5.0.0",
+    sdk_version: searchParams.sdk_version ?? "5.0.4",
     screen: searchParams.screen?.trim() ? searchParams.screen : null,
     device_id: searchParams.device_id?.trim() ? searchParams.device_id : "preview-device",
   }

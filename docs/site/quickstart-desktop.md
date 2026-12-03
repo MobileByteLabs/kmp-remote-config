@@ -4,8 +4,8 @@
 
 ```kotlin
 dependencies {
-    implementation("io.github.mobilebytelabs:cmp-remote-config:5.0.0")
-    implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.0")   // templates
+    implementation("io.github.mobilebytelabs:cmp-remote-config:5.0.4")
+    implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.4")   // templates
     implementation("io.ktor:ktor-client-cio:3.2.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0")      // Swing: Dispatchers.Main
 }

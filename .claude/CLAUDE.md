@@ -38,7 +38,7 @@ It publishes exactly two artifacts and carries the backend + dashboard that driv
 
 ```yaml
 artifact: io.github.mobilebytelabs:cmp-remote-config
-version:  5.0.0 (published)
+version:  5.0.4 (published)
 package:  com.mobilebytelabs.remoteconfig
 targets:  15 (headless — Android, iOS, macOS, watchOS, tvOS, JVM, JS, wasmJs, linuxX64, mingwX64)
 backend:  supabase (migrating to this repo's own control plane — see below)
@@ -62,7 +62,7 @@ di:       koin — `Module.remoteConfig { }` DSL in the -compose module
 
 ```yaml
 artifact: io.github.mobilebytelabs:cmp-remote-config-compose
-version:  5.0.0 (published)
+version:  5.0.4 (published)
 package:  com.mobilebytelabs.remoteconfig (android namespace: …remoteconfig.compose)
 targets:  7 (Compose-MP only — iosX64/macosX64 absent: Compose 1.12.0 publishes no artifact)
 ```

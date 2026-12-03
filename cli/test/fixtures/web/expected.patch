@@ -2,7 +2,7 @@ Project: web · typescript · DI none · UI dom (package.json is a JavaScript pr
 
 *** modify package.json
 +     "react": "^18.3.1",
-+     "@mobilebytelabs/rconfig": "^5.0.0"
++     "@mobilebytelabs/rconfig": "^5.0.4"
 
 +++ create src/rconfig.ts
 + // Added by `rconfig init`. `welcome_message` exists in your product; edit it in the dashboard and publish.

@@ -1,7 +1,7 @@
 Project: android · java · DI none · UI views (app/build.gradle applies com.android.application)
 
 *** modify app/build.gradle
-+     implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.0")
++     implementation("io.github.mobilebytelabs:cmp-remote-config-compose:5.0.4")
 +     implementation("io.ktor:ktor-client-okhttp:3.2.1")
 
 +++ create app/src/main/java/rconfig/RConfigSetup.java

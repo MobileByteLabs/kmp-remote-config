@@ -29,9 +29,9 @@ startKoin {
 }
 ```
 
-**Status: 5.0.0 released** (2026-12-01) — the first release served by this repo's own control
-plane. Dashboard: **[rconfig.mobilebytesensei.com](https://rconfig.mobilebytesensei.com)** ·
-[release notes](docs/releases/5.0.0.md) · [pricing](https://rconfig.mobilebytesensei.com/pricing)
+**Status: 5.0.4 released** (2026-12-03; 5.0.0 on 2026-12-01 was the first release served by this
+repo's own control plane). Dashboard: **[rconfig.mobilebytesensei.com](https://rconfig.mobilebytesensei.com)** ·
+[release notes](docs/releases/5.0.4.md) · [pricing](https://rconfig.mobilebytesensei.com/pricing)
 (free for up to 5 apps).
 
 ## What this is
@@ -67,7 +67,7 @@ Both modules ship together at the unified `kmpremoteconfig.version`:
 ```toml
 # gradle/libs.versions.toml
 [versions]
-kmpRemoteConfig = "5.0.0"
+kmpRemoteConfig = "5.0.4"
 
 [libraries]
 cmp-remote-config         = { module = "io.github.mobilebytelabs:cmp-remote-config",         version.ref = "kmpRemoteConfig" }
