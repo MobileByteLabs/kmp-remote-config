@@ -1,6 +1,6 @@
 package com.mobilebytelabs.remoteconfig
 
-import com.mobilebytelabs.remoteconfig.log.Logger
+import com.mobilebytelabs.remoteconfig.log.RConfigLogger
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -65,7 +65,7 @@ class RemoteConfigDefaultsBuilder internal constructor() {
 fun remoteConfigDefaultsFromJson(text: String): JsonObject =
     runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
         ?: JsonObject(emptyMap()).also {
-            Logger.w("RemoteConfigDefaults") { "defaults file is not a JSON object; ignored" }
+            RConfigLogger.w("RemoteConfigDefaults") { "defaults file is not a JSON object; ignored" }
         }
 
 /**
@@ -78,6 +78,6 @@ suspend fun defaultsFromUrl(httpClient: HttpClient, url: String): JsonObject = t
 } catch (e: kotlin.coroutines.cancellation.CancellationException) {
     throw e // never swallow cancellation — see RemoteConfigService.fetchConfigs
 } catch (e: Exception) {
-    Logger.w("RemoteConfigDefaults") { "defaults download failed: ${e::class.simpleName}" }
+    RConfigLogger.w("RemoteConfigDefaults") { "defaults download failed: ${e::class.simpleName}" }
     JsonObject(emptyMap())
 }

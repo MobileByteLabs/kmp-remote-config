@@ -1,8 +1,8 @@
 package com.mobilebytelabs.remoteconfig
 
-import com.mobilebytelabs.remoteconfig.log.Logger
 import com.mobilebytelabs.remoteconfig.local.RemoteConfigLocalStore
 import com.mobilebytelabs.remoteconfig.local.appSettings
+import com.mobilebytelabs.remoteconfig.log.RConfigLogger
 import com.mobilebytelabs.remoteconfig.model.RealtimeInfo
 import com.mobilebytelabs.remoteconfig.model.SdkSettings
 import com.mobilebytelabs.remoteconfig.network.ConfigEvent
@@ -162,7 +162,7 @@ class RemoteConfig(
                 }
 
                 is ConfigFetchResult.Rejected -> {
-                    Logger.w(TAG) { "fetch rejected: ${r.code} (${r.status})" }
+                    RConfigLogger.w(TAG) { "fetch rejected: ${r.code} (${r.status})" }
                     FetchStatus.FAILURE
                 }
 
@@ -266,7 +266,7 @@ class RemoteConfig(
      * install already refetched for is skipped.
      */
     private fun onBroadcast(version: Int) {
-        Logger.i(TAG) { "RC_REALTIME_RECEIVED version=$version" }
+        RConfigLogger.i(TAG) { "RC_REALTIME_RECEIVED version=$version" }
         if (refetchWorker?.isActive != true) {
             refetchWorker = eventScope.launch {
                 var handled = 0
@@ -286,7 +286,7 @@ class RemoteConfig(
         if (status == FetchStatus.SUCCESS) {
             val keys = client.pendingChangedKeys()
             // The marker the latency harness (scripts/realtime-latency.sh) waits for.
-            Logger.i(TAG) { "RC_REALTIME_UPDATE version=$version keys=${keys.sorted().joinToString(",")}" }
+            RConfigLogger.i(TAG) { "RC_REALTIME_UPDATE version=$version keys=${keys.sorted().joinToString(",")}" }
             targets.forEach { it.onUpdate(ConfigUpdate(keys)) }
         } else if (status != FetchStatus.DISABLED) {
             targets.forEach { it.onError(status) }

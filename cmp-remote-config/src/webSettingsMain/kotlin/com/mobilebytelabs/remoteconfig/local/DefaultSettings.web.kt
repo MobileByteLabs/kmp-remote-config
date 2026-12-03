@@ -9,7 +9,7 @@
  */
 package com.mobilebytelabs.remoteconfig.local
 
-import com.mobilebytelabs.remoteconfig.log.Logger
+import com.mobilebytelabs.remoteconfig.log.RConfigLogger
 import com.russhwolf.settings.Settings
 
 private const val TAG = "DefaultSettings"
@@ -45,6 +45,6 @@ internal actual fun defaultSettings(): Settings = runCatching { Settings() }
     .getOrElse {
         // Not a warning. In Node this is the expected, correct outcome, and the only hosts
         // that reach it are the ones with nowhere to persist to.
-        Logger.d(TAG) { "no web storage (${it::class.simpleName}) — using in-memory settings" }
+        RConfigLogger.d(TAG) { "no web storage (${it::class.simpleName}) — using in-memory settings" }
         InMemorySettings()
     }

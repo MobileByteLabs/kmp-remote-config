@@ -1,7 +1,7 @@
 package com.mobilebytelabs.remoteconfig.network
 
-import com.mobilebytelabs.remoteconfig.log.Logger
 import com.mobilebytelabs.remoteconfig.cmpMetadata
+import com.mobilebytelabs.remoteconfig.log.RConfigLogger
 import com.mobilebytelabs.remoteconfig.model.RemoteConfigEnvelope
 import com.mobilebytelabs.remoteconfig.platform.PlatformIdentity
 import io.ktor.client.HttpClient
@@ -104,7 +104,7 @@ class RemoteConfigService(
         try {
             cmpMetadata().version.takeIf { it.isNotBlank() && it != "UNKNOWN" } ?: FALLBACK_SDK_VERSION
         } catch (t: Throwable) {
-            Logger.w(TAG) { "sdk version unavailable (${t::class.simpleName}); using fallback" }
+            RConfigLogger.w(TAG) { "sdk version unavailable (${t::class.simpleName}); using fallback" }
             FALLBACK_SDK_VERSION
         }
     }
@@ -154,7 +154,7 @@ class RemoteConfigService(
     } catch (e: Exception) {
         // Exception CLASS only, never the message: a transport error can echo the URL, and the
         // URL carries the publishable key's package context.
-        Logger.e(TAG) { "config fetch failed: ${e::class.simpleName}" }
+        RConfigLogger.e(TAG) { "config fetch failed: ${e::class.simpleName}" }
         report("configs_fetch_failed", mapOf("error" to (e::class.simpleName ?: "unknown")))
         ConfigFetchResult.Unavailable(e::class.simpleName ?: "unknown")
     }
@@ -173,7 +173,19 @@ class RemoteConfigService(
             contentType(ContentType.Application.Json)
             setBody(body)
         }
-        response.status.isSuccess()
+        when {
+            response.status.isSuccess() -> true
+
+            // The server refuses a whole batch for one event it cannot parse, and a retry sends
+            // the same bytes. Reported as sent so the queue drops it: kept, it would sit at the
+            // head and block every later event on this device for good.
+            response.errorCode() == MALFORMED_BATCH -> {
+                RConfigLogger.w(TAG) { "dropped ${events.size} event(s) the server cannot parse" }
+                true
+            }
+
+            else -> false
+        }
     } catch (e: CancellationException) {
         // Rethrown, never reported. `catch (e: Exception)` below swallows cancellation, and two
         // things go wrong when it does.
@@ -189,7 +201,7 @@ class RemoteConfigService(
         // keeps running work nobody is waiting for.
         throw e
     } catch (e: Exception) {
-        Logger.e(TAG) { "event report failed: ${e::class.simpleName}" }
+        RConfigLogger.e(TAG) { "event report failed: ${e::class.simpleName}" }
         report("events_post_failed", mapOf("error" to (e::class.simpleName ?: "unknown")))
         false
     }
@@ -240,7 +252,7 @@ class RemoteConfigService(
         json.encodeToString(EventBatch.serializer(), EventBatch(deviceId, events))
 
     private fun report(event: String, data: Map<String, Any?>) {
-        Logger.i(TAG) { "$event ${data.entries.joinToString { "${it.key}=${it.value}" }}" }
+        RConfigLogger.i(TAG) { "$event ${data.entries.joinToString { "${it.key}=${it.value}" }}" }
     }
 
     private companion object {
@@ -248,3 +260,6 @@ class RemoteConfigService(
         const val FALLBACK_SDK_VERSION = "5.0.0"
     }
 }
+
+/** The refusal for a batch the server cannot parse; a retry of it can never succeed. */
+private const val MALFORMED_BATCH = "malformed_batch"

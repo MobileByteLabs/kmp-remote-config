@@ -1,6 +1,5 @@
 package com.mobilebytelabs.remoteconfig.dispatch
 
-import com.mobilebytelabs.remoteconfig.ui.log.Logger
 import com.mobilebytelabs.kmptoolkit.appreview.AppReview
 import com.mobilebytelabs.kmptoolkit.appupdate.AppUpdate
 import com.mobilebytelabs.kmptoolkit.appupdate.UpdateType
@@ -13,6 +12,7 @@ import com.mobilebytelabs.kmptoolkit.openurl.openUrl
 import com.mobilebytelabs.kmptoolkit.openurl.openWithApp
 import com.mobilebytelabs.remoteconfig.model.ActionType
 import com.mobilebytelabs.remoteconfig.model.RemoteConfigItem
+import com.mobilebytelabs.remoteconfig.ui.log.RConfigLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -110,7 +110,7 @@ internal object ActionDispatcher {
                             if (forced) UpdateType.IMMEDIATE else UpdateType.FLEXIBLE,
                         ).isSuccess
                     }.onFailure {
-                        Logger.w("RemoteConfig") { "in-app update failed: ${it::class.simpleName}" }
+                        RConfigLogger.w("RemoteConfig") { "in-app update failed: ${it::class.simpleName}" }
                     }.getOrDefault(false)
 
                     if (!handled) {
@@ -137,7 +137,9 @@ internal object ActionDispatcher {
                 // users to the listing is better than doing nothing at all.
                 scope.launch {
                     val result = runCatching { AppReview.requestReview() }
-                        .onFailure { Logger.w("RemoteConfig") { "in-app review failed: ${it::class.simpleName}" } }
+                        .onFailure {
+                            RConfigLogger.w("RemoteConfig") { "in-app review failed: ${it::class.simpleName}" }
+                        }
                     if (result.isFailure || !AppReview.capabilities.nativeInAppReview) {
                         val fallback = value?.trim()
                         if (!fallback.isNullOrEmpty()) {
@@ -154,13 +156,15 @@ internal object ActionDispatcher {
                 if (target.isNullOrEmpty()) {
                     // An operator can save a CTA with no destination. Handing "" to a platform
                     // launcher is an error dialog on some targets and silence on others.
-                    Logger.w("RemoteConfig") { "action_type='${type.value}' has no destination — nothing to open" }
+                    RConfigLogger.w("RemoteConfig") {
+                        "action_type='${type.value}' has no destination — nothing to open"
+                    }
                     return
                 }
                 if (!launcher.open(target)) {
                     // Reported, never swallowed: "the button does nothing" is the complaint this
                     // dispatcher exists to make diagnosable.
-                    Logger.w("RemoteConfig") { "could not open '$target' for action_type='${type.value}'" }
+                    RConfigLogger.w("RemoteConfig") { "could not open '$target' for action_type='${type.value}'" }
                 }
             }
 
@@ -171,12 +175,16 @@ internal object ActionDispatcher {
             // PREMIUM has no universal destination: what "go premium" means is the app's own
             // paywall or purchase flow, so it stays a consumer responsibility and says so.
             ActionType.PREMIUM ->
-                Logger.w("RemoteConfig") { "action_type='premium' needs a handler: only the app knows its purchase flow" }
+                RConfigLogger.w("RemoteConfig") {
+                    "action_type='premium' needs a handler: only the app knows its purchase flow"
+                }
 
             // A type this SDK version has never seen — a template added to the control plane
             // after it shipped. Passing the value to a URL launcher on the chance it might be a
             // link is how an app opens a browser on a string meant for something else.
-            else -> Logger.w("RemoteConfig") { "No handler registered for action_type='${type.value}' (value=$value)" }
+            else -> RConfigLogger.w("RemoteConfig") {
+                "No handler registered for action_type='${type.value}' (value=$value)"
+            }
         }
     }
 

@@ -2,7 +2,6 @@ package com.mobilebytelabs.remoteconfig.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.mobilebytelabs.remoteconfig.ui.log.Logger
 import com.mobilebytelabs.remoteconfig.RemoteConfigEvaluator
 import com.mobilebytelabs.remoteconfig.isInline
 import com.mobilebytelabs.remoteconfig.local.DeviceIdProvider
@@ -12,6 +11,7 @@ import com.mobilebytelabs.remoteconfig.model.SdkSettings
 import com.mobilebytelabs.remoteconfig.network.ConfigEvent
 import com.mobilebytelabs.remoteconfig.network.ConfigFetchResult
 import com.mobilebytelabs.remoteconfig.network.RemoteConfigService
+import com.mobilebytelabs.remoteconfig.ui.log.RConfigLogger
 import io.github.mobilebytelabs.kmptoolkit.networkmonitor.NetworkMonitorProvider
 import io.ktor.util.date.GMTDate
 import kotlinx.coroutines.Job
@@ -178,7 +178,7 @@ class RemoteConfigViewModel(
                 // Logged, not silent. "No config appeared and nothing was even attempted" is
                 // otherwise indistinguishable from a broken key or a misconfigured base URL,
                 // and an integrator has no way to tell which from the outside.
-                Logger.i(TAG) { "skipping first fetch: the platform reports no network" }
+                RConfigLogger.i(TAG) { "skipping first fetch: the platform reports no network" }
                 _state.update { it.copy(isLoading = false) }
                 return@launch
             }
@@ -407,14 +407,33 @@ class RemoteConfigViewModel(
         report(configId, type = "impression", at = now)
     }
 
+    /**
+     * Every close is reported as a `dismiss`, however the user closed it. Only a [permanent]
+     * one ("Not now", an ad's close button) is remembered on the device; a tap outside or a
+     * back press hides the config for this session and it may show again next launch. Through
+     * 5.0.3 those session closes were not reported at all, so a config most users swiped away
+     * showed impressions and nothing else.
+     */
     fun onConfigDismissed(configId: String, permanent: Boolean = false) {
         if (permanent) {
             // The version the user saw, so an edited config (higher version) can show again.
             val version = _state.value.delivered.firstOrNull { it.id == configId }?.version ?: 1
             localStore.markDismissed(configId, version)
-            report(configId, type = "dismiss", at = GMTDate().timestamp)
         }
+        report(configId, type = "dismiss", at = GMTDate().timestamp)
         _state.update { it.copy(activeConfig = null, suppressed = it.suppressed + configId) }
+    }
+
+    /** Native ads already counted as shown since this ViewModel was created. */
+    private val inlineShown = mutableSetOf<String>()
+
+    /**
+     * A native ad came on screen: one impression per ad per session. An ad sits in the page, so
+     * it re-enters composition on every scroll back and every return to the screen; counting
+     * each of those inflated the numbers and spent the ad's impression cap in a single visit.
+     */
+    fun onInlineShown(configId: String) {
+        if (inlineShown.add(configId)) onConfigShown(configId)
     }
 
     /** A tap on a native ad: counted, and the ad stays in its slot. */
@@ -422,10 +441,13 @@ class RemoteConfigViewModel(
         report(configId, type = "action", at = GMTDate().timestamp)
     }
 
+    /**
+     * A tap on a config's button: reported, and the config is retired for this session. It is
+     * not counted as a showing; through 5.0.3 it was, so every tap also used up one of the
+     * config's `max_impressions` and restarted its cooldown.
+     */
     fun onActionClicked(configId: String) {
-        val now = GMTDate().timestamp
-        localStore.incrementImpressions(configId, now)
-        report(configId, type = "action", at = now)
+        report(configId, type = "action", at = GMTDate().timestamp)
         _state.update { it.copy(activeConfig = null, suppressed = it.suppressed + configId) }
     }
 

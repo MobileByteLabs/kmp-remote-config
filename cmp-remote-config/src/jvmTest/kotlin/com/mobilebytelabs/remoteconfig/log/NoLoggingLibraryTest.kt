@@ -18,10 +18,10 @@ class NoLoggingLibraryTest {
     @Test
     fun every_level_logs_without_a_logging_library() {
         var built = 0
-        Logger.d("T") { "d".also { built++ } }
-        Logger.i("T") { "i".also { built++ } }
-        Logger.w("T") { "w".also { built++ } }
-        Logger.e("T") { "e".also { built++ } }
+        RConfigLogger.d("T") { "d".also { built++ } }
+        RConfigLogger.i("T") { "i".also { built++ } }
+        RConfigLogger.w("T") { "w".also { built++ } }
+        RConfigLogger.e("T") { "e".also { built++ } }
         assertEquals(4, built)
     }
 }

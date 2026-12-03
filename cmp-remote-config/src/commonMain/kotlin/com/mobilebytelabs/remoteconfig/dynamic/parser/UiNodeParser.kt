@@ -1,11 +1,11 @@
 package com.mobilebytelabs.remoteconfig.dynamic.parser
 
-import com.mobilebytelabs.remoteconfig.log.Logger
 import com.mobilebytelabs.remoteconfig.dynamic.model.UiAction
 import com.mobilebytelabs.remoteconfig.dynamic.model.UiButtonStyle
 import com.mobilebytelabs.remoteconfig.dynamic.model.UiDocument
 import com.mobilebytelabs.remoteconfig.dynamic.model.UiNode
 import com.mobilebytelabs.remoteconfig.dynamic.model.UiTextStyle
+import com.mobilebytelabs.remoteconfig.log.RConfigLogger
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -51,7 +51,7 @@ object UiNodeParser {
                 ?: return UiDocument(root = null, schemaVersion = declared)
             UiDocument(root = parseNode(rootNode), schemaVersion = declared)
         } catch (e: Exception) {
-            Logger.e(TAG) { "Failed to parse UI JSON: ${e.message}" }
+            RConfigLogger.e(TAG) { "Failed to parse UI JSON: ${e.message}" }
             UiDocument(root = null, schemaVersion = 1)
         }
     }
@@ -85,7 +85,7 @@ object UiNodeParser {
                 // DEGRADE, never skip. Returning null here dropped the node AND every descendant,
                 // so a tree authored against a newer schema rendered as a blank surface on an older
                 // client with nothing logged at the point of loss.
-                Logger.w(TAG) { "Unknown node type: $type — substituting" }
+                RConfigLogger.w(TAG) { "Unknown node type: $type — substituting" }
                 UiNode.Unknown(type = type, raw = obj.toString())
             }
         }

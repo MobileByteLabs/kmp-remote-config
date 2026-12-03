@@ -132,10 +132,6 @@ private fun RemoteConfigHostScoped(
     val surfaceOwner by viewModel.surfaceOwner.collectAsStateWithLifecycle()
     if (config == null || surfaceOwner !== owner) return
 
-    LaunchedEffect(config.id) {
-        viewModel.onConfigShown(config.id)
-    }
-
     val handle: (ActionType, String?) -> Unit = { type, value ->
         if (onAction != null) {
             onAction(type, value)
@@ -146,7 +142,12 @@ private fun RemoteConfigHostScoped(
         }
     }
 
+    // A display this SDK version does not know draws nothing, so it must not count as shown.
     val display = DisplayType.from(config.display) ?: return
+
+    LaunchedEffect(config.id) {
+        viewModel.onConfigShown(config.id)
+    }
 
     // A DESIGNED body for this template takes precedence. StaticConfigRenderer below remains
     // the path for custom templates and for builtins added to the control plane after this SDK

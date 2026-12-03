@@ -103,7 +103,7 @@ fun RConfigNativeAd(
         pickNativeAd(state.delivered, state.suppressed, shown.item, core.evaluator).also { shown.item = it }
     } ?: return
 
-    LaunchedEffect(ad.id) { viewModel.onConfigShown(ad.id) }
+    LaunchedEffect(ad.id) { viewModel.onInlineShown(ad.id) }
 
     val p = remember(ad) { TemplatePayload(ad.payload) }
     val onClick = {
